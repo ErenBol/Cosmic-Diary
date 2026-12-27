@@ -1,0 +1,16 @@
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scenes/enemies/base_enemy.gd" id="1_enemy"]
+[ext_resource type="Resource" path="res://resources/enemies/drone_straight.tres" id="2_drone"]
+
+[node name="BaseEnemy" type="Area2D"]
+collision_layer = 4
+collision_mask = 1
+monitoring = false
+script = ExtResource("1_enemy")
+enemy_data = ExtResource("2_drone")
+
+[node name="Polygon2D" type="Polygon2D" parent="."]
+polygon = PackedVector2Array(-1, 0, -0.32, -0.76, 0.78, -0.57, 1, 0, 0.78, 0.57, -0.32, 0.76)
+
+[node name="CollisionPolygon2D" type="CollisionPolygon2D" parent="."]

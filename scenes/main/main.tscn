@@ -1,0 +1,37 @@
+[gd_scene load_steps=9 format=3]
+
+[ext_resource type="Script" path="res://scenes/main/main.gd" id="1_main"]
+[ext_resource type="Script" path="res://scenes/main/scrolling_background.gd" id="2_background"]
+[ext_resource type="Script" path="res://scenes/projectiles/bullet_pool.gd" id="3_pool"]
+[ext_resource type="PackedScene" path="res://scenes/player/player.tscn" id="4_player"]
+[ext_resource type="Script" path="res://scenes/enemies/wave_spawner.gd" id="5_spawner"]
+[ext_resource type="Resource" path="res://resources/levels/level_01.tres" id="6_level"]
+[ext_resource type="Script" path="res://scenes/pickups/coin_pool.gd" id="7_coins"]
+[ext_resource type="PackedScene" path="res://scenes/ui/hud.tscn" id="8_hud"]
+
+[node name="Main" type="Node2D"]
+process_mode = 3
+script = ExtResource("1_main")
+
+[node name="HUD" parent="." instance=ExtResource("8_hud")]
+
+[node name="ScrollingBackground" type="Node2D" parent="."]
+process_mode = 1
+script = ExtResource("2_background")
+
+[node name="BulletPool" type="Node2D" parent="."]
+process_mode = 1
+script = ExtResource("3_pool")
+
+[node name="CoinPool" type="Node2D" parent="."]
+process_mode = 1
+script = ExtResource("7_coins")
+
+[node name="Player" parent="." node_paths=PackedStringArray("bullet_pool") instance=ExtResource("4_player")]
+process_mode = 1
+bullet_pool = NodePath("../BulletPool")
+
+[node name="WaveSpawner" type="Node2D" parent="."]
+process_mode = 1
+script = ExtResource("5_spawner")
+level_data = ExtResource("6_level")

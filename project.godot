@@ -46,6 +46,10 @@ debug_time_slow={
 "deadzone": 0.5,
 "events": [Object(InputEventKey,"physical_keycode":84)]
 }
+restart_run={
+"deadzone": 0.5,
+"events": [Object(InputEventKey,"physical_keycode":82)]
+}
 
 [input_devices]
 
