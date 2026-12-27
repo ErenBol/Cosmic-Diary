@@ -50,6 +50,10 @@ restart_run={
 "deadzone": 0.5,
 "events": [Object(InputEventKey,"physical_keycode":82)]
 }
+debug_reset_save={
+"deadzone": 0.5,
+"events": [Object(InputEventKey,"physical_keycode":4194340)]
+}
 
 [input_devices]
 

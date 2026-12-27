@@ -1,7 +1,7 @@
 class_name EnemyData
 extends Resource
 
-enum MovePattern { STRAIGHT, SINE_WAVE }
+enum MovePattern { STRAIGHT, SINE_WAVE, FORMATION_SHOOTER }
 
 @export var id: String
 @export var max_hp: float
@@ -9,6 +9,11 @@ enum MovePattern { STRAIGHT, SINE_WAVE }
 @export var move_pattern: MovePattern = MovePattern.STRAIGHT
 @export var sine_amplitude: float
 @export var sine_frequency: float
+@export var can_shoot: bool
+@export var fire_interval: float
+@export var projectile_speed: float
+@export var hold_x_min: float
+@export var hold_x_max: float
 @export var coin_value: int
 @export var contact_damage: int
 @export var color: Color = Color.WHITE

@@ -23,7 +23,7 @@ var _invulnerability_left: float = 0.0
 
 func _ready() -> void:
 	current_hp = max_hp
-	area_entered.connect(_on_pickup_entered)
+	area_entered.connect(_on_area_entered)
 	_magnet.area_entered.connect(_on_magnet_entered)
 	_move_to_y(get_viewport_rect().size.y * 0.5)
 	EventBus.player_health_changed.emit(current_hp, max_hp)
@@ -84,6 +84,8 @@ func _check_enemy_contact() -> void:
 
 
 func _take_damage(damage: int) -> void:
+	if current_hp <= 0 or _invulnerability_left > 0.0:
+		return
 	current_hp = maxi(current_hp - damage, 0)
 	_invulnerability_left = INVULNERABILITY_SECONDS
 	modulate.a = BLINK_ALPHA
@@ -93,10 +95,14 @@ func _take_damage(damage: int) -> void:
 		EventBus.player_died.emit()
 
 
-func _on_pickup_entered(area: Area2D) -> void:
+func _on_area_entered(area: Area2D) -> void:
 	if area is Coin:
 		var coin: Coin = area
 		coin.collect()
+	elif area is EnemyBullet:
+		var bullet: EnemyBullet = area
+		if bullet.deactivate():
+			_take_damage(1)
 
 
 func _on_magnet_entered(area: Area2D) -> void:

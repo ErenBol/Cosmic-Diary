@@ -2,15 +2,17 @@ extends Node
 
 const SAVE_PATH: String = "user://save_data.json"
 const TEMP_SAVE_PATH: String = SAVE_PATH + ".tmp"
+const STARTING_COINS: int = 0
+const STARTING_LEVEL: int = 1
 const INT64_EXCLUSIVE_MAX: float = 9223372036854775808.0
 
-var coins: int = 0:
+var coins: int = STARTING_COINS:
 	set(value):
 		if coins != value:
 			coins = value
 			EventBus.coins_changed.emit(coins)
 
-var current_level: int = 1
+var current_level: int = STARTING_LEVEL
 var upgrades: Dictionary = {}
 
 
@@ -27,15 +29,37 @@ func add_coins(value: int) -> void:
 
 
 func save_game() -> Error:
+	return _write_save({
+		"coins": coins,
+		"current_level": current_level,
+		"upgrades": upgrades,
+	})
+
+
+func reset_save() -> Error:
+	var empty_upgrades: Dictionary = {}
+	var result: Error = _write_save({
+		"coins": STARTING_COINS,
+		"current_level": STARTING_LEVEL,
+		"upgrades": empty_upgrades,
+	})
+	if result != OK:
+		return result
+
+	current_level = STARTING_LEVEL
+	upgrades = empty_upgrades
+	if coins == STARTING_COINS:
+		EventBus.coins_changed.emit(coins)
+	else:
+		coins = STARTING_COINS
+	return OK
+
+
+func _write_save(data: Dictionary) -> Error:
 	var file: FileAccess = FileAccess.open(TEMP_SAVE_PATH, FileAccess.WRITE)
 	if file == null:
 		return FileAccess.get_open_error()
 
-	var data: Dictionary = {
-		"coins": coins,
-		"current_level": current_level,
-		"upgrades": upgrades,
-	}
 	var written: bool = file.store_string(JSON.stringify(data))
 	file.close()
 	if not written:

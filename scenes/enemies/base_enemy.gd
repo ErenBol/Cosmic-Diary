@@ -2,13 +2,24 @@ class_name BaseEnemy
 extends Area2D
 
 const HIT_FLASH_DURATION: float = 0.08
+const ENTRY_OFFSET: float = 60.0
+const HUD_MARGIN: float = 72.0
+const BOTTOM_MARGIN: float = 48.0
+const RETURN_Y_SPREAD: float = 72.0
+const HOLD_BRAKE_RATE: float = 3.0
+const HOLD_MIN_APPROACH_SPEED: float = 12.0
 
 @export var enemy_data: EnemyData
+
+var player: Node2D
+var enemy_bullet_pool: EnemyBulletPool
 
 var _hp: float
 var _spawn_y: float
 var _elapsed: float
 var _hit_flash: Tween
+var _hold_x: float
+var _seconds_until_shot: float
 
 @onready var _visual: Polygon2D = $Polygon2D
 @onready var _hitbox: CollisionPolygon2D = $CollisionPolygon2D
@@ -17,6 +28,8 @@ var _hit_flash: Tween
 func _ready() -> void:
 	_hp = enemy_data.max_hp
 	_spawn_y = global_position.y
+	if enemy_data.move_pattern == EnemyData.MovePattern.FORMATION_SHOOTER:
+		_hold_x = randf_range(enemy_data.hold_x_min, enemy_data.hold_x_max)
 	_visual.scale = Vector2.ONE * enemy_data.size
 	_visual.self_modulate = enemy_data.color
 	_hitbox.polygon = _visual.polygon
@@ -25,16 +38,59 @@ func _ready() -> void:
 
 func _physics_process(delta: float) -> void:
 	var world_delta: float = TimeManager.get_world_delta(delta)
+	if world_delta <= 0.0:
+		return
+	var formation_shooter: bool = enemy_data.move_pattern == EnemyData.MovePattern.FORMATION_SHOOTER
 	var movement_y: float = 0.0
-	if enemy_data.move_pattern == EnemyData.MovePattern.SINE_WAVE:
+	if enemy_data.move_pattern != EnemyData.MovePattern.STRAIGHT:
 		_elapsed += world_delta
 		movement_y = sin(_elapsed * TAU * enemy_data.sine_frequency) * enemy_data.sine_amplitude
-	global_position = Vector2(
-		global_position.x - enemy_data.speed * world_delta,
-		_spawn_y + movement_y
-	)
-	if global_position.x + enemy_data.size < get_viewport_rect().position.x:
-		queue_free()
+
+	var next_x: float = global_position.x - enemy_data.speed * world_delta
+	if formation_shooter:
+		next_x = _get_formation_x(world_delta)
+	global_position = Vector2(next_x, _spawn_y + movement_y)
+
+	if formation_shooter:
+		if next_x == _hold_x and enemy_data.can_shoot:
+			_fire_when_ready(world_delta)
+	elif next_x < get_viewport_rect().position.x - ENTRY_OFFSET:
+		global_position = get_spawn_position(get_viewport_rect(), enemy_data, player)
+		_spawn_y = global_position.y
+		_elapsed = 0.0
+
+
+static func get_spawn_position(viewport_rect: Rect2, data: EnemyData, target: Node2D = null) -> Vector2:
+	var extent: float = data.size
+	if data.move_pattern != EnemyData.MovePattern.STRAIGHT:
+		extent += absf(data.sine_amplitude)
+	var min_y: float = viewport_rect.position.y + HUD_MARGIN + extent
+	var max_y: float = viewport_rect.end.y - BOTTOM_MARGIN - extent
+	if is_instance_valid(target) and not target.is_queued_for_deletion():
+		var target_y: float = clampf(target.global_position.y, min_y, max_y)
+		min_y = maxf(min_y, target_y - RETURN_Y_SPREAD)
+		max_y = minf(max_y, target_y + RETURN_Y_SPREAD)
+	return Vector2(viewport_rect.end.x + ENTRY_OFFSET, randf_range(min_y, max_y))
+
+
+func _get_formation_x(world_delta: float) -> float:
+	var distance: float = absf(global_position.x - _hold_x)
+	var approach_speed: float = minf(enemy_data.speed, maxf(distance * HOLD_BRAKE_RATE, HOLD_MIN_APPROACH_SPEED))
+	return move_toward(global_position.x, _hold_x, approach_speed * world_delta)
+
+
+func _fire_when_ready(world_delta: float) -> void:
+	if not is_instance_valid(player) or player.is_queued_for_deletion():
+		return
+	if not is_instance_valid(enemy_bullet_pool):
+		return
+	_seconds_until_shot -= world_delta
+	if _seconds_until_shot > 0.0:
+		return
+	var muzzle: Vector2 = global_position + Vector2.LEFT * enemy_data.size
+	var direction: Vector2 = muzzle.direction_to(player.global_position)
+	enemy_bullet_pool.spawn_bullet(muzzle, direction * enemy_data.projectile_speed)
+	_seconds_until_shot = enemy_data.fire_interval
 
 
 func get_contact_damage() -> int:
@@ -46,6 +102,7 @@ func take_damage(amount: float) -> void:
 		return
 	_hp -= amount
 	if _hp <= 0.0:
+		set_physics_process(false)
 		queue_free()
 		EventBus.enemy_killed.emit(enemy_data, global_position)
 		return

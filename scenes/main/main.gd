@@ -13,7 +13,13 @@ func _ready() -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
-	if _run_finished:
+	if OS.is_debug_build() and event.is_action_pressed(&"debug_reset_save"):
+		var result: Error = GameState.reset_save()
+		if result != OK:
+			push_error("Could not reset the save (%s)." % error_string(result))
+			return
+		_restart_run()
+	elif _run_finished:
 		if event.is_action_pressed(&"restart_run"):
 			_restart_run()
 	elif event.is_action_pressed(&"debug_time_slow"):
