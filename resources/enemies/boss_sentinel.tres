@@ -1,0 +1,23 @@
+[gd_resource type="Resource" script_class="BossData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://resources/boss_data.gd" id="1_boss"]
+
+[resource]
+script = ExtResource("1_boss")
+id = "boss_sentinel"
+max_hp = 72.0
+speed = 250.0
+can_shoot = true
+fire_interval = 3.5
+projectile_speed = 320.0
+coin_value = 0
+contact_damage = 1
+color = Color(0.36, 0.42, 0.56, 1)
+size = 64.0
+display_name = "Sentinel"
+patrol_speed = 108.0
+phase_two_speed_multiplier = 1.25
+phase_one_accent = Color(0.26, 0.88, 1, 1)
+phase_two_accent = Color(1, 0.45, 0.26, 1)
+volley_step_degrees = 10.0
+beam_width = 52.0

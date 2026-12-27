@@ -1,4 +1,4 @@
-[gd_scene load_steps=10 format=3]
+[gd_scene load_steps=12 format=3]
 
 [ext_resource type="Script" path="res://scenes/main/main.gd" id="1_main"]
 [ext_resource type="Script" path="res://scenes/main/scrolling_background.gd" id="2_background"]
@@ -9,12 +9,16 @@
 [ext_resource type="Script" path="res://scenes/pickups/coin_pool.gd" id="7_coins"]
 [ext_resource type="PackedScene" path="res://scenes/ui/hud.tscn" id="8_hud"]
 [ext_resource type="Script" path="res://scenes/projectiles/enemy_bullet_pool.gd" id="9_enemy_bullets"]
+[ext_resource type="Script" path="res://scenes/pickups/powerup_spawner.gd" id="10_powerups"]
+[ext_resource type="PackedScene" path="res://scenes/ui/upgrade_shop.tscn" id="11_shop"]
 
 [node name="Main" type="Node2D"]
 process_mode = 3
 script = ExtResource("1_main")
 
 [node name="HUD" parent="." instance=ExtResource("8_hud")]
+
+[node name="UpgradeShop" parent="." instance=ExtResource("11_shop")]
 
 [node name="ScrollingBackground" type="Node2D" parent="."]
 process_mode = 1
@@ -31,6 +35,10 @@ script = ExtResource("9_enemy_bullets")
 [node name="CoinPool" type="Node2D" parent="."]
 process_mode = 1
 script = ExtResource("7_coins")
+
+[node name="PowerupSpawner" type="Node2D" parent="."]
+process_mode = 1
+script = ExtResource("10_powerups")
 
 [node name="Player" parent="." node_paths=PackedStringArray("bullet_pool") instance=ExtResource("4_player")]
 process_mode = 1

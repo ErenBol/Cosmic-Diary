@@ -1,0 +1,21 @@
+[gd_scene load_steps=4 format=3]
+
+[ext_resource type="Script" path="res://scenes/pickups/powerup_pickup.gd" id="1_pickup"]
+[ext_resource type="Resource" path="res://resources/pickups/hp_restore.tres" id="2_default"]
+
+[sub_resource type="CircleShape2D" id="CircleShape2D_pickup"]
+radius = 18.0
+
+[node name="PowerupPickup" type="Area2D"]
+z_index = 2
+collision_layer = 16
+collision_mask = 1
+monitoring = false
+script = ExtResource("1_pickup")
+pickup_data = ExtResource("2_default")
+
+[node name="Polygon2D" type="Polygon2D" parent="."]
+antialiased = true
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="."]
+shape = SubResource("CircleShape2D_pickup")

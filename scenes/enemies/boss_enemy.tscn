@@ -1,0 +1,35 @@
+[gd_scene load_steps=5 format=3]
+
+[ext_resource type="Script" path="res://scenes/enemies/boss_enemy.gd" id="1_boss"]
+[ext_resource type="Resource" path="res://resources/enemies/boss_sentinel.tres" id="2_data"]
+[ext_resource type="Script" path="res://scenes/enemies/boss_beam.gd" id="3_beam"]
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_beam"]
+resource_local_to_scene = true
+
+[node name="BossEnemy" type="Area2D"]
+position = Vector2(1340, 360)
+collision_layer = 4
+collision_mask = 1
+monitoring = false
+script = ExtResource("1_boss")
+enemy_data = ExtResource("2_data")
+
+[node name="Polygon2D" type="Polygon2D" parent="."]
+polygon = PackedVector2Array(-1, 0, -0.48, -0.7, 0.43, -0.85, 1, -0.48, 1, 0.48, 0.43, 0.85, -0.48, 0.7)
+
+[node name="Accent" type="Polygon2D" parent="Polygon2D"]
+polygon = PackedVector2Array(-0.73, 0, -0.32, -0.22, 0.63, -0.35, 0.35, 0, 0.63, 0.35, -0.32, 0.22)
+
+[node name="CollisionPolygon2D" type="CollisionPolygon2D" parent="."]
+
+[node name="BossBeam" type="Area2D" parent="."]
+z_index = 1
+collision_layer = 8
+collision_mask = 1
+monitoring = false
+script = ExtResource("3_beam")
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="BossBeam"]
+shape = SubResource("RectangleShape2D_beam")
+disabled = true

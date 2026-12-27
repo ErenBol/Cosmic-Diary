@@ -2,6 +2,8 @@ extends Area2D
 
 signal deactivated()
 
+const EXIT_MARGIN: float = 12.0
+
 var damage: float = 0.0
 var _velocity: Vector2 = Vector2.ZERO
 
@@ -36,6 +38,8 @@ func deactivate() -> void:
 
 func _physics_process(delta: float) -> void:
 	global_position += _velocity * delta
+	if not get_viewport_rect().grow(EXIT_MARGIN).has_point(global_position):
+		deactivate()
 
 
 func _on_area_entered(area: Area2D) -> void:

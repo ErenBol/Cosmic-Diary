@@ -48,7 +48,7 @@ func _physics_process(delta: float) -> void:
 
 	var next_x: float = global_position.x - enemy_data.speed * world_delta
 	if formation_shooter:
-		next_x = _get_formation_x(world_delta)
+		next_x = _get_approach_x(_hold_x, world_delta)
 	global_position = Vector2(next_x, _spawn_y + movement_y)
 
 	if formation_shooter:
@@ -73,10 +73,10 @@ static func get_spawn_position(viewport_rect: Rect2, data: EnemyData, target: No
 	return Vector2(viewport_rect.end.x + ENTRY_OFFSET, randf_range(min_y, max_y))
 
 
-func _get_formation_x(world_delta: float) -> float:
-	var distance: float = absf(global_position.x - _hold_x)
+func _get_approach_x(goal_x: float, world_delta: float) -> float:
+	var distance: float = absf(global_position.x - goal_x)
 	var approach_speed: float = minf(enemy_data.speed, maxf(distance * HOLD_BRAKE_RATE, HOLD_MIN_APPROACH_SPEED))
-	return move_toward(global_position.x, _hold_x, approach_speed * world_delta)
+	return move_toward(global_position.x, goal_x, approach_speed * world_delta)
 
 
 func _fire_when_ready(world_delta: float) -> void:
@@ -100,10 +100,11 @@ func get_contact_damage() -> int:
 func take_damage(amount: float) -> void:
 	if is_queued_for_deletion():
 		return
-	_hp -= amount
-	if _hp <= 0.0:
+	_hp = maxf(_hp - amount, 0.0)
+	if _hp == 0.0:
 		set_physics_process(false)
 		queue_free()
+		_on_health_changed()
 		EventBus.enemy_killed.emit(enemy_data, global_position)
 		return
 	if _hit_flash != null:
@@ -111,3 +112,8 @@ func take_damage(amount: float) -> void:
 	_visual.self_modulate = Color.WHITE
 	_hit_flash = create_tween()
 	_hit_flash.tween_property(_visual, "self_modulate", enemy_data.color, HIT_FLASH_DURATION)
+	_on_health_changed()
+
+
+func _on_health_changed() -> void:
+	pass

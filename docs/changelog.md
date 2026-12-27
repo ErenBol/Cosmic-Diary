@@ -13,3 +13,10 @@
 - Added a 60-shot enemy pool. Turrets aim slow shots at the player's current position. Each hit deals 1 HP when the player is vulnerable and recycles the shot.
 - Added debug-only F9 to overwrite the save with defaults and restart. Failed writes preserve the live state and existing save.
 - Godot 4.8 headless passed import, combat, and isolated save checks. A stationary bottom-rail run completed the old level in 45 s and could no longer complete it after the fix.
+
+### Slice 3
+
+- Added four magnetic power-ups with weighted drops and a guaranteed drop from each wave's final kill. The HUD shows buff countdowns, shield state, and weapon tier.
+- Added the five-upgrade shop after wins and defeats. Purchases, victories, and defeat wallets are saved. Victory over Sentinel loops to Level 1 with the wallet and upgrades intact.
+- Added Levels 2 and 3, Sentinel's two phases and pooled spread and beam attacks, and a 12-coin boss reward. Debug builds use F10 to jump to Level 3 with 100 extra coins. T and F9 keep their existing actions.
+- Godot 4.8 headless loaded 58 scripts, scenes, and resources with warnings treated as errors. Gameplay checks measured 12 normal shots and 24 boosted shots in 0.5 s, and 51 warning frames and 36 firing frames for the beam at 60 Hz. The smoke also passed shop purchases, failed-write rollback, progression, and save reset.

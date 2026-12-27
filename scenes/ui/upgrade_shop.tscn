@@ -1,0 +1,83 @@
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scenes/ui/upgrade_shop.gd" id="1_shop"]
+[ext_resource type="Theme" path="res://scenes/ui/overlay_theme.tres" id="2_theme"]
+
+[node name="UpgradeShop" type="CanvasLayer"]
+layer = 2
+visible = false
+script = ExtResource("1_shop")
+
+[node name="Backdrop" type="ColorRect" parent="."]
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+color = Color(0.019, 0.026, 0.043, 1)
+
+[node name="Panel" type="PanelContainer" parent="Backdrop"]
+layout_mode = 1
+anchor_left = 0.14
+anchor_top = 0.5
+anchor_right = 0.86
+anchor_bottom = 0.5
+offset_top = -324.0
+offset_bottom = 324.0
+grow_horizontal = 2
+theme = ExtResource("2_theme")
+
+[node name="Margin" type="MarginContainer" parent="Backdrop/Panel"]
+layout_mode = 2
+theme_override_constants/margin_left = 28
+theme_override_constants/margin_top = 20
+theme_override_constants/margin_right = 28
+theme_override_constants/margin_bottom = 20
+
+[node name="Content" type="VBoxContainer" parent="Backdrop/Panel/Margin"]
+layout_mode = 2
+theme_override_constants/separation = 16
+
+[node name="Header" type="HBoxContainer" parent="Backdrop/Panel/Margin/Content"]
+layout_mode = 2
+theme_override_constants/separation = 16
+
+[node name="Title" type="Label" parent="Backdrop/Panel/Margin/Content/Header"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_colors/font_color = Color(0.92, 0.96, 1, 1)
+theme_override_font_sizes/font_size = 34
+text = "UPGRADE SHOP"
+
+[node name="Coins" type="Label" parent="Backdrop/Panel/Margin/Content/Header"]
+layout_mode = 2
+theme_override_colors/font_color = Color(1, 0.82, 0.42, 1)
+theme_override_font_sizes/font_size = 20
+horizontal_alignment = 2
+vertical_alignment = 1
+
+[node name="Scroll" type="ScrollContainer" parent="Backdrop/Panel/Margin/Content"]
+layout_mode = 2
+size_flags_vertical = 3
+horizontal_scroll_mode = 0
+
+[node name="Upgrades" type="VBoxContainer" parent="Backdrop/Panel/Margin/Content/Scroll"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/separation = 8
+
+[node name="Footer" type="HBoxContainer" parent="Backdrop/Panel/Margin/Content"]
+layout_mode = 2
+theme_override_constants/separation = 16
+alignment = 2
+
+[node name="PurchaseError" type="Label" parent="Backdrop/Panel/Margin/Content/Footer"]
+visible = false
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_colors/font_color = Color(1, 0.62, 0.67, 1)
+text = "Could not buy this upgrade."
+
+[node name="Continue" type="Button" parent="Backdrop/Panel/Margin/Content/Footer"]
+custom_minimum_size = Vector2(172, 54)
+layout_mode = 2

@@ -9,6 +9,7 @@ res://
 ├── resources/              # Custom Resource definitions (.gd) + data instances (.tres)
 │   ├── weapon_data.gd
 │   ├── enemy_data.gd
+│   ├── boss_data.gd
 │   ├── pickup_data.gd
 │   ├── wave_data.gd
 │   ├── level_data.gd
@@ -16,7 +17,7 @@ res://
 ├── scenes/
 │   ├── main/               # Main loop, level runner, parallax background
 │   ├── player/             # Player scene, vertical controller, weapon emitter
-│   ├── enemies/            # BaseEnemy, BossBase, movement pattern components
+│   ├── enemies/            # BaseEnemy, BossEnemy, movement patterns
 │   ├── projectiles/        # Pooled player & enemy bullets
 │   ├── pickups/            # Coins, HP, Weapons, Power-ups
 │   └── ui/                 # HUD (HP, coins, active buffs, boss bar), Upgrade Shop
@@ -25,7 +26,8 @@ res://
 ## 2. Core Architectural Rules (For LLM Prompting)
 1. **Strict Decoupling via EventBus:**
    - Enemies never reference the HUD or Shop directly. They emit `EventBus.enemy_killed.emit(enemy_data, global_position)`.
-   - The PickupSpawner listens to `enemy_killed` and rolls drop tables.
+   - The power-up spawner rolls weighted drops on `enemy_killed` and uses `wave_cleared` to guarantee a drop from the final kill.
+   - HUD and shop transitions use EventBus. Sentinel defeat releases the boss coin burst through `boss_defeated`.
 2. **Data-Driven Content via Custom Resources:**
    - Never hardcode enemy HP, speed, or weapon damage inside scripts.
    - Every enemy, weapon, wave, and upgrade is a `.tres` Resource. Adding Level 2 or a new enemy means creating a data resource, not duplicating scripts.
@@ -45,4 +47,5 @@ res://
    - Layer 5: Pickups (masks Layer 1)
    - Layer 6: Pickup Magnet Area (masks Layer 5)
 6. **Persistence:**
-   - Serialize `GameState` dictionary to `user://save_data.json` after every shop purchase and level completion.
+   - Serialize the `GameState` dictionary to `user://save_data.json` after each shop purchase, level completion, and defeat. Commit purchases and progression to the live profile after the save succeeds.
+   - `current_level` stores the next playable level. Sentinel victory loops to Level 1 and keeps the wallet and upgrades.

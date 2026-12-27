@@ -13,6 +13,7 @@ func _ready() -> void:
 		bullet.deactivated.connect(_on_bullet_deactivated)
 		add_child(bullet)
 		_available.append(bullet)
+	EventBus.boss_defeated.connect(_on_boss_defeated)
 
 
 func spawn_bullet(world_position: Vector2, velocity: Vector2) -> void:
@@ -24,3 +25,9 @@ func spawn_bullet(world_position: Vector2, velocity: Vector2) -> void:
 
 func _on_bullet_deactivated(bullet: EnemyBullet) -> void:
 	_available.append(bullet)
+
+
+func _on_boss_defeated(_world_position: Vector2) -> void:
+	for child: Node in get_children():
+		var bullet: EnemyBullet = child
+		bullet.deactivate()

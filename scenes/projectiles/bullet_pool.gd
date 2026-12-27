@@ -2,7 +2,7 @@ extends Node2D
 
 const PlayerBullet = preload("res://scenes/projectiles/player_bullet.gd")
 const BULLET_SCENE: PackedScene = preload("res://scenes/projectiles/player_bullet.tscn")
-const CAPACITY: int = 60
+const CAPACITY: int = 144
 
 var _available: Array[PlayerBullet] = []
 
