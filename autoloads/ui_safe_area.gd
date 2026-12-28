@@ -25,26 +25,20 @@ static func get_margins(viewport: Viewport) -> Vector4:
 
 	var scale_x: float = float(window_size.x) / viewport_size.x
 	var scale_y: float = float(window_size.y) / viewport_size.y
-	var uniform_scale: float = minf(scale_x, scale_y)
-	if uniform_scale <= 0.0:
+	if scale_x <= 0.0 or scale_y <= 0.0:
 		return Vector4.ZERO
-
-	var rendered_size: Vector2 = viewport_size * uniform_scale
-	var rendered_origin: Vector2 = (Vector2(window_size) - rendered_size) * 0.5
-	var rendered_end: Vector2 = rendered_origin + rendered_size
-
-	var inset_left_px: float = maxf(float(safe_area.position.x) - rendered_origin.x, 0.0)
-	var inset_top_px: float = maxf(float(safe_area.position.y) - rendered_origin.y, 0.0)
-	var inset_right_px: float = maxf(rendered_end.x - float(safe_area.end.x), 0.0)
-	var inset_bottom_px: float = maxf(rendered_end.y - float(safe_area.end.y), 0.0)
+	var inset_left_px: float = maxf(float(safe_area.position.x), 0.0)
+	var inset_top_px: float = maxf(float(safe_area.position.y), 0.0)
+	var inset_right_px: float = maxf(float(window_size.x - safe_area.end.x), 0.0)
+	var inset_bottom_px: float = maxf(float(window_size.y - safe_area.end.y), 0.0)
 
 	var max_x: float = viewport_size.x * MAX_INSET_RATIO
 	var max_y: float = viewport_size.y * MAX_INSET_RATIO
 	return Vector4(
-		clampf(inset_left_px / uniform_scale, 0.0, max_x),
-		clampf(inset_top_px / uniform_scale, 0.0, max_y),
-		clampf(inset_right_px / uniform_scale, 0.0, max_x),
-		clampf(inset_bottom_px / uniform_scale, 0.0, max_y),
+		clampf(inset_left_px / scale_x, 0.0, max_x),
+		clampf(inset_top_px / scale_y, 0.0, max_y),
+		clampf(inset_right_px / scale_x, 0.0, max_x),
+		clampf(inset_bottom_px / scale_y, 0.0, max_y),
 	)
 
 

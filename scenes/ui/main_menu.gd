@@ -4,6 +4,8 @@ const LEVEL_SELECT_PATH: String = "res://scenes/ui/level_select.tscn"
 const MAIN_MENU_SHIP_BOB: float = 12.0
 const MAIN_MENU_BOB_SECONDS: float = 2.4
 
+var _bob_tween: Tween
+
 @onready var _player_preview: Sprite2D = $PlayerPreview
 @onready var _panel: PanelContainer = $UI/Panel
 @onready var _panel_margin: MarginContainer = $UI/Panel/Margin
@@ -20,10 +22,6 @@ func _ready() -> void:
 	_refresh_audio_button()
 	get_viewport().size_changed.connect(_apply_safe_area)
 	_apply_safe_area()
-	var bob: Tween = create_tween().set_loops()
-	bob.tween_property(_player_preview, "position:y", 360.0 - MAIN_MENU_SHIP_BOB, MAIN_MENU_BOB_SECONDS * 0.5).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
-	bob.tween_property(_player_preview, "position:y", 360.0 + MAIN_MENU_SHIP_BOB, MAIN_MENU_BOB_SECONDS).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
-	bob.tween_property(_player_preview, "position:y", 360.0, MAIN_MENU_BOB_SECONDS * 0.5).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
 
 
 func _notification(what: int) -> void:
@@ -35,6 +33,7 @@ func _notification(what: int) -> void:
 
 
 func _apply_safe_area() -> void:
+	var viewport_size: Vector2 = get_viewport().get_visible_rect().size
 	var safe: Vector4 = UISafeArea.get_margins(get_viewport())
 	var y_shift: float = (safe.y - safe.w) * 0.5
 	_panel.offset_left = 0.0
@@ -42,6 +41,16 @@ func _apply_safe_area() -> void:
 	_panel.offset_top = -236.0 + y_shift
 	_panel.offset_bottom = 236.0 + y_shift
 	UISafeArea.apply_to_margin_container(_panel_margin, Vector4(38.0, 34.0, 38.0, 34.0), get_viewport())
+
+	var preview_x: float = maxf(safe.x + 120.0, viewport_size.x * 0.22)
+	var preview_y: float = viewport_size.y * 0.5
+	_player_preview.position = Vector2(preview_x, preview_y)
+	if _bob_tween != null:
+		_bob_tween.kill()
+	_bob_tween = create_tween().set_loops()
+	_bob_tween.tween_property(_player_preview, "position:y", preview_y - MAIN_MENU_SHIP_BOB, MAIN_MENU_BOB_SECONDS * 0.5).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	_bob_tween.tween_property(_player_preview, "position:y", preview_y + MAIN_MENU_SHIP_BOB, MAIN_MENU_BOB_SECONDS).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	_bob_tween.tween_property(_player_preview, "position:y", preview_y, MAIN_MENU_BOB_SECONDS * 0.5).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
 
 
 func _open_level_select() -> void:

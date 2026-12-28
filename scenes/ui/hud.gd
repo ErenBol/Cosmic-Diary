@@ -11,6 +11,13 @@ const SPELL_MUTED_TEXT: Color = Color("#94A3B8")
 const TOP_BAR_HEIGHT: float = 56.0
 const SPELL_BAR_WIDTH: float = 212.0
 const SPELL_BAR_HEIGHT: float = 64.0
+const MAX_HEART_ICONS: int = 8
+const HEART_ICON_SIZE: Vector2 = Vector2(28.0, 28.0)
+
+const HEART_FULL_TEXTURE: Texture2D = preload("res://assets/sprites/ui/heart_full.svg")
+const HEART_EMPTY_TEXTURE: Texture2D = preload("res://assets/sprites/ui/heart_empty.svg")
+const AUDIO_ON_TEXTURE: Texture2D = preload("res://assets/sprites/ui/icon_audio_on.svg")
+const AUDIO_OFF_TEXTURE: Texture2D = preload("res://assets/sprites/ui/icon_audio_off.svg")
 
 var _wave_count: int = 0
 var _double_attack_remaining: float = 0.0
@@ -20,19 +27,21 @@ var _banner_tween: Tween
 var _run_active: bool = true
 var _spell_cooldowns: Dictionary[String, float] = {}
 var _spell_buttons: Dictionary[String, Button] = {}
+var _heart_slots: Array[TextureRect] = []
 
 @onready var _top_bar: PanelContainer = $TopBar
-@onready var _health_label: Label = $TopBar/Content/Left/Health
+@onready var _hearts_container: HBoxContainer = $TopBar/Content/Left/Hearts
+@onready var _health_numeric: Label = $TopBar/Content/Left/HealthNumeric
 @onready var _coin_label: Label = $TopBar/Content/Center/Coins
 @onready var _wave_label: Label = $TopBar/Content/Right/Wave
 @onready var _status: HBoxContainer = $CombatStatus
 @onready var _shield_label: Label = $CombatStatus/Shield
+@onready var _double_attack_label: Label = $CombatStatus/DoubleAttack
+@onready var _time_slow_label: Label = $CombatStatus/TimeSlow
 @onready var _weapon_display: HBoxContainer = $CombatStatus/Weapon
 @onready var _weapon_swatch: ColorRect = $CombatStatus/Weapon/Swatch
 @onready var _weapon_name_label: Label = $CombatStatus/Weapon/WeaponName
 @onready var _weapon_countdown: Label = $CombatStatus/Weapon/Countdown
-@onready var _double_attack_label: Label = $CombatStatus/DoubleAttack
-@onready var _time_slow_label: Label = $CombatStatus/TimeSlow
 @onready var _boss_health: VBoxContainer = $BossHealth
 @onready var _boss_name_label: Label = $BossHealth/BossName
 @onready var _boss_health_bar: ProgressBar = $BossHealth/Bar
@@ -109,8 +118,8 @@ func _apply_safe_area() -> void:
 	_banner.offset_top = TOP_BAR_HEIGHT + 32.0 + safe.y
 	_banner.offset_bottom = TOP_BAR_HEIGHT + 64.0 + safe.y
 
-	_spell_bar.offset_left = 18.0 + safe.x
-	_spell_bar.offset_right = 18.0 + SPELL_BAR_WIDTH + safe.x
+	_spell_bar.offset_right = -18.0 - safe.z
+	_spell_bar.offset_left = -18.0 - SPELL_BAR_WIDTH - safe.z
 	_spell_bar.offset_top = -(14.0 + SPELL_BAR_HEIGHT) - safe.w
 	_spell_bar.offset_bottom = -14.0 - safe.w
 
@@ -147,7 +156,33 @@ func _process(delta: float) -> void:
 
 
 func _on_health_changed(current_hp: int, max_hp: int) -> void:
-	_health_label.text = "HP  %d / %d" % [current_hp, max_hp]
+	if max_hp > MAX_HEART_ICONS:
+		_hearts_container.hide()
+		_health_numeric.text = "HP  %d / %d" % [current_hp, max_hp]
+		_health_numeric.show()
+		return
+	_health_numeric.hide()
+	_hearts_container.show()
+	_ensure_heart_slots(max_hp)
+	for index: int in range(_heart_slots.size()):
+		_heart_slots[index].texture = HEART_FULL_TEXTURE if index < current_hp else HEART_EMPTY_TEXTURE
+
+
+func _ensure_heart_slots(count: int) -> void:
+	var target_count: int = maxi(count, 0)
+	if _heart_slots.size() == target_count:
+		return
+	for slot: TextureRect in _heart_slots:
+		slot.queue_free()
+	_heart_slots.clear()
+	for _index: int in range(target_count):
+		var heart: TextureRect = TextureRect.new()
+		heart.custom_minimum_size = HEART_ICON_SIZE
+		heart.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		heart.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		heart.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		_hearts_container.add_child(heart)
+		_heart_slots.append(heart)
 
 
 func _on_coins_changed(total: int) -> void:
@@ -156,13 +191,13 @@ func _on_coins_changed(total: int) -> void:
 
 func _on_wave_started(wave_number: int, wave_count: int) -> void:
 	_wave_count = wave_count
-	_wave_label.text = "WAVE  %d / %d" % [wave_number, _wave_count]
+	_wave_label.text = "W %d/%d" % [wave_number, _wave_count]
 	if wave_number == wave_count and GameState.get_level_data().has_boss:
 		_show_announcement("WARNING: BOSS INCOMING")
 
 
 func _on_wave_cleared(wave_number: int) -> void:
-	_wave_label.text = "WAVE  %d / %d" % [wave_number, _wave_count]
+	_wave_label.text = "W %d/%d" % [wave_number, _wave_count]
 	_show_announcement("WAVE %d / %d CLEARED" % [wave_number, _wave_count])
 
 
@@ -341,7 +376,8 @@ func _on_mute_pressed() -> void:
 
 
 func _refresh_mute_button() -> void:
-	_mute_button.text = "Audio: Off" if AudioManager.is_muted else "Audio: On"
+	_mute_button.icon = AUDIO_OFF_TEXTURE if AudioManager.is_muted else AUDIO_ON_TEXTURE
+	_mute_button.tooltip_text = "Audio: Off" if AudioManager.is_muted else "Audio: On"
 
 
 func toggle_pause() -> void:

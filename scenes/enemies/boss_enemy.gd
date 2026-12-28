@@ -4,7 +4,7 @@ extends BaseEnemy
 enum AttackState { PATROL, BEAM_WARNING, BEAM_ACTIVE }
 
 const BASE_ENEMY_SCENE: PackedScene = preload("res://scenes/enemies/base_enemy.tscn")
-const HOLD_X: float = 1040.0
+const BOSS_SCALE_MULT: float = 1.05
 const PHASE_TWO_HEALTH_FRACTION: float = 0.5
 const FIRST_ATTACK_DELAY: float = 0.55
 const BEAM_WARNING_SECONDS: float = 0.85
@@ -34,10 +34,11 @@ var _summoned_minions: Array[BaseEnemy] = []
 func _ready() -> void:
 	super._ready()
 	_boss_data = enemy_data as BossData
-	_accent.scale = Vector2.ONE * (_boss_data.target_width / _accent.texture.get_size().x)
+	_visual.scale = Vector2.ONE * (get_effective_width() / _visual.texture.get_size().x)
+	_accent.scale = Vector2.ONE * (get_effective_width() / _accent.texture.get_size().x)
 	var boss_collision: CollisionShape2D = $CollisionShape2D
 	var boss_hull: CircleShape2D = boss_collision.shape as CircleShape2D
-	boss_hull.radius = _boss_data.target_width * 0.40
+	boss_hull.radius = get_effective_width() * 0.40
 	boss_collision.scale = Vector2(1.0, 0.62) if _is_carrier() else Vector2(1.0, 0.58)
 	_accent.self_modulate = Color.WHITE
 	EventBus.boss_spawned.emit(_boss_data.display_name, _boss_data.max_hp)
@@ -51,8 +52,9 @@ func _physics_process(delta: float) -> void:
 		_emp_tint_remaining = maxf(_emp_tint_remaining - world_delta, 0.0)
 		if _emp_tint_remaining == 0.0:
 			_accent.self_modulate = _get_base_accent()
-	if global_position.x != HOLD_X:
-		global_position.x = _get_approach_x(HOLD_X, world_delta)
+	var hold_x: float = _get_hold_x()
+	if global_position.x != hold_x:
+		global_position.x = _get_approach_x(hold_x, world_delta)
 		return
 
 	if _attack_state == AttackState.PATROL:
@@ -80,7 +82,7 @@ func _physics_process(delta: float) -> void:
 
 func _patrol(delta: float) -> void:
 	var bounds: Rect2 = get_viewport_rect()
-	var boss_extent: float = _boss_data.target_width * 0.5
+	var boss_extent: float = get_effective_width() * 0.5
 	var top: float = bounds.position.y + HUD_MARGIN + boss_extent
 	var bottom: float = bounds.end.y - BOTTOM_MARGIN - boss_extent
 	var goal_y: float = bottom if _patrol_down else top
@@ -100,7 +102,7 @@ func _start_attack() -> void:
 		return
 
 	var left_x: float = get_viewport_rect().position.x
-	var length: float = global_position.x - _boss_data.target_width * 0.48 - left_x
+	var length: float = global_position.x - get_effective_width() * 0.48 - left_x
 	_beam.global_position = Vector2(left_x + length * 0.5, global_position.y)
 	_beam.warn(length, _boss_data.beam_width)
 	_attack_state = AttackState.BEAM_WARNING
@@ -130,7 +132,7 @@ func _start_carrier_attack() -> void:
 func _fire_volley() -> void:
 	if not _boss_data.can_shoot or not is_instance_valid(enemy_bullet_pool):
 		return
-	var muzzle: Vector2 = global_position + Vector2.LEFT * _boss_data.target_width * 0.48
+	var muzzle: Vector2 = global_position + Vector2.LEFT * get_effective_width() * 0.48
 	var aim_angle: float = _get_clamped_aim_angle(muzzle)
 	for index: int in range(-VOLLEY_WINGS, VOLLEY_WINGS + 1):
 		var shot_angle: float = aim_angle + deg_to_rad(float(index) * _boss_data.volley_step_degrees)
@@ -141,7 +143,8 @@ func _fire_volley() -> void:
 func _fire_carrier_twin_volley() -> void:
 	if not _boss_data.can_shoot or not is_instance_valid(enemy_bullet_pool):
 		return
-	var bow_base: Vector2 = global_position + _boss_data.cannon_muzzle_offset
+	var boss_scale: float = get_effective_width() / _boss_data.target_width
+	var bow_base: Vector2 = global_position + _boss_data.cannon_muzzle_offset * boss_scale
 	var cannon_offsets: Array[float] = [-CARRIER_CANNON_SPLIT_Y, CARRIER_CANNON_SPLIT_Y]
 	for offset_y: float in cannon_offsets:
 		var muzzle: Vector2 = bow_base + Vector2(0.0, offset_y)
@@ -167,7 +170,7 @@ func _launch_carrier_mines() -> void:
 		mine.drift_speed = CARRIER_MINE_DRIFT_SPEED + float(index) * 28.0
 		var y_offset: float = 0.0 if mine_count == 1 else (-54.0 if index == 0 else 54.0)
 		var spawn_world: Vector2 = Vector2(
-			global_position.x + _boss_data.cannon_muzzle_offset.x,
+			global_position.x + _boss_data.cannon_muzzle_offset.x * (get_effective_width() / _boss_data.target_width),
 			clampf(global_position.y + y_offset, top, bottom),
 		)
 		mine.position = container.to_local(spawn_world)
@@ -225,6 +228,16 @@ func _get_clamped_aim_angle(muzzle: Vector2) -> float:
 
 func _is_carrier() -> bool:
 	return _boss_data != null and _boss_data.boss_archetype == BossData.BossArchetype.CARRIER
+
+
+func _get_hold_x() -> float:
+	var viewport: Rect2 = get_viewport_rect()
+	var edge_offset: float = maxf(get_effective_width() * 0.5 + 88.0, viewport.size.x * 0.18)
+	return viewport.end.x - edge_offset
+
+
+func get_effective_width() -> float:
+	return enemy_data.target_width * BOSS_SCALE_MULT
 
 
 func _is_phase_two() -> bool:

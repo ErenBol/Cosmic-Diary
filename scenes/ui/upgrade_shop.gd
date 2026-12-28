@@ -1,16 +1,29 @@
 class_name UpgradeShop
 extends CanvasLayer
 
+enum ShopTab { UPGRADES, SPELLS }
+
 const UPGRADE_ROW_SCENE: PackedScene = preload("res://scenes/ui/upgrade_row.tscn")
 const SPELL_ROW_SCENE: PackedScene = preload("res://scenes/ui/spell_row.tscn")
 const SPELL_ROW_PREFIX: String = "spell_"
+const ACTIVE_TAB_BG: Color = Color("#2EC4B6")
+const ACTIVE_TAB_HOVER: Color = Color("#3CD6C7")
+const ACTIVE_TAB_TEXT: Color = Color("#0E131C")
+const INACTIVE_TAB_BG: Color = Color("#1F2744")
+const INACTIVE_TAB_HOVER: Color = Color("#293357")
+const INACTIVE_TAB_BORDER: Color = Color("#3B4675")
+const INACTIVE_TAB_TEXT: Color = Color("#CBD5E1")
 
 var _menu_mode: bool = false
+var _active_tab: ShopTab = ShopTab.UPGRADES
 
 @onready var _panel: PanelContainer = $Backdrop/Panel
 @onready var _panel_margin: MarginContainer = $Backdrop/Panel/Margin
 @onready var _coins_label: Label = $Backdrop/Panel/Margin/Content/Header/Coins
-@onready var _rows: VBoxContainer = $Backdrop/Panel/Margin/Content/Scroll/Upgrades
+@onready var _upgrades_tab: Button = $Backdrop/Panel/Margin/Content/Tabs/UpgradesTab
+@onready var _spells_tab: Button = $Backdrop/Panel/Margin/Content/Tabs/SpellsTab
+@onready var _upgrades_list: VBoxContainer = $Backdrop/Panel/Margin/Content/Body/UpgradesList
+@onready var _spells_list: VBoxContainer = $Backdrop/Panel/Margin/Content/Body/SpellsList
 @onready var _purchase_error: Label = $Backdrop/Panel/Margin/Content/Footer/PurchaseError
 @onready var _continue_button: Button = $Backdrop/Panel/Margin/Content/Footer/Continue
 
@@ -25,17 +38,7 @@ func _ready() -> void:
 		title.text = data.display_name
 		description.text = data.description
 		buy.pressed.connect(_on_buy_pressed.bind(data))
-		_rows.add_child(row)
-
-	var spells_spacer: Control = Control.new()
-	spells_spacer.custom_minimum_size = Vector2(0, 6)
-	_rows.add_child(spells_spacer)
-
-	var spells_header: Label = Label.new()
-	spells_header.text = "SPELLS (CONSUMABLES)"
-	spells_header.add_theme_font_size_override("font_size", 18)
-	spells_header.add_theme_color_override("font_color", Color("#94A3B8"))
-	_rows.add_child(spells_header)
+		_upgrades_list.add_child(row)
 
 	for spell_data: SpellData in GameState.SPELL_DEFINITIONS:
 		var spell_row: PanelContainer = SPELL_ROW_SCENE.instantiate() as PanelContainer
@@ -48,12 +51,15 @@ func _ready() -> void:
 		title.text = spell_data.display_name
 		description.text = spell_data.description
 		buy.pressed.connect(_on_buy_spell_pressed.bind(spell_data))
-		_rows.add_child(spell_row)
+		_spells_list.add_child(spell_row)
 
+	_upgrades_tab.pressed.connect(_on_tab_pressed.bind(ShopTab.UPGRADES))
+	_spells_tab.pressed.connect(_on_tab_pressed.bind(ShopTab.SPELLS))
 	EventBus.coins_changed.connect(_on_coins_changed)
 	EventBus.spell_charges_changed.connect(_on_spell_charges_changed)
 	_continue_button.pressed.connect(_on_continue_pressed)
 	get_viewport().size_changed.connect(_apply_safe_area)
+	_set_active_tab(ShopTab.UPGRADES)
 	_apply_safe_area()
 
 
@@ -61,13 +67,13 @@ func _apply_safe_area() -> void:
 	var viewport: Viewport = get_viewport()
 	var safe: Vector4 = UISafeArea.get_margins(viewport)
 	var viewport_height: float = viewport.get_visible_rect().size.y
-	var half_height: float = minf(324.0, maxf((viewport_height - safe.y - safe.w) * 0.5 - 12.0, 180.0))
+	var half_height: float = minf(330.0, maxf((viewport_height - safe.y - safe.w) * 0.5 - 10.0, 220.0))
 	var y_shift: float = (safe.y - safe.w) * 0.5
 	_panel.offset_left = safe.x
 	_panel.offset_right = -safe.z
 	_panel.offset_top = -half_height + y_shift
 	_panel.offset_bottom = half_height + y_shift
-	UISafeArea.apply_to_margin_container(_panel_margin, Vector4(28.0, 20.0, 28.0, 20.0), viewport)
+	UISafeArea.apply_to_margin_container(_panel_margin, Vector4(26.0, 16.0, 26.0, 16.0), viewport)
 
 
 func close_overlay() -> void:
@@ -84,6 +90,7 @@ func open(won: bool, victory: bool) -> void:
 		_continue_button.text = "Next Level"
 	else:
 		_continue_button.text = "Retry Level"
+	_set_active_tab(ShopTab.UPGRADES)
 	_refresh(GameState.coins)
 	_purchase_error.hide()
 	show()
@@ -92,9 +99,49 @@ func open(won: bool, victory: bool) -> void:
 func open_menu() -> void:
 	_menu_mode = true
 	_continue_button.text = "Back"
+	_set_active_tab(ShopTab.UPGRADES)
 	_refresh(GameState.coins)
 	_purchase_error.hide()
 	show()
+
+
+func _on_tab_pressed(tab: ShopTab) -> void:
+	if _active_tab == tab:
+		return
+	AudioManager.play_sfx("ui_click")
+	_set_active_tab(tab)
+	_purchase_error.hide()
+
+
+func _set_active_tab(tab: ShopTab) -> void:
+	_active_tab = tab
+	_upgrades_list.visible = tab == ShopTab.UPGRADES
+	_spells_list.visible = tab == ShopTab.SPELLS
+	_style_tab_button(_upgrades_tab, tab == ShopTab.UPGRADES)
+	_style_tab_button(_spells_tab, tab == ShopTab.SPELLS)
+
+
+func _style_tab_button(button: Button, is_active: bool) -> void:
+	var normal: StyleBoxFlat = StyleBoxFlat.new()
+	normal.set_corner_radius_all(10)
+	normal.bg_color = ACTIVE_TAB_BG if is_active else INACTIVE_TAB_BG
+	if not is_active:
+		normal.set_border_width_all(2)
+		normal.border_color = INACTIVE_TAB_BORDER
+
+	var hover: StyleBoxFlat = normal.duplicate() as StyleBoxFlat
+	hover.bg_color = ACTIVE_TAB_HOVER if is_active else INACTIVE_TAB_HOVER
+
+	var pressed: StyleBoxFlat = normal.duplicate() as StyleBoxFlat
+	pressed.bg_color = ACTIVE_TAB_BG if is_active else INACTIVE_TAB_HOVER
+
+	button.add_theme_stylebox_override("normal", normal)
+	button.add_theme_stylebox_override("hover", hover)
+	button.add_theme_stylebox_override("pressed", pressed)
+	var text_color: Color = ACTIVE_TAB_TEXT if is_active else INACTIVE_TAB_TEXT
+	button.add_theme_color_override("font_color", text_color)
+	button.add_theme_color_override("font_hover_color", text_color)
+	button.add_theme_color_override("font_pressed_color", text_color)
 
 
 func _on_coins_changed(total: int) -> void:
@@ -110,7 +157,7 @@ func _on_spell_charges_changed(_spell_id: String, _count: int) -> void:
 func _refresh(total: int) -> void:
 	_coins_label.text = "COINS  %d" % total
 	for data: UpgradeData in GameState.UPGRADE_DEFINITIONS:
-		var row: PanelContainer = _rows.get_node(NodePath(data.id)) as PanelContainer
+		var row: PanelContainer = _upgrades_list.get_node(NodePath(data.id)) as PanelContainer
 		var level_label: Label = row.get_node("Content/Level") as Label
 		var cost_label: Label = row.get_node("Content/Cost") as Label
 		var buy: Button = row.get_node("Content/Buy") as Button
@@ -122,7 +169,7 @@ func _refresh(total: int) -> void:
 		buy.disabled = maxed or total < cost
 
 	for spell_data: SpellData in GameState.SPELL_DEFINITIONS:
-		var spell_row: PanelContainer = _rows.get_node(NodePath(SPELL_ROW_PREFIX + spell_data.spell_id)) as PanelContainer
+		var spell_row: PanelContainer = _spells_list.get_node(NodePath(SPELL_ROW_PREFIX + spell_data.spell_id)) as PanelContainer
 		var stock_label: Label = spell_row.get_node("Content/Stock") as Label
 		var cost_label: Label = spell_row.get_node("Content/Cost") as Label
 		var buy: Button = spell_row.get_node("Content/Buy") as Button

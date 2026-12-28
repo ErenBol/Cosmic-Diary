@@ -1,4 +1,4 @@
-[gd_scene load_steps=16 format=3]
+[gd_scene load_steps=17 format=3]
 
 [ext_resource type="Script" path="res://scenes/main/main.gd" id="1_main"]
 [ext_resource type="Script" path="res://scenes/main/scrolling_background.gd" id="2_background"]
@@ -14,6 +14,7 @@
 [ext_resource type="Script" path="res://scenes/vfx/vfx_manager.gd" id="12_vfx"]
 [ext_resource type="Script" path="res://scenes/main/time_slow_vignette.gd" id="13_time_vignette"]
 [ext_resource type="Shader" path="res://assets/shaders/time_slow_vignette.gdshader" id="14_vignette_shader"]
+[ext_resource type="Script" path="res://scenes/hazards/meteor_spawner.gd" id="15_meteor_spawner"]
 
 [sub_resource type="ShaderMaterial" id="ShaderMaterial_time_vignette"]
 resource_local_to_scene = true
@@ -69,6 +70,14 @@ process_mode = 1
 
 [node name="Mines" type="Node2D" parent="."]
 process_mode = 1
+
+[node name="Hazards" type="Node2D" parent="."]
+process_mode = 1
+
+[node name="MeteorSpawner" type="Node2D" parent="." node_paths=PackedStringArray("hazards_container")]
+process_mode = 1
+script = ExtResource("15_meteor_spawner")
+hazards_container = NodePath("../Hazards")
 
 [node name="Player" parent="." node_paths=PackedStringArray("bullet_pool") instance=ExtResource("4_player")]
 process_mode = 1

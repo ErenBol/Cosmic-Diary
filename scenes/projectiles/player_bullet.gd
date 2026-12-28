@@ -104,6 +104,10 @@ func _on_area_entered(area: Area2D) -> void:
 		var mine: MilkMine = area as MilkMine
 		_hit_enemies[target_id] = true
 		mine.take_damage(damage)
+	elif area is Meteor:
+		var meteor: Meteor = area as Meteor
+		_hit_enemies[target_id] = true
+		meteor.take_damage(damage)
 	else:
 		return
 	if _pierces_left > 0:

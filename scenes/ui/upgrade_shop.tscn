@@ -18,25 +18,25 @@ color = Color(0.019, 0.026, 0.043, 0.90)
 
 [node name="Panel" type="PanelContainer" parent="Backdrop"]
 layout_mode = 1
-anchor_left = 0.14
+anchor_left = 0.12
 anchor_top = 0.5
-anchor_right = 0.86
+anchor_right = 0.88
 anchor_bottom = 0.5
-offset_top = -324.0
-offset_bottom = 324.0
+offset_top = -330.0
+offset_bottom = 330.0
 grow_horizontal = 2
 theme = ExtResource("2_theme")
 
 [node name="Margin" type="MarginContainer" parent="Backdrop/Panel"]
 layout_mode = 2
-theme_override_constants/margin_left = 28
-theme_override_constants/margin_top = 20
-theme_override_constants/margin_right = 28
-theme_override_constants/margin_bottom = 20
+theme_override_constants/margin_left = 26
+theme_override_constants/margin_top = 16
+theme_override_constants/margin_right = 26
+theme_override_constants/margin_bottom = 16
 
 [node name="Content" type="VBoxContainer" parent="Backdrop/Panel/Margin"]
 layout_mode = 2
-theme_override_constants/separation = 16
+theme_override_constants/separation = 12
 
 [node name="Header" type="HBoxContainer" parent="Backdrop/Panel/Margin/Content"]
 layout_mode = 2
@@ -46,7 +46,7 @@ theme_override_constants/separation = 16
 layout_mode = 2
 size_flags_horizontal = 3
 theme_override_colors/font_color = Color(0.92, 0.96, 1, 1)
-theme_override_font_sizes/font_size = 34
+theme_override_font_sizes/font_size = 30
 text = "UPGRADE SHOP"
 
 [node name="Coins" type="Label" parent="Backdrop/Panel/Margin/Content/Header"]
@@ -56,15 +56,39 @@ theme_override_font_sizes/font_size = 20
 horizontal_alignment = 2
 vertical_alignment = 1
 
-[node name="Scroll" type="ScrollContainer" parent="Backdrop/Panel/Margin/Content"]
+[node name="Tabs" type="HBoxContainer" parent="Backdrop/Panel/Margin/Content"]
+layout_mode = 2
+theme_override_constants/separation = 12
+
+[node name="UpgradesTab" type="Button" parent="Backdrop/Panel/Margin/Content/Tabs"]
+custom_minimum_size = Vector2(0, 48)
+layout_mode = 2
+size_flags_horizontal = 3
+focus_mode = 0
+text = "UPGRADES"
+
+[node name="SpellsTab" type="Button" parent="Backdrop/Panel/Margin/Content/Tabs"]
+custom_minimum_size = Vector2(0, 48)
+layout_mode = 2
+size_flags_horizontal = 3
+focus_mode = 0
+text = "SPELLS"
+
+[node name="Body" type="VBoxContainer" parent="Backdrop/Panel/Margin/Content"]
 layout_mode = 2
 size_flags_vertical = 3
-horizontal_scroll_mode = 0
+theme_override_constants/separation = 0
 
-[node name="Upgrades" type="VBoxContainer" parent="Backdrop/Panel/Margin/Content/Scroll"]
+[node name="UpgradesList" type="VBoxContainer" parent="Backdrop/Panel/Margin/Content/Body"]
 layout_mode = 2
 size_flags_horizontal = 3
 theme_override_constants/separation = 8
+
+[node name="SpellsList" type="VBoxContainer" parent="Backdrop/Panel/Margin/Content/Body"]
+visible = false
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/separation = 10
 
 [node name="Footer" type="HBoxContainer" parent="Backdrop/Panel/Margin/Content"]
 layout_mode = 2
@@ -79,6 +103,6 @@ theme_override_colors/font_color = Color(1, 0.62, 0.67, 1)
 text = "Could not buy this upgrade."
 
 [node name="Continue" type="Button" parent="Backdrop/Panel/Margin/Content/Footer"]
-custom_minimum_size = Vector2(172, 54)
+custom_minimum_size = Vector2(172, 50)
 layout_mode = 2
 focus_mode = 0

@@ -2,9 +2,9 @@
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_row"]
 content_margin_left = 16.0
-content_margin_top = 10.0
+content_margin_top = 8.0
 content_margin_right = 12.0
-content_margin_bottom = 10.0
+content_margin_bottom = 8.0
 bg_color = Color(0.102, 0.125, 0.22, 0.92)
 corner_radius_top_left = 10
 corner_radius_top_right = 10
@@ -17,7 +17,7 @@ border_width_right = 1
 border_color = Color(0.231, 0.275, 0.459, 1)
 
 [node name="UpgradeRow" type="PanelContainer"]
-custom_minimum_size = Vector2(0, 76)
+custom_minimum_size = Vector2(0, 70)
 theme_override_styles/panel = SubResource("StyleBoxFlat_row")
 
 [node name="Content" type="HBoxContainer" parent="."]

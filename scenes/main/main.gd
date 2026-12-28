@@ -15,18 +15,24 @@ var _level_clear_in_progress: bool = false
 var _active_wingman: OrbitalWingman
 
 @onready var _wave_spawner: WaveSpawner = $WaveSpawner
+@onready var _camera: Camera2D = $Camera2D
 @onready var _upgrade_shop: UpgradeShop = $UpgradeShop
 @onready var _player: Player = $Player
 @onready var _coin_pool: CoinPool = $CoinPool
 @onready var _enemy_bullet_pool: EnemyBulletPool = $EnemyBulletPool
 @onready var _spells: Node2D = $Spells
 @onready var _mines: Node2D = $Mines
+@onready var _hazards: Node2D = $Hazards
+@onready var _meteor_spawner: MeteorSpawner = $MeteorSpawner
 @onready var _hud: GameHUD = $HUD
 
 
 func _ready() -> void:
+	_camera.position = get_viewport_rect().size * 0.5
+	get_viewport().size_changed.connect(_on_viewport_size_changed)
 	_wave_spawner.level_data = GameState.get_level_data()
 	_level_number = _wave_spawner.level_data.level_number
+	_meteor_spawner.level_number = _level_number
 	EventBus.player_died.connect(_finish_run)
 	EventBus.level_completed.connect(_on_level_completed)
 	EventBus.upgrade_shop_requested.connect(_open_upgrade_shop)
@@ -34,6 +40,10 @@ func _ready() -> void:
 	EventBus.level_select_requested.connect(_open_level_select)
 	EventBus.spell_cast.connect(_on_spell_cast)
 	EventBus.coins_changed.emit(GameState.coins)
+
+
+func _on_viewport_size_changed() -> void:
+	_camera.position = get_viewport_rect().size * 0.5
 
 
 func _exit_tree() -> void:
@@ -86,6 +96,7 @@ func _on_level_completed(completed_level: int) -> void:
 	_level_clear_in_progress = true
 	_clear_active_spells()
 	_clear_active_mines()
+	_clear_active_hazards()
 	_coin_pool.vacuum_active_coins(_player, LEVEL_CLEAR_VACUUM_SPEED)
 	_vacuum_active_powerups()
 	await _player.fly_out_for_level_clear(LEVEL_CLEAR_SEQUENCE_SECONDS)
@@ -132,6 +143,7 @@ func _continue_run() -> void:
 func _open_level_select() -> void:
 	_clear_active_spells()
 	_clear_active_mines()
+	_clear_active_hazards()
 	get_tree().paused = false
 	var result: Error = get_tree().change_scene_to_file("res://scenes/ui/level_select.tscn")
 	if result != OK:
@@ -175,6 +187,12 @@ func _clear_active_mines() -> void:
 	if not is_instance_valid(_mines):
 		return
 	for child: Node in _mines.get_children():
+		child.queue_free()
+
+
+func _clear_active_hazards() -> void:
+	_meteor_spawner.stop_and_clear()
+	for child: Node in _hazards.get_children():
 		child.queue_free()
 
 

@@ -36,7 +36,7 @@ func _apply_emp_to_onscreen_enemies(viewport: Rect2) -> void:
 		if not is_instance_valid(node) or node.is_queued_for_deletion() or node is not BaseEnemy:
 			continue
 		var enemy: BaseEnemy = node as BaseEnemy
-		var margin: float = enemy.enemy_data.target_width * 0.5 if enemy.enemy_data != null else 32.0
+		var margin: float = enemy.get_effective_width() * 0.5 if enemy.enemy_data != null else 32.0
 		if not viewport.grow(margin).has_point(enemy.global_position):
 			continue
 		enemy.take_damage(DAMAGE)
@@ -58,7 +58,7 @@ func _compute_max_corner_distance(viewport: Rect2) -> float:
 	var farthest: float = 0.0
 	for corner: Vector2 in corners:
 		farthest = maxf(farthest, global_position.distance_to(corner))
-	return farthest + 48.0
+	return farthest + minf(viewport.size.x, viewport.size.y) * 0.066667
 
 
 func _draw() -> void:

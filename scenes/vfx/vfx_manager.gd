@@ -25,6 +25,7 @@ func _ready() -> void:
 	EventBus.nova_bomb_detonated.connect(_on_nova_bomb_detonated)
 	EventBus.spell_cast.connect(_on_spell_cast)
 	EventBus.mine_popped.connect(_on_mine_popped)
+	EventBus.meteor_destroyed.connect(_on_meteor_destroyed)
 
 
 func _on_enemy_killed(enemy_data: EnemyData, world_position: Vector2) -> void:
@@ -78,6 +79,10 @@ func _on_spell_cast(spell_id: String) -> void:
 
 func _on_mine_popped(world_position: Vector2, tint: Color) -> void:
 	_emit_burst(world_position, tint, 9, PARTICLE_CIRCLE, 40.0, 110.0, 0.48)
+
+
+func _on_meteor_destroyed(world_position: Vector2, tint: Color) -> void:
+	_emit_burst(world_position, tint, 12, PARTICLE_CIRCLE, 55.0, 155.0, 0.62)
 
 
 func _get_player_position() -> Vector2:

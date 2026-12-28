@@ -16,6 +16,7 @@ const MAX_TILT_DEGREES: float = 10.0
 const TILT_RESPONSE: float = 80.0
 const RECOIL_DISTANCE: float = 3.0
 const RECOIL_RECOVERY_SECONDS: float = 0.08
+const METEOR_INVULN_SECONDS: float = 0.65
 
 @export var bullet_pool: BulletPool
 @export var max_hp: int = 5
@@ -34,6 +35,7 @@ var _recoil_tween: Tween
 var _level_clear_active: bool = false
 var _active_touch_index: int = -1
 var _last_physics_y: float = 0.0
+var _meteor_invuln_left: float = 0.0
 
 @onready var _sprite: Sprite2D = $Sprite2D
 @onready var _muzzle: Marker2D = $Muzzle
@@ -52,7 +54,10 @@ func _ready() -> void:
 	magnet_circle.radius += GameState.get_coin_magnet_bonus()
 	area_entered.connect(_on_area_entered)
 	_magnet.area_entered.connect(_on_magnet_entered)
-	_move_to_y(get_viewport_rect().size.y * 0.5)
+	get_viewport().size_changed.connect(_on_viewport_size_changed)
+	var safe: Vector4 = UISafeArea.get_margins(get_viewport())
+	var viewport_size: Vector2 = get_viewport_rect().size
+	_move_to(Vector2(maxf(RAIL_X, safe.x + 100.0), viewport_size.y * 0.5))
 	_last_physics_y = position.y
 	EventBus.player_health_changed.emit(current_hp, max_hp)
 	_publish_weapon()
@@ -77,10 +82,15 @@ func _unhandled_input(event: InputEvent) -> void:
 		return
 	var drag: InputEventScreenDrag = event as InputEventScreenDrag
 	if drag != null and drag.index == _active_touch_index:
-		_move_to_y(position.y + drag.relative.y)
+		_move_to(position + drag.relative)
 
 
 func _physics_process(delta: float) -> void:
+	_meteor_invuln_left = maxf(_meteor_invuln_left - delta, 0.0)
+	if _meteor_invuln_left > 0.0:
+		modulate.a = 0.55 if int(_meteor_invuln_left * 12.0) % 2 == 0 else 1.0
+	elif _hit_flash_left <= 0.0:
+		modulate.a = 1.0
 	_double_attack_left = maxf(_double_attack_left - delta, 0.0)
 	if _weapon_remaining > 0.0:
 		_weapon_remaining = maxf(_weapon_remaining - delta, 0.0)
@@ -93,9 +103,9 @@ func _physics_process(delta: float) -> void:
 	if current_hp == 0 or _level_clear_active:
 		return
 
-	var direction: float = Input.get_axis(&"move_up", &"move_down")
-	if direction != 0.0:
-		_move_to_y(position.y + direction * MOVE_SPEED * delta)
+	var move_input: Vector2 = Input.get_vector(&"move_left", &"move_right", &"move_up", &"move_down")
+	if move_input != Vector2.ZERO:
+		_move_to(position + move_input * MOVE_SPEED * delta)
 	var vertical_velocity: float = (position.y - _last_physics_y) / delta if delta > 0.0 else 0.0
 	_last_physics_y = position.y
 	var target_tilt: float = clampf(vertical_velocity / MOVE_SPEED * MAX_TILT_DEGREES, -MAX_TILT_DEGREES, MAX_TILT_DEGREES)
@@ -113,11 +123,18 @@ func _physics_process(delta: float) -> void:
 		_seconds_until_shot = maxf(_seconds_until_shot + 1.0 / fire_rate, 0.0)
 
 
-func _move_to_y(target_y: float) -> void:
+func _move_to(target_pos: Vector2) -> void:
+	var safe: Vector4 = UISafeArea.get_margins(get_viewport())
 	var viewport_size: Vector2 = get_viewport_rect().size
-	var top: float = TOP_SCREEN_PADDING
-	var bottom: float = maxf(viewport_size.y - BOTTOM_SCREEN_PADDING, top)
-	position = Vector2(RAIL_X, clampf(target_y, top, bottom))
+	var min_x: float = safe.x + 40.0
+	var max_x: float = maxf(min_x, minf(viewport_size.x - safe.z - 90.0, viewport_size.x * 0.78))
+	var min_y: float = safe.y + TOP_SCREEN_PADDING
+	var max_y: float = maxf(min_y, viewport_size.y - safe.w - BOTTOM_SCREEN_PADDING)
+	position = Vector2(clampf(target_pos.x, min_x, max_x), clampf(target_pos.y, min_y, max_y))
+
+
+func _on_viewport_size_changed() -> void:
+	_move_to(position)
 
 
 func get_muzzle_global_position() -> Vector2:
@@ -185,6 +202,12 @@ func _on_area_entered(area: Area2D) -> void:
 		var beam: BossBeam = area
 		if beam.is_active():
 			_take_damage(1)
+	elif area is Meteor:
+		var meteor: Meteor = area as Meteor
+		if _meteor_invuln_left <= 0.0 and not _level_clear_active and current_hp > 0:
+			_meteor_invuln_left = METEOR_INVULN_SECONDS
+			_take_damage(1)
+			meteor.shatter_on_player_contact()
 	elif area is Coin:
 		var coin: Coin = area
 		coin.collect()

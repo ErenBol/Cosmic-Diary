@@ -1,11 +1,12 @@
-[gd_scene load_steps=14 format=3]
+[gd_scene load_steps=15 format=3]
 
 [ext_resource type="Script" path="res://scenes/ui/hud.gd" id="1_hud"]
 [ext_resource type="Theme" path="res://scenes/ui/overlay_theme.tres" id="2_theme"]
 [ext_resource type="Texture2D" path="res://assets/sprites/ui/icon_pause.svg" id="3_pause"]
-[ext_resource type="Texture2D" path="res://assets/sprites/ui/spell_nova_bomb.svg" id="4_spell_nova"]
-[ext_resource type="Texture2D" path="res://assets/sprites/ui/spell_emp_zap.svg" id="5_spell_emp"]
-[ext_resource type="Texture2D" path="res://assets/sprites/ui/spell_wingman.svg" id="6_spell_wingman"]
+[ext_resource type="Texture2D" path="res://assets/sprites/ui/icon_audio_on.svg" id="4_audio_on"]
+[ext_resource type="Texture2D" path="res://assets/sprites/ui/spell_nova_bomb.svg" id="5_spell_nova"]
+[ext_resource type="Texture2D" path="res://assets/sprites/ui/spell_emp_zap.svg" id="6_spell_emp"]
+[ext_resource type="Texture2D" path="res://assets/sprites/ui/spell_wingman.svg" id="7_spell_wingman"]
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_boss_track"]
 bg_color = Color(0.102, 0.125, 0.22, 1)
@@ -100,15 +101,22 @@ mouse_filter = 2
 theme_override_constants/separation = 12
 
 [node name="Left" type="HBoxContainer" parent="TopBar/Content"]
-custom_minimum_size = Vector2(420, 0)
+custom_minimum_size = Vector2(280, 0)
 layout_mode = 2
 mouse_filter = 2
+theme_override_constants/separation = 6
 
-[node name="Health" type="Label" parent="TopBar/Content/Left"]
+[node name="Hearts" type="HBoxContainer" parent="TopBar/Content/Left"]
 layout_mode = 2
-size_flags_horizontal = 3
 size_flags_vertical = 4
-theme_override_colors/font_color = Color(0.49, 0.88, 1, 1)
+mouse_filter = 2
+theme_override_constants/separation = 4
+
+[node name="HealthNumeric" type="Label" parent="TopBar/Content/Left"]
+visible = false
+layout_mode = 2
+size_flags_vertical = 4
+theme_override_colors/font_color = Color(1, 0.361, 0.467, 1)
 theme_override_font_sizes/font_size = 18
 text = "HP"
 
@@ -122,40 +130,42 @@ layout_mode = 2
 size_flags_horizontal = 3
 theme_override_colors/font_color = Color(1, 0.82, 0.42, 1)
 theme_override_font_sizes/font_size = 18
-text = "COINS"
+text = "COINS  0"
 horizontal_alignment = 1
 
 [node name="Right" type="HBoxContainer" parent="TopBar/Content"]
-custom_minimum_size = Vector2(420, 0)
+custom_minimum_size = Vector2(280, 0)
 layout_mode = 2
 mouse_filter = 2
-theme_override_constants/separation = 12
+theme_override_constants/separation = 10
 alignment = 2
 
 [node name="Wave" type="Label" parent="TopBar/Content/Right"]
 layout_mode = 2
-custom_minimum_size = Vector2(160, 0)
+custom_minimum_size = Vector2(78, 0)
 size_flags_vertical = 4
 theme_override_colors/font_color = Color(0.78, 0.85, 0.93, 1)
 theme_override_font_sizes/font_size = 18
-text = "WAVE"
+text = "W 1/3"
 horizontal_alignment = 2
 
 [node name="PauseButton" type="Button" parent="TopBar/Content/Right"]
-custom_minimum_size = Vector2(106, 48)
+custom_minimum_size = Vector2(52, 48)
 layout_mode = 2
 size_flags_vertical = 4
 focus_mode = 0
 icon = ExtResource("3_pause")
+icon_alignment = 1
 expand_icon = true
-text = "Pause"
 
 [node name="MuteButton" type="Button" parent="TopBar/Content/Right"]
-custom_minimum_size = Vector2(118, 48)
+custom_minimum_size = Vector2(52, 48)
 layout_mode = 2
 size_flags_vertical = 4
 focus_mode = 0
-text = "Audio: On"
+icon = ExtResource("4_audio_on")
+icon_alignment = 1
+expand_icon = true
 
 [node name="Announcement" type="Label" parent="."]
 visible = false
@@ -229,12 +239,15 @@ theme_override_colors/font_outline_color = Color(0.045, 0.062, 0.09, 1)
 theme_override_constants/outline_size = 5
 
 [node name="SpellBar" type="HBoxContainer" parent="."]
+anchor_left = 1.0
 anchor_top = 1.0
+anchor_right = 1.0
 anchor_bottom = 1.0
-offset_left = 18.0
+offset_left = -230.0
 offset_top = -78.0
-offset_right = 230.0
+offset_right = -18.0
 offset_bottom = -14.0
+grow_horizontal = 0
 grow_vertical = 0
 mouse_filter = 2
 theme_override_constants/separation = 10
@@ -261,7 +274,7 @@ offset_bottom = -6.0
 grow_horizontal = 2
 grow_vertical = 2
 mouse_filter = 2
-texture = ExtResource("4_spell_nova")
+texture = ExtResource("5_spell_nova")
 expand_mode = 1
 stretch_mode = 5
 
@@ -299,10 +312,10 @@ offset_top = 2.0
 offset_right = 18.0
 offset_bottom = 18.0
 mouse_filter = 2
-theme_override_colors/font_color = Color(0.58, 0.639, 0.722, 1)
-theme_override_colors/font_outline_color = Color(0.086, 0.098, 0.173, 1)
+theme_override_colors/font_color = Color(0.58, 0.639, 0.722, 0.72)
+theme_override_colors/font_outline_color = Color(0.086, 0.098, 0.173, 0.85)
 theme_override_constants/outline_size = 3
-theme_override_font_sizes/font_size = 11
+theme_override_font_sizes/font_size = 10
 text = "1"
 
 [node name="Badge" type="PanelContainer" parent="SpellBar/NovaButton"]
@@ -352,7 +365,7 @@ offset_bottom = -6.0
 grow_horizontal = 2
 grow_vertical = 2
 mouse_filter = 2
-texture = ExtResource("5_spell_emp")
+texture = ExtResource("6_spell_emp")
 expand_mode = 1
 stretch_mode = 5
 
@@ -390,10 +403,10 @@ offset_top = 2.0
 offset_right = 18.0
 offset_bottom = 18.0
 mouse_filter = 2
-theme_override_colors/font_color = Color(0.58, 0.639, 0.722, 1)
-theme_override_colors/font_outline_color = Color(0.086, 0.098, 0.173, 1)
+theme_override_colors/font_color = Color(0.58, 0.639, 0.722, 0.72)
+theme_override_colors/font_outline_color = Color(0.086, 0.098, 0.173, 0.85)
 theme_override_constants/outline_size = 3
-theme_override_font_sizes/font_size = 11
+theme_override_font_sizes/font_size = 10
 text = "2"
 
 [node name="Badge" type="PanelContainer" parent="SpellBar/EmpButton"]
@@ -443,7 +456,7 @@ offset_bottom = -6.0
 grow_horizontal = 2
 grow_vertical = 2
 mouse_filter = 2
-texture = ExtResource("6_spell_wingman")
+texture = ExtResource("7_spell_wingman")
 expand_mode = 1
 stretch_mode = 5
 
@@ -481,10 +494,10 @@ offset_top = 2.0
 offset_right = 18.0
 offset_bottom = 18.0
 mouse_filter = 2
-theme_override_colors/font_color = Color(0.58, 0.639, 0.722, 1)
-theme_override_colors/font_outline_color = Color(0.086, 0.098, 0.173, 1)
+theme_override_colors/font_color = Color(0.58, 0.639, 0.722, 0.72)
+theme_override_colors/font_outline_color = Color(0.086, 0.098, 0.173, 0.85)
 theme_override_constants/outline_size = 3
-theme_override_font_sizes/font_size = 11
+theme_override_font_sizes/font_size = 10
 text = "3"
 
 [node name="Badge" type="PanelContainer" parent="SpellBar/WingmanButton"]
@@ -514,9 +527,9 @@ vertical_alignment = 1
 
 [node name="BossHealth" type="VBoxContainer" parent="."]
 visible = false
-anchor_left = 0.24
+anchor_left = 0.22
 anchor_top = 1.0
-anchor_right = 0.76
+anchor_right = 0.72
 anchor_bottom = 1.0
 offset_top = -32.0
 offset_bottom = -5.0
@@ -576,12 +589,14 @@ horizontal_alignment = 1
 custom_minimum_size = Vector2(232, 54)
 layout_mode = 2
 size_flags_horizontal = 4
+focus_mode = 0
 text = "Open Upgrade Shop"
 
 [node name="LevelSelect" type="Button" parent="ResultOverlay/Center/Message"]
 custom_minimum_size = Vector2(232, 54)
 layout_mode = 2
 size_flags_horizontal = 4
+focus_mode = 0
 text = "Level Select"
 
 [node name="Restart" type="Label" parent="ResultOverlay/Center/Message"]

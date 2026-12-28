@@ -10,6 +10,8 @@ const MIN_SAFE_LANE: float = 45.0
 const TURRET_X_SETBACK: float = 84.0
 const ESCORT_X_SETBACK: float = 36.0
 const ESCORT_WING_OFFSET: float = 0.34
+const REFERENCE_WIDTH: float = 1280.0
+const STANDARD_SCALE_MULT: float = 1.30
 
 @export var level_data: LevelData
 @export var player: Node2D
@@ -105,7 +107,11 @@ func _prepare_formation(wave: WaveData) -> void:
 		bounds.y = minf(bounds.y, data_bounds.y)
 		turret_count += int(data.move_pattern == EnemyData.MovePattern.FORMATION_SHOOTER)
 
-	var spacing: float = wave.vertical_spacing
+	var widest_enemy: float = 0.0
+	for index: int in range(spawn_count):
+		widest_enemy = maxf(widest_enemy, wave.get_enemy_data(index).target_width * STANDARD_SCALE_MULT)
+	var spacing: float = maxf(wave.vertical_spacing, widest_enemy * 1.1)
+	var escort_wing_offset: float = maxf(ESCORT_WING_OFFSET, widest_enemy / spacing)
 	var usable_radius: float = (bounds.y - bounds.x) * 0.5
 	# The pincer gap includes each flight path's full movement envelope.
 	var pincer_inner: float = minf(maxf(spacing, bounds.x - play_top + MIN_SAFE_LANE * 0.5), usable_radius)
@@ -147,7 +153,7 @@ func _prepare_formation(wave: WaveData) -> void:
 					var wing: float = -1.0 if escort_slot % 2 == 0 else 1.0
 					var column: float = _get_centered_offset(maxi(turret_slot, 0), turret_count)
 					offset.x = float(escort_slot) * ESCORT_X_SETBACK
-					offset.y = (column + wing * ESCORT_WING_OFFSET) * spacing
+					offset.y = (column + wing * escort_wing_offset) * spacing
 					escort_slot += 1
 		if wave.mirror_vertical:
 			offset.y = -offset.y
@@ -207,5 +213,11 @@ func _spawn_enemy(wave: WaveData, index: int) -> void:
 		var hold_ratio: float = float(index + 1) / float(_spawn_positions.size() + 1)
 		if wave.formation == WaveData.FormationType.ESCORT_COLUMN:
 			hold_ratio = 0.5
-		enemy.formation_hold_x = lerpf(data.hold_x_min, data.hold_x_max, hold_ratio)
+		var viewport_width: float = get_viewport_rect().size.x
+		var width_scale: float = viewport_width / REFERENCE_WIDTH
+		var effective_width: float = data.target_width * STANDARD_SCALE_MULT
+		var min_x: float = get_viewport_rect().position.x + viewport_width * 0.55
+		var max_x: float = maxf(min_x, get_viewport_rect().end.x - effective_width * 0.65)
+		var scaled_hold_x: float = lerpf(data.hold_x_min, data.hold_x_max, hold_ratio) * width_scale
+		enemy.formation_hold_x = clampf(scaled_hold_x, min_x, max_x)
 	add_child(enemy)

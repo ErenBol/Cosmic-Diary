@@ -10,7 +10,8 @@ const PASTEL_PLANET: Texture2D = preload("res://assets/sprites/background/planet
 const ASTEROID_BELT: Texture2D = preload("res://assets/sprites/background/asteroid_belt.svg")
 const DUST_SPACING: float = 37.0
 const STAR_SPACING: float = 137.0
-const ASTEROID_LOOP: float = 1620.0
+const PLANET_LOOP_MIN: float = 1800.0
+const ASTEROID_LOOP_MIN: float = 1620.0
 
 var _distant_offset: float = 0.0
 var _planet_offset: float = 0.0
@@ -21,8 +22,9 @@ var _dust_offset: float = 0.0
 func _process(delta: float) -> void:
 	var world_delta: float = TimeManager.get_world_delta(delta)
 	_distant_offset = fposmod(_distant_offset + 18.0 * world_delta, STAR_SPACING)
-	_planet_offset = fposmod(_planet_offset + 34.0 * world_delta, 1800.0)
-	_asteroid_offset = fposmod(_asteroid_offset + 48.0 * world_delta, ASTEROID_LOOP)
+	var viewport_width: float = get_viewport_rect().size.x
+	_planet_offset = fposmod(_planet_offset + 34.0 * world_delta, maxf(viewport_width + 520.0, PLANET_LOOP_MIN))
+	_asteroid_offset = fposmod(_asteroid_offset + 48.0 * world_delta, maxf(viewport_width + 360.0, ASTEROID_LOOP_MIN))
 	_dust_offset = fposmod(_dust_offset + 72.0 * world_delta, DUST_SPACING)
 	queue_redraw()
 
@@ -46,7 +48,8 @@ func _is_sector_two() -> bool:
 func _draw_distant_layer(viewport_size: Vector2, sector_two: bool) -> void:
 	var nebula_size: Vector2 = Vector2(420.0, 230.0)
 	var nebula_tint: Color = Color(0.76, 0.66, 0.96, 0.12) if sector_two else Color(0.72, 0.76, 1.0, 0.11)
-	for index: int in range(3):
+	var nebula_count: int = ceili(viewport_size.x / 710.0) + 2
+	for index: int in range(nebula_count):
 		var base_x: float = float(index) * 710.0 - _distant_offset * 1.6
 		var nebula_x: float = fposmod(base_x, viewport_size.x + nebula_size.x) - nebula_size.x
 		var nebula_y: float = 85.0 + float(index % 2) * 360.0
@@ -58,22 +61,24 @@ func _draw_distant_layer(viewport_size: Vector2, sector_two: bool) -> void:
 
 
 func _draw_planet_layer(viewport_size: Vector2) -> void:
-	var ringed_x: float = fposmod(1460.0 - _planet_offset, 1800.0) - 200.0
-	var pastel_x: float = fposmod(650.0 - _planet_offset, 1800.0) - 200.0
+	var planet_loop: float = maxf(viewport_size.x + 520.0, PLANET_LOOP_MIN)
+	var ringed_x: float = fposmod(viewport_size.x + 180.0 - _planet_offset, planet_loop) - 200.0
+	var pastel_x: float = fposmod(viewport_size.x * 0.5 - _planet_offset, planet_loop) - 200.0
 	draw_texture_rect(RINGED_PLANET, Rect2(Vector2(ringed_x, viewport_size.y * 0.18), Vector2(190.0, 150.0)), false, Color(0.60, 0.66, 0.90, 0.42))
 	draw_texture_rect(PASTEL_PLANET, Rect2(Vector2(pastel_x, viewport_size.y * 0.69), Vector2(120.0, 120.0)), false, Color(0.63, 0.69, 0.91, 0.38))
 
 
 func _draw_asteroid_layer(viewport_size: Vector2) -> void:
+	var asteroid_loop: float = maxf(viewport_size.x + 360.0, ASTEROID_LOOP_MIN)
 	var specs: Array[Vector4] = [
-		Vector4(220.0, viewport_size.y * 0.14, 122.0, 92.0),
-		Vector4(760.0, viewport_size.y * 0.46, 98.0, 74.0),
-		Vector4(1180.0, viewport_size.y * 0.74, 138.0, 104.0),
-		Vector4(1490.0, viewport_size.y * 0.28, 86.0, 65.0),
+		Vector4(viewport_size.x * 0.14, viewport_size.y * 0.14, 122.0, 92.0),
+		Vector4(viewport_size.x * 0.38, viewport_size.y * 0.46, 98.0, 74.0),
+		Vector4(viewport_size.x * 0.62, viewport_size.y * 0.74, 138.0, 104.0),
+		Vector4(viewport_size.x * 0.86, viewport_size.y * 0.28, 86.0, 65.0),
 	]
 	for index: int in range(specs.size()):
 		var spec: Vector4 = specs[index]
-		var rock_x: float = fposmod(spec.x - _asteroid_offset, ASTEROID_LOOP) - 180.0
+		var rock_x: float = fposmod(spec.x - _asteroid_offset, asteroid_loop) - 180.0
 		var tint: Color = Color(0.70, 0.66, 0.88, 0.34 if index % 2 == 0 else 0.26)
 		draw_texture_rect(ASTEROID_BELT, Rect2(Vector2(rock_x, spec.y), Vector2(spec.z, spec.w)), false, tint)
 

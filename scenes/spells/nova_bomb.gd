@@ -3,8 +3,8 @@ extends Area2D
 
 const TRAVEL_SPEED: float = 680.0
 const TRAVEL_VIEWPORT_FRACTION: float = 0.55
-const RIGHT_EDGE_MARGIN: float = 48.0
-const BLAST_RADIUS: float = 260.0
+const RIGHT_EDGE_MARGIN_FRACTION: float = 0.0375
+const BLAST_RADIUS_FRACTION: float = 0.361111
 const ENEMY_DAMAGE: float = 6.0
 const BOSS_DAMAGE: float = 12.0
 const SHOCKWAVE_DURATION: float = 0.42
@@ -26,7 +26,8 @@ var _ring_elapsed: float = 0.0
 func _ready() -> void:
 	var viewport: Rect2 = get_viewport_rect()
 	var target_travel: float = viewport.size.x * TRAVEL_VIEWPORT_FRACTION
-	var available_x: float = maxf(viewport.end.x - RIGHT_EDGE_MARGIN - global_position.x, 64.0)
+	var right_margin: float = viewport.size.x * RIGHT_EDGE_MARGIN_FRACTION
+	var available_x: float = maxf(viewport.end.x - right_margin - global_position.x, viewport.size.x * 0.05)
 	_max_travel = minf(target_travel, available_x)
 	area_entered.connect(_on_area_entered)
 
@@ -71,20 +72,29 @@ func _detonate() -> void:
 			continue
 		var enemy: BaseEnemy = node as BaseEnemy
 		var is_boss: bool = enemy is BossEnemy
-		var extra_reach: float = enemy.enemy_data.target_width * 0.35 if is_boss and enemy.enemy_data != null else 0.0
-		if blast_center.distance_to(enemy.global_position) <= BLAST_RADIUS + extra_reach:
+		var blast_radius: float = _get_blast_radius()
+		var extra_reach: float = enemy.get_effective_width() * 0.35 if is_boss and enemy.enemy_data != null else 0.0
+		if blast_center.distance_to(enemy.global_position) <= blast_radius + extra_reach:
 			enemy.take_damage(BOSS_DAMAGE if is_boss else ENEMY_DAMAGE)
 
 	if is_instance_valid(enemy_bullet_pool):
-		enemy_bullet_pool.erase_bullets_in_radius(blast_center, BLAST_RADIUS)
+		enemy_bullet_pool.erase_bullets_in_radius(blast_center, _get_blast_radius())
 
 	var mines: Array[Node] = get_tree().get_nodes_in_group(&"mines")
 	for node: Node in mines:
 		if not is_instance_valid(node) or node.is_queued_for_deletion() or node is not MilkMine:
 			continue
 		var mine: MilkMine = node as MilkMine
-		if blast_center.distance_to(mine.global_position) <= BLAST_RADIUS:
+		if blast_center.distance_to(mine.global_position) <= _get_blast_radius():
 			mine.take_damage(ENEMY_DAMAGE)
+
+	var hazards: Array[Node] = get_tree().get_nodes_in_group(&"hazards")
+	for node: Node in hazards:
+		if not is_instance_valid(node) or node.is_queued_for_deletion() or node is not Meteor:
+			continue
+		var meteor: Meteor = node as Meteor
+		if blast_center.distance_to(meteor.global_position) <= _get_blast_radius():
+			meteor.take_damage(ENEMY_DAMAGE)
 
 	EventBus.nova_bomb_detonated.emit(blast_center)
 	queue_redraw()
@@ -95,7 +105,7 @@ func _draw() -> void:
 		return
 	var progress: float = clampf(_ring_elapsed / SHOCKWAVE_DURATION, 0.0, 1.0)
 	var eased: float = 1.0 - pow(1.0 - progress, 3.0)
-	var radius: float = lerpf(24.0, BLAST_RADIUS, eased)
+	var radius: float = lerpf(get_viewport_rect().size.y * 0.0333, _get_blast_radius(), eased)
 	var fade: float = 1.0 - progress
 
 	var fill_color: Color = OUTER_RING_COLOR
@@ -113,3 +123,8 @@ func _draw() -> void:
 	var core_color: Color = CORE_RING_COLOR
 	core_color.a = 0.70 * fade
 	draw_arc(Vector2.ZERO, radius * 0.65, 0.0, TAU, 48, core_color, lerpf(5.0, 1.0, progress), true)
+
+
+func _get_blast_radius() -> float:
+	var viewport_size: Vector2 = get_viewport_rect().size
+	return minf(viewport_size.y * BLAST_RADIUS_FRACTION, viewport_size.x * 0.22)

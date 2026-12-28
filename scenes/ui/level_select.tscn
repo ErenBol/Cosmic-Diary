@@ -65,30 +65,32 @@ size_flags_vertical = 4
 focus_mode = 0
 text = "Shop"
 
-[node name="MapScroll" type="ScrollContainer" parent="."]
-anchor_top = 1.0
+[node name="MapViewport" type="Control" parent="."]
+clip_contents = true
+anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
-offset_left = 32.0
-offset_top = -636.0
-offset_right = -32.0
-offset_bottom = -28.0
-horizontal_scroll_mode = 1
-vertical_scroll_mode = 0
+offset_top = 72.0
+offset_bottom = -40.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 0
 
-[node name="MapCanvas" type="Control" parent="MapScroll"]
-custom_minimum_size = Vector2(1280, 540)
+[node name="MapCanvas" type="Control" parent="MapViewport"]
+layout_mode = 0
+mouse_filter = 2
 
 [node name="Hint" type="Label" parent="."]
-anchor_left = 0.2
+anchor_left = 0.1
 anchor_top = 1.0
-anchor_right = 0.8
+anchor_right = 0.9
 anchor_bottom = 1.0
 offset_top = -34.0
 offset_bottom = -8.0
+mouse_filter = 2
 theme_override_colors/font_color = Color(0.58, 0.66, 0.78, 1)
 theme_override_font_sizes/font_size = 15
-text = "Complete sectors to unlock the next route. Cleared sectors remain replayable."
+text = "Drag anywhere to explore the star chart. Tap an unlocked planet to launch."
 horizontal_alignment = 1
 
 [node name="UpgradeShop" parent="." instance=ExtResource("4_shop")]

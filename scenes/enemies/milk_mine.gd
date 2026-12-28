@@ -9,9 +9,9 @@ const DEFAULT_DRIFT_SPEED: float = 64.0
 const BOB_AMPLITUDE: float = 14.0
 const BOB_FREQUENCY: float = 0.9
 const SPIN_SPEED: float = 0.8
-const PROXIMITY_RADIUS: float = 115.0
+const PROXIMITY_RADIUS_FRACTION: float = 0.159722
 const BURST_BULLET_SPEED: float = 235.0
-const EXIT_MARGIN: float = 40.0
+const EXIT_MARGIN_FRACTION: float = 0.03125
 const HIT_FLASH_DURATION: float = 0.08
 const WARNING_COLOR: Color = Color("#FF5C77")
 const DESTROY_POP_COLOR: Color = Color("#FFD166")
@@ -64,14 +64,16 @@ func _physics_process(delta: float) -> void:
 	else:
 		_sprite.self_modulate = Color.WHITE
 
-	if global_position.x < get_viewport_rect().position.x - EXIT_MARGIN:
+	var viewport: Rect2 = get_viewport_rect()
+	var exit_margin: float = viewport.size.x * EXIT_MARGIN_FRACTION
+	if global_position.x < viewport.position.x - exit_margin:
 		queue_free()
 		return
 
 	var player_close: bool = (
 		is_instance_valid(player)
 		and not player.is_queued_for_deletion()
-		and global_position.distance_to(player.global_position) <= PROXIMITY_RADIUS
+		and global_position.distance_to(player.global_position) <= viewport.size.y * PROXIMITY_RADIUS_FRACTION
 	)
 	if remaining <= 0.0 or player_close:
 		_burst()

@@ -28,6 +28,8 @@ const BULL_CHARGE_JITTER_PX: float = 2.0
 const SNIPER_LASER_BLUE: Color = Color("#60A5FA")
 const SNIPER_LASER_CORAL: Color = Color("#FF5C77")
 const SNIPER_CORAL_FLASH_WINDOW: float = 0.20
+const STANDARD_SCALE_MULT: float = 1.30
+const REFERENCE_WIDTH: float = 1280.0
 
 @export var enemy_data: EnemyData
 
@@ -63,11 +65,11 @@ func _ready() -> void:
 		_behavior_timer = randf_range(0.75, 1.35)
 	_visual.texture = enemy_data.sprite_texture
 	var texture_size: Vector2 = _visual.texture.get_size()
-	var visual_scale: float = enemy_data.target_width / texture_size.x
+	var visual_scale: float = get_effective_width() / texture_size.x
 	_visual.scale = Vector2.ONE * visual_scale
 	_visual.self_modulate = Color.WHITE
 	var hull: CircleShape2D = _hitbox.shape as CircleShape2D
-	hull.radius = enemy_data.target_width * 0.41
+	hull.radius = get_effective_width() * 0.41
 
 
 func _physics_process(delta: float) -> void:
@@ -243,8 +245,18 @@ func _uses_hold_column() -> bool:
 
 func _pick_hold_x() -> void:
 	_hold_x = formation_hold_x
+	var viewport: Rect2 = get_viewport_rect()
+	var effective_width: float = get_effective_width()
+	var min_x: float = viewport.position.x + viewport.size.x * 0.55
+	var max_x: float = maxf(min_x, viewport.end.x - effective_width * 0.65)
 	if is_inf(_hold_x):
-		_hold_x = randf_range(enemy_data.hold_x_min, enemy_data.hold_x_max)
+		var scale_x: float = viewport.size.x / REFERENCE_WIDTH
+		_hold_x = randf_range(enemy_data.hold_x_min * scale_x, enemy_data.hold_x_max * scale_x)
+	_hold_x = clampf(_hold_x, min_x, max_x)
+
+
+func get_effective_width() -> float:
+	return enemy_data.target_width * STANDARD_SCALE_MULT
 
 
 func _track_player_y(current_y: float, track_speed: float, world_delta: float) -> float:
@@ -270,7 +282,7 @@ func _drop_milk_mine() -> void:
 func _fire_sniper_rail() -> void:
 	if not is_instance_valid(enemy_bullet_pool):
 		return
-	var muzzle: Vector2 = global_position + Vector2.LEFT * (enemy_data.target_width * 0.45)
+	var muzzle: Vector2 = global_position + Vector2.LEFT * (get_effective_width() * 0.45)
 	enemy_bullet_pool.spawn_bullet(muzzle, Vector2.LEFT * enemy_data.projectile_speed, enemy_data.projectile_texture)
 	AudioManager.play_sfx("shoot", 0.05, -6.0)
 
@@ -280,7 +292,7 @@ func _draw() -> void:
 		return
 	var viewport: Rect2 = get_viewport_rect()
 	var left_local_x: float = viewport.position.x - global_position.x
-	var start_x: float = -enemy_data.target_width * 0.45
+	var start_x: float = -get_effective_width() * 0.45
 
 	if enemy_data.behavior_type == EnemyData.BehaviorType.BULL_CHARGER and _bull_state == BullState.TELEGRAPH:
 		var pulse: float = 0.45 + 0.55 * absf(sin(_visual_elapsed * TAU * 7.0))
@@ -314,7 +326,7 @@ func _update_chase_lane(world_delta: float) -> void:
 
 
 func _apply_enemy_separation(world_delta: float, movement_y: float) -> void:
-	var separation_radius: float = maxf(SEPARATION_RADIUS_MIN, enemy_data.target_width * SEPARATION_WIDTH_MULTIPLIER)
+	var separation_radius: float = maxf(SEPARATION_RADIUS_MIN, get_effective_width() * SEPARATION_WIDTH_MULTIPLIER)
 	var separation_direction: Vector2 = Vector2.ZERO
 	for node: Node in get_tree().get_nodes_in_group(&"enemies"):
 		if node == self or node is BossEnemy or node.is_queued_for_deletion():
@@ -324,6 +336,7 @@ func _apply_enemy_separation(world_delta: float, movement_y: float) -> void:
 		var other: BaseEnemy = node as BaseEnemy
 		if not other.is_physics_processing():
 			continue
+		separation_radius = maxf(separation_radius, (get_effective_width() + other.get_effective_width()) * 0.55)
 		var away: Vector2 = global_position - other.global_position
 		var distance: float = away.length()
 		if distance >= separation_radius:
@@ -341,7 +354,7 @@ func _apply_enemy_separation(world_delta: float, movement_y: float) -> void:
 	var bounds: Vector2 = get_spawn_y_bounds(get_viewport_rect(), enemy_data)
 	_spawn_y = clampf(_spawn_y + separation_step.y, bounds.x, bounds.y)
 	var viewport: Rect2 = get_viewport_rect()
-	var extent: float = enemy_data.target_width * 0.5
+	var extent: float = get_effective_width() * 0.5
 	var top: float = viewport.position.y + HUD_MARGIN + extent
 	var bottom: float = viewport.end.y - BOTTOM_MARGIN - extent
 	var actual_y: float = clampf(_spawn_y + movement_y, top, bottom)
@@ -360,7 +373,7 @@ static func get_spawn_position(viewport_rect: Rect2, data: EnemyData, target: No
 
 
 static func get_spawn_y_bounds(viewport_rect: Rect2, data: EnemyData) -> Vector2:
-	var extent: float = data.target_width * 0.5
+	var extent: float = data.target_width * STANDARD_SCALE_MULT * 0.5
 	if data.move_pattern != EnemyData.MovePattern.STRAIGHT:
 		extent += absf(data.sine_amplitude)
 	return Vector2(
