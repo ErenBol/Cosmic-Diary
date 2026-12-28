@@ -18,7 +18,7 @@ script = ExtResource("2_background")
 
 [node name="TopBar" type="PanelContainer" parent="."]
 anchor_right = 1.0
-offset_bottom = 64.0
+offset_bottom = 68.0
 grow_horizontal = 2
 mouse_filter = 2
 theme = ExtResource("3_theme")
@@ -35,8 +35,9 @@ grow_vertical = 2
 theme_override_constants/separation = 16
 
 [node name="Back" type="Button" parent="TopBar/Content"]
-custom_minimum_size = Vector2(112, 42)
+custom_minimum_size = Vector2(116, 48)
 layout_mode = 2
+size_flags_vertical = 4
 focus_mode = 0
 text = "Back"
 
@@ -58,8 +59,9 @@ vertical_alignment = 1
 text = "COINS  0"
 
 [node name="Shop" type="Button" parent="TopBar/Content"]
-custom_minimum_size = Vector2(122, 42)
+custom_minimum_size = Vector2(124, 48)
 layout_mode = 2
+size_flags_vertical = 4
 focus_mode = 0
 text = "Shop"
 

@@ -59,4 +59,5 @@ vertical_alignment = 1
 custom_minimum_size = Vector2(92, 48)
 layout_mode = 2
 size_flags_vertical = 4
+focus_mode = 0
 text = "Buy"

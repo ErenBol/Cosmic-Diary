@@ -7,6 +7,8 @@ const SPELL_ROW_PREFIX: String = "spell_"
 
 var _menu_mode: bool = false
 
+@onready var _panel: PanelContainer = $Backdrop/Panel
+@onready var _panel_margin: MarginContainer = $Backdrop/Panel/Margin
 @onready var _coins_label: Label = $Backdrop/Panel/Margin/Content/Header/Coins
 @onready var _rows: VBoxContainer = $Backdrop/Panel/Margin/Content/Scroll/Upgrades
 @onready var _purchase_error: Label = $Backdrop/Panel/Margin/Content/Footer/PurchaseError
@@ -51,6 +53,27 @@ func _ready() -> void:
 	EventBus.coins_changed.connect(_on_coins_changed)
 	EventBus.spell_charges_changed.connect(_on_spell_charges_changed)
 	_continue_button.pressed.connect(_on_continue_pressed)
+	get_viewport().size_changed.connect(_apply_safe_area)
+	_apply_safe_area()
+
+
+func _apply_safe_area() -> void:
+	var viewport: Viewport = get_viewport()
+	var safe: Vector4 = UISafeArea.get_margins(viewport)
+	var viewport_height: float = viewport.get_visible_rect().size.y
+	var half_height: float = minf(324.0, maxf((viewport_height - safe.y - safe.w) * 0.5 - 12.0, 180.0))
+	var y_shift: float = (safe.y - safe.w) * 0.5
+	_panel.offset_left = safe.x
+	_panel.offset_right = -safe.z
+	_panel.offset_top = -half_height + y_shift
+	_panel.offset_bottom = half_height + y_shift
+	UISafeArea.apply_to_margin_container(_panel_margin, Vector4(28.0, 20.0, 28.0, 20.0), viewport)
+
+
+func close_overlay() -> void:
+	AudioManager.play_sfx("ui_click")
+	hide()
+	_menu_mode = false
 
 
 func open(won: bool, victory: bool) -> void:

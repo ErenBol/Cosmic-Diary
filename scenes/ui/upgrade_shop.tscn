@@ -81,3 +81,4 @@ text = "Could not buy this upgrade."
 [node name="Continue" type="Button" parent="Backdrop/Panel/Margin/Content/Footer"]
 custom_minimum_size = Vector2(172, 54)
 layout_mode = 2
+focus_mode = 0

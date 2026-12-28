@@ -8,6 +8,9 @@ const SPELL_EMPTY_ALPHA: float = 0.35
 const SPELL_COOLDOWN_ALPHA: float = 0.65
 const SPELL_PRIMARY_TEXT: Color = Color("#F8FAFC")
 const SPELL_MUTED_TEXT: Color = Color("#94A3B8")
+const TOP_BAR_HEIGHT: float = 56.0
+const SPELL_BAR_WIDTH: float = 212.0
+const SPELL_BAR_HEIGHT: float = 64.0
 
 var _wave_count: int = 0
 var _double_attack_remaining: float = 0.0
@@ -18,6 +21,7 @@ var _run_active: bool = true
 var _spell_cooldowns: Dictionary[String, float] = {}
 var _spell_buttons: Dictionary[String, Button] = {}
 
+@onready var _top_bar: PanelContainer = $TopBar
 @onready var _health_label: Label = $TopBar/Content/Left/Health
 @onready var _coin_label: Label = $TopBar/Content/Center/Coins
 @onready var _wave_label: Label = $TopBar/Content/Right/Wave
@@ -86,6 +90,32 @@ func _ready() -> void:
 		_spell_cooldowns[spell_id] = 0.0
 		_refresh_spell_button(spell_id)
 	_refresh_mute_button()
+	get_viewport().size_changed.connect(_apply_safe_area)
+	_apply_safe_area()
+
+
+func _apply_safe_area() -> void:
+	var safe: Vector4 = UISafeArea.get_margins(get_viewport())
+	_top_bar.offset_left = safe.x
+	_top_bar.offset_top = safe.y
+	_top_bar.offset_right = -safe.z
+	_top_bar.offset_bottom = TOP_BAR_HEIGHT + safe.y
+
+	_status.offset_left = 24.0 + safe.x
+	_status.offset_top = TOP_BAR_HEIGHT + 6.0 + safe.y
+	_status.offset_right = -24.0 - safe.z
+	_status.offset_bottom = TOP_BAR_HEIGHT + 28.0 + safe.y
+
+	_banner.offset_top = TOP_BAR_HEIGHT + 32.0 + safe.y
+	_banner.offset_bottom = TOP_BAR_HEIGHT + 64.0 + safe.y
+
+	_spell_bar.offset_left = 18.0 + safe.x
+	_spell_bar.offset_right = 18.0 + SPELL_BAR_WIDTH + safe.x
+	_spell_bar.offset_top = -(14.0 + SPELL_BAR_HEIGHT) - safe.w
+	_spell_bar.offset_bottom = -14.0 - safe.w
+
+	_boss_health.offset_top = -32.0 - safe.w
+	_boss_health.offset_bottom = -5.0 - safe.w
 
 
 func _unhandled_input(event: InputEvent) -> void:

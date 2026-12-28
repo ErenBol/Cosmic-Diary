@@ -5,6 +5,8 @@ const MAIN_MENU_SHIP_BOB: float = 12.0
 const MAIN_MENU_BOB_SECONDS: float = 2.4
 
 @onready var _player_preview: Sprite2D = $PlayerPreview
+@onready var _panel: PanelContainer = $UI/Panel
+@onready var _panel_margin: MarginContainer = $UI/Panel/Margin
 @onready var _play_button: Button = $UI/Panel/Margin/Content/Play
 @onready var _shop_button: Button = $UI/Panel/Margin/Content/Shop
 @onready var _audio_button: Button = $UI/Panel/Margin/Content/Audio
@@ -16,10 +18,30 @@ func _ready() -> void:
 	_shop_button.pressed.connect(_open_shop)
 	_audio_button.pressed.connect(_toggle_audio)
 	_refresh_audio_button()
+	get_viewport().size_changed.connect(_apply_safe_area)
+	_apply_safe_area()
 	var bob: Tween = create_tween().set_loops()
 	bob.tween_property(_player_preview, "position:y", 360.0 - MAIN_MENU_SHIP_BOB, MAIN_MENU_BOB_SECONDS * 0.5).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
 	bob.tween_property(_player_preview, "position:y", 360.0 + MAIN_MENU_SHIP_BOB, MAIN_MENU_BOB_SECONDS).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
 	bob.tween_property(_player_preview, "position:y", 360.0, MAIN_MENU_BOB_SECONDS * 0.5).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_WM_GO_BACK_REQUEST:
+		if _upgrade_shop.visible:
+			_upgrade_shop.close_overlay()
+		else:
+			get_tree().quit()
+
+
+func _apply_safe_area() -> void:
+	var safe: Vector4 = UISafeArea.get_margins(get_viewport())
+	var y_shift: float = (safe.y - safe.w) * 0.5
+	_panel.offset_left = 0.0
+	_panel.offset_right = -safe.z
+	_panel.offset_top = -236.0 + y_shift
+	_panel.offset_bottom = 236.0 + y_shift
+	UISafeArea.apply_to_margin_container(_panel_margin, Vector4(38.0, 34.0, 38.0, 34.0), get_viewport())
 
 
 func _open_level_select() -> void:

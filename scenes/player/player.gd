@@ -4,7 +4,8 @@ extends Area2D
 const BulletPool = preload("res://scenes/projectiles/bullet_pool.gd")
 const BASIC_BLASTER: WeaponData = preload("res://resources/weapons/basic_blaster.tres")
 const RAIL_X: float = 140.0
-const SCREEN_PADDING: float = 48.0
+const TOP_SCREEN_PADDING: float = 68.0
+const BOTTOM_SCREEN_PADDING: float = 48.0
 const MOVE_SPEED: float = 520.0
 const HIT_FLASH_SECONDS: float = 0.15
 const BLINK_ALPHA: float = 0.25
@@ -31,6 +32,8 @@ var _seconds_until_shot: float = 0.0
 var _hit_flash_left: float = 0.0
 var _recoil_tween: Tween
 var _level_clear_active: bool = false
+var _active_touch_index: int = -1
+var _last_physics_y: float = 0.0
 
 @onready var _sprite: Sprite2D = $Sprite2D
 @onready var _muzzle: Marker2D = $Muzzle
@@ -50,16 +53,30 @@ func _ready() -> void:
 	area_entered.connect(_on_area_entered)
 	_magnet.area_entered.connect(_on_magnet_entered)
 	_move_to_y(get_viewport_rect().size.y * 0.5)
+	_last_physics_y = position.y
 	EventBus.player_health_changed.emit(current_hp, max_hp)
 	_publish_weapon()
 	EventBus.shield_changed.emit(_has_shield)
 
 
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_PAUSED or what == NOTIFICATION_APPLICATION_FOCUS_OUT:
+		_active_touch_index = -1
+
+
 func _unhandled_input(event: InputEvent) -> void:
-	if _level_clear_active:
+	if _level_clear_active or current_hp == 0:
+		return
+	var touch: InputEventScreenTouch = event as InputEventScreenTouch
+	if touch != null:
+		if touch.pressed:
+			if _active_touch_index == -1:
+				_active_touch_index = touch.index
+		elif touch.index == _active_touch_index:
+			_active_touch_index = -1
 		return
 	var drag: InputEventScreenDrag = event as InputEventScreenDrag
-	if drag != null:
+	if drag != null and drag.index == _active_touch_index:
 		_move_to_y(position.y + drag.relative.y)
 
 
@@ -77,9 +94,10 @@ func _physics_process(delta: float) -> void:
 		return
 
 	var direction: float = Input.get_axis(&"move_up", &"move_down")
-	var previous_y: float = position.y
-	_move_to_y(position.y + direction * MOVE_SPEED * delta)
-	var vertical_velocity: float = (position.y - previous_y) / delta if delta > 0.0 else 0.0
+	if direction != 0.0:
+		_move_to_y(position.y + direction * MOVE_SPEED * delta)
+	var vertical_velocity: float = (position.y - _last_physics_y) / delta if delta > 0.0 else 0.0
+	_last_physics_y = position.y
 	var target_tilt: float = clampf(vertical_velocity / MOVE_SPEED * MAX_TILT_DEGREES, -MAX_TILT_DEGREES, MAX_TILT_DEGREES)
 	_sprite.rotation_degrees = move_toward(_sprite.rotation_degrees, target_tilt, TILT_RESPONSE * delta)
 
@@ -96,8 +114,10 @@ func _physics_process(delta: float) -> void:
 
 
 func _move_to_y(target_y: float) -> void:
-	var bottom: float = get_viewport_rect().size.y - SCREEN_PADDING
-	position = Vector2(RAIL_X, clampf(target_y, SCREEN_PADDING, bottom))
+	var viewport_size: Vector2 = get_viewport_rect().size
+	var top: float = TOP_SCREEN_PADDING
+	var bottom: float = maxf(viewport_size.y - BOTTOM_SCREEN_PADDING, top)
+	position = Vector2(RAIL_X, clampf(target_y, top, bottom))
 
 
 func get_muzzle_global_position() -> Vector2:
@@ -106,6 +126,7 @@ func get_muzzle_global_position() -> Vector2:
 
 func fly_out_for_level_clear(duration: float) -> void:
 	_level_clear_active = true
+	_active_touch_index = -1
 	var destination: Vector2 = Vector2(get_viewport_rect().end.x + 120.0, position.y)
 	var flyout: Tween = create_tween()
 	flyout.tween_property(self, "position", destination, duration).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN_OUT)
@@ -145,6 +166,7 @@ func _take_damage(damage: int) -> void:
 	EventBus.player_hit.emit(float(damage))
 	EventBus.player_health_changed.emit(current_hp, max_hp)
 	if current_hp == 0:
+		_active_touch_index = -1
 		_equip_weapon(BASIC_BLASTER, 0.0)
 		EventBus.player_died.emit()
 

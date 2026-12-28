@@ -40,6 +40,16 @@ func _exit_tree() -> void:
 	_active_wingman = null
 
 
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_WM_GO_BACK_REQUEST:
+		if _upgrade_shop.visible:
+			_upgrade_shop.close_overlay()
+		elif _run_finished:
+			_open_level_select()
+		elif not _level_clear_in_progress:
+			_hud.toggle_pause()
+
+
 func _unhandled_input(event: InputEvent) -> void:
 	if OS.is_debug_build() and event.is_action_pressed(&"debug_reset_save"):
 		var result: Error = GameState.reset_save()
@@ -52,9 +62,13 @@ func _unhandled_input(event: InputEvent) -> void:
 		GameState.current_level = target_boss_level
 		GameState.add_coins(DEBUG_BOSS_COINS)
 		_restart_run()
-	elif event.is_action_pressed(&"ui_cancel") and not _run_finished:
-		_hud.toggle_pause()
-		get_viewport().set_input_as_handled()
+	elif event.is_action_pressed(&"ui_cancel"):
+		if _upgrade_shop.visible:
+			_upgrade_shop.close_overlay()
+			get_viewport().set_input_as_handled()
+		elif not _run_finished and not _level_clear_in_progress:
+			_hud.toggle_pause()
+			get_viewport().set_input_as_handled()
 	elif _run_finished:
 		if event.is_action_pressed(&"restart_run"):
 			_continue_run()
