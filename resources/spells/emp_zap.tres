@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="SpellData" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://resources/spell_data.gd" id="1_spell"]
+[ext_resource type="Texture2D" path="res://assets/sprites/ui/spell_emp_zap.svg" id="2_icon"]
+
+[resource]
+script = ExtResource("1_spell")
+spell_id = "emp_zap"
+display_name = "EMP Chain-Zap"
+description = "Electric ring that zaps all on-screen enemies and stuns them."
+icon_texture = ExtResource("2_icon")
+shop_cost = 30
+max_charges = 3
+cooldown = 2.0
+accent_color = Color(0.376, 0.647, 0.98, 1)

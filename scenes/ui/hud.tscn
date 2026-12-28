@@ -1,14 +1,81 @@
-[gd_scene load_steps=6 format=3]
+[gd_scene load_steps=14 format=3]
 
 [ext_resource type="Script" path="res://scenes/ui/hud.gd" id="1_hud"]
 [ext_resource type="Theme" path="res://scenes/ui/overlay_theme.tres" id="2_theme"]
 [ext_resource type="Texture2D" path="res://assets/sprites/ui/icon_pause.svg" id="3_pause"]
+[ext_resource type="Texture2D" path="res://assets/sprites/ui/spell_nova_bomb.svg" id="4_spell_nova"]
+[ext_resource type="Texture2D" path="res://assets/sprites/ui/spell_emp_zap.svg" id="5_spell_emp"]
+[ext_resource type="Texture2D" path="res://assets/sprites/ui/spell_wingman.svg" id="6_spell_wingman"]
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_boss_track"]
 bg_color = Color(0.102, 0.125, 0.22, 1)
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_boss_fill"]
 bg_color = Color(0.18, 0.77, 0.71, 1)
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_spell_normal"]
+bg_color = Color(0.102, 0.125, 0.22, 0.92)
+corner_radius_top_left = 12
+corner_radius_top_right = 12
+corner_radius_bottom_right = 12
+corner_radius_bottom_left = 12
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+border_color = Color(0.231, 0.275, 0.459, 1)
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_spell_hover"]
+bg_color = Color(0.141, 0.173, 0.298, 0.96)
+corner_radius_top_left = 12
+corner_radius_top_right = 12
+corner_radius_bottom_right = 12
+corner_radius_bottom_left = 12
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+border_color = Color(0.18, 0.769, 0.714, 1)
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_spell_pressed"]
+bg_color = Color(0.086, 0.098, 0.173, 0.96)
+corner_radius_top_left = 12
+corner_radius_top_right = 12
+corner_radius_bottom_right = 12
+corner_radius_bottom_left = 12
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+border_color = Color(0.235, 0.839, 0.78, 1)
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_spell_disabled"]
+bg_color = Color(0.102, 0.125, 0.22, 0.56)
+corner_radius_top_left = 12
+corner_radius_top_right = 12
+corner_radius_bottom_right = 12
+corner_radius_bottom_left = 12
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+border_color = Color(0.2, 0.255, 0.333, 0.85)
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_spell_badge"]
+content_margin_left = 4.0
+content_margin_top = 0.0
+content_margin_right = 4.0
+content_margin_bottom = 0.0
+bg_color = Color(0.086, 0.098, 0.173, 0.95)
+corner_radius_top_left = 6
+corner_radius_top_right = 6
+corner_radius_bottom_right = 6
+corner_radius_bottom_left = 6
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.231, 0.275, 0.459, 1)
 
 [node name="HUD" type="CanvasLayer"]
 script = ExtResource("1_hud")
@@ -156,6 +223,290 @@ layout_mode = 2
 theme_override_colors/font_color = Color(0.78, 0.85, 0.93, 1)
 theme_override_colors/font_outline_color = Color(0.045, 0.062, 0.09, 1)
 theme_override_constants/outline_size = 5
+
+[node name="SpellBar" type="HBoxContainer" parent="."]
+anchor_top = 1.0
+anchor_bottom = 1.0
+offset_left = 18.0
+offset_top = -78.0
+offset_right = 230.0
+offset_bottom = -14.0
+grow_vertical = 0
+mouse_filter = 2
+theme_override_constants/separation = 10
+
+[node name="NovaButton" type="Button" parent="SpellBar"]
+custom_minimum_size = Vector2(64, 64)
+layout_mode = 2
+focus_mode = 0
+clip_contents = true
+theme_override_styles/normal = SubResource("StyleBoxFlat_spell_normal")
+theme_override_styles/hover = SubResource("StyleBoxFlat_spell_hover")
+theme_override_styles/pressed = SubResource("StyleBoxFlat_spell_pressed")
+theme_override_styles/disabled = SubResource("StyleBoxFlat_spell_disabled")
+
+[node name="Icon" type="TextureRect" parent="SpellBar/NovaButton"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = 6.0
+offset_top = 6.0
+offset_right = -6.0
+offset_bottom = -6.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+texture = ExtResource("4_spell_nova")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="CooldownOverlay" type="ColorRect" parent="SpellBar/NovaButton"]
+visible = false
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+color = Color(0.06, 0.08, 0.16, 0.72)
+
+[node name="CooldownLabel" type="Label" parent="SpellBar/NovaButton"]
+visible = false
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+theme_override_colors/font_color = Color(0.973, 0.98, 0.988, 1)
+theme_override_colors/font_outline_color = Color(0.086, 0.098, 0.173, 1)
+theme_override_constants/outline_size = 4
+theme_override_font_sizes/font_size = 16
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="Hotkey" type="Label" parent="SpellBar/NovaButton"]
+layout_mode = 1
+offset_left = 5.0
+offset_top = 2.0
+offset_right = 18.0
+offset_bottom = 18.0
+mouse_filter = 2
+theme_override_colors/font_color = Color(0.58, 0.639, 0.722, 1)
+theme_override_colors/font_outline_color = Color(0.086, 0.098, 0.173, 1)
+theme_override_constants/outline_size = 3
+theme_override_font_sizes/font_size = 11
+text = "1"
+
+[node name="Badge" type="PanelContainer" parent="SpellBar/NovaButton"]
+layout_mode = 1
+anchors_preset = 3
+anchor_left = 1.0
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = -22.0
+offset_top = -22.0
+offset_right = -3.0
+offset_bottom = -3.0
+grow_horizontal = 0
+grow_vertical = 0
+mouse_filter = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_spell_badge")
+
+[node name="Count" type="Label" parent="SpellBar/NovaButton/Badge"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_colors/font_color = Color(0.973, 0.98, 0.988, 1)
+theme_override_font_sizes/font_size = 12
+text = "0"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="EmpButton" type="Button" parent="SpellBar"]
+custom_minimum_size = Vector2(64, 64)
+layout_mode = 2
+focus_mode = 0
+clip_contents = true
+theme_override_styles/normal = SubResource("StyleBoxFlat_spell_normal")
+theme_override_styles/hover = SubResource("StyleBoxFlat_spell_hover")
+theme_override_styles/pressed = SubResource("StyleBoxFlat_spell_pressed")
+theme_override_styles/disabled = SubResource("StyleBoxFlat_spell_disabled")
+
+[node name="Icon" type="TextureRect" parent="SpellBar/EmpButton"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = 6.0
+offset_top = 6.0
+offset_right = -6.0
+offset_bottom = -6.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+texture = ExtResource("5_spell_emp")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="CooldownOverlay" type="ColorRect" parent="SpellBar/EmpButton"]
+visible = false
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+color = Color(0.06, 0.08, 0.16, 0.72)
+
+[node name="CooldownLabel" type="Label" parent="SpellBar/EmpButton"]
+visible = false
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+theme_override_colors/font_color = Color(0.973, 0.98, 0.988, 1)
+theme_override_colors/font_outline_color = Color(0.086, 0.098, 0.173, 1)
+theme_override_constants/outline_size = 4
+theme_override_font_sizes/font_size = 16
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="Hotkey" type="Label" parent="SpellBar/EmpButton"]
+layout_mode = 1
+offset_left = 5.0
+offset_top = 2.0
+offset_right = 18.0
+offset_bottom = 18.0
+mouse_filter = 2
+theme_override_colors/font_color = Color(0.58, 0.639, 0.722, 1)
+theme_override_colors/font_outline_color = Color(0.086, 0.098, 0.173, 1)
+theme_override_constants/outline_size = 3
+theme_override_font_sizes/font_size = 11
+text = "2"
+
+[node name="Badge" type="PanelContainer" parent="SpellBar/EmpButton"]
+layout_mode = 1
+anchors_preset = 3
+anchor_left = 1.0
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = -22.0
+offset_top = -22.0
+offset_right = -3.0
+offset_bottom = -3.0
+grow_horizontal = 0
+grow_vertical = 0
+mouse_filter = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_spell_badge")
+
+[node name="Count" type="Label" parent="SpellBar/EmpButton/Badge"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_colors/font_color = Color(0.973, 0.98, 0.988, 1)
+theme_override_font_sizes/font_size = 12
+text = "0"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="WingmanButton" type="Button" parent="SpellBar"]
+custom_minimum_size = Vector2(64, 64)
+layout_mode = 2
+focus_mode = 0
+clip_contents = true
+theme_override_styles/normal = SubResource("StyleBoxFlat_spell_normal")
+theme_override_styles/hover = SubResource("StyleBoxFlat_spell_hover")
+theme_override_styles/pressed = SubResource("StyleBoxFlat_spell_pressed")
+theme_override_styles/disabled = SubResource("StyleBoxFlat_spell_disabled")
+
+[node name="Icon" type="TextureRect" parent="SpellBar/WingmanButton"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = 6.0
+offset_top = 6.0
+offset_right = -6.0
+offset_bottom = -6.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+texture = ExtResource("6_spell_wingman")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="CooldownOverlay" type="ColorRect" parent="SpellBar/WingmanButton"]
+visible = false
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+color = Color(0.06, 0.08, 0.16, 0.72)
+
+[node name="CooldownLabel" type="Label" parent="SpellBar/WingmanButton"]
+visible = false
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+theme_override_colors/font_color = Color(0.973, 0.98, 0.988, 1)
+theme_override_colors/font_outline_color = Color(0.086, 0.098, 0.173, 1)
+theme_override_constants/outline_size = 4
+theme_override_font_sizes/font_size = 16
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="Hotkey" type="Label" parent="SpellBar/WingmanButton"]
+layout_mode = 1
+offset_left = 5.0
+offset_top = 2.0
+offset_right = 18.0
+offset_bottom = 18.0
+mouse_filter = 2
+theme_override_colors/font_color = Color(0.58, 0.639, 0.722, 1)
+theme_override_colors/font_outline_color = Color(0.086, 0.098, 0.173, 1)
+theme_override_constants/outline_size = 3
+theme_override_font_sizes/font_size = 11
+text = "3"
+
+[node name="Badge" type="PanelContainer" parent="SpellBar/WingmanButton"]
+layout_mode = 1
+anchors_preset = 3
+anchor_left = 1.0
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = -22.0
+offset_top = -22.0
+offset_right = -3.0
+offset_bottom = -3.0
+grow_horizontal = 0
+grow_vertical = 0
+mouse_filter = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_spell_badge")
+
+[node name="Count" type="Label" parent="SpellBar/WingmanButton/Badge"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_colors/font_color = Color(0.973, 0.98, 0.988, 1)
+theme_override_font_sizes/font_size = 12
+text = "0"
+horizontal_alignment = 1
+vertical_alignment = 1
 
 [node name="BossHealth" type="VBoxContainer" parent="."]
 visible = false

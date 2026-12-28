@@ -3,16 +3,22 @@ extends Node2D
 const DEBUG_BOSS_COINS: int = 100
 const LEVEL_CLEAR_SEQUENCE_SECONDS: float = 1.1
 const LEVEL_CLEAR_VACUUM_SPEED: float = 3.0
+const NOVA_BOMB_SCENE: PackedScene = preload("res://scenes/spells/nova_bomb.tscn")
+const EMP_PULSE_SCENE: PackedScene = preload("res://scenes/spells/emp_pulse.tscn")
+const ORBITAL_WINGMAN_SCENE: PackedScene = preload("res://scenes/spells/orbital_wingman.tscn")
 
 var _run_finished: bool = false
 var _won: bool = false
 var _level_number: int
 var _level_clear_in_progress: bool = false
+var _active_wingman: OrbitalWingman
 
 @onready var _wave_spawner: WaveSpawner = $WaveSpawner
 @onready var _upgrade_shop: UpgradeShop = $UpgradeShop
 @onready var _player: Player = $Player
 @onready var _coin_pool: CoinPool = $CoinPool
+@onready var _enemy_bullet_pool: EnemyBulletPool = $EnemyBulletPool
+@onready var _spells: Node2D = $Spells
 @onready var _hud: GameHUD = $HUD
 
 
@@ -24,7 +30,12 @@ func _ready() -> void:
 	EventBus.upgrade_shop_requested.connect(_open_upgrade_shop)
 	EventBus.next_run_requested.connect(_continue_run)
 	EventBus.level_select_requested.connect(_open_level_select)
+	EventBus.spell_cast.connect(_on_spell_cast)
 	EventBus.coins_changed.emit(GameState.coins)
+
+
+func _exit_tree() -> void:
+	_active_wingman = null
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -56,6 +67,7 @@ func _on_level_completed(completed_level: int) -> void:
 		return
 	_won = true
 	_level_clear_in_progress = true
+	_clear_active_spells()
 	_coin_pool.vacuum_active_coins(_player, LEVEL_CLEAR_VACUUM_SPEED)
 	_vacuum_active_powerups()
 	await _player.fly_out_for_level_clear(LEVEL_CLEAR_SEQUENCE_SECONDS)
@@ -100,10 +112,44 @@ func _continue_run() -> void:
 
 
 func _open_level_select() -> void:
+	_clear_active_spells()
 	get_tree().paused = false
 	var result: Error = get_tree().change_scene_to_file("res://scenes/ui/level_select.tscn")
 	if result != OK:
 		push_error("Could not open level select (%s)." % error_string(result))
+
+
+func _on_spell_cast(spell_id: String) -> void:
+	if _run_finished or _level_clear_in_progress or not is_instance_valid(_player):
+		return
+	match spell_id:
+		"nova_bomb":
+			var bomb: NovaBomb = NOVA_BOMB_SCENE.instantiate() as NovaBomb
+			bomb.enemy_bullet_pool = _enemy_bullet_pool
+			bomb.position = _spells.to_local(_player.get_muzzle_global_position())
+			_spells.add_child(bomb)
+		"emp_zap":
+			var emp: EmpPulse = EMP_PULSE_SCENE.instantiate() as EmpPulse
+			emp.position = _spells.to_local(_player.global_position)
+			_spells.add_child(emp)
+		"orbital_wingman":
+			if is_instance_valid(_active_wingman) and not _active_wingman.is_queued_for_deletion():
+				_active_wingman.refresh_duration()
+				return
+			var wingman: OrbitalWingman = ORBITAL_WINGMAN_SCENE.instantiate() as OrbitalWingman
+			wingman.player = _player
+			wingman.projectile_parent = _spells
+			wingman.position = _spells.to_local(_player.global_position + OrbitalWingman.BASE_OFFSET)
+			_spells.add_child(wingman)
+			_active_wingman = wingman
+
+
+func _clear_active_spells() -> void:
+	_active_wingman = null
+	if not is_instance_valid(_spells):
+		return
+	for child: Node in _spells.get_children():
+		child.queue_free()
 
 
 func _restart_run() -> void:

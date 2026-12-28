@@ -16,6 +16,9 @@ const SFX_PATHS: Dictionary[String, String] = {
 	"boss_beam": "res://assets/audio/sfx/boss_beam.wav",
 	"ui_click": "res://assets/audio/sfx/ui_click.wav",
 	"level_clear": "res://assets/audio/sfx/level_clear.wav",
+	"spell_nova": "res://assets/audio/sfx/spell_nova.wav",
+	"spell_emp": "res://assets/audio/sfx/spell_emp.wav",
+	"spell_wingman": "res://assets/audio/sfx/spell_wingman.wav",
 }
 const BGM_PATH: String = "res://assets/audio/music/bgm_space.wav"
 
@@ -56,6 +59,8 @@ func _ready() -> void:
 	EventBus.player_died.connect(_on_player_died)
 	EventBus.level_completed.connect(_on_level_completed)
 	EventBus.boss_beam_fired.connect(_on_boss_beam_fired)
+	EventBus.spell_cast.connect(_on_spell_cast)
+	EventBus.nova_bomb_detonated.connect(_on_nova_bomb_detonated)
 
 
 func _process(delta: float) -> void:
@@ -150,3 +155,17 @@ func _on_level_completed(_level_number: int) -> void:
 
 func _on_boss_beam_fired() -> void:
 	play_sfx("boss_beam")
+
+
+func _on_spell_cast(spell_id: String) -> void:
+	match spell_id:
+		"emp_zap":
+			play_sfx("spell_emp", 0.04)
+		"orbital_wingman":
+			play_sfx("spell_wingman", 0.04)
+		"nova_bomb":
+			play_sfx("shoot", 0.04, -6.0)
+
+
+func _on_nova_bomb_detonated(_world_position: Vector2) -> void:
+	play_sfx("spell_nova", 0.04)

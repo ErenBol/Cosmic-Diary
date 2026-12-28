@@ -14,6 +14,8 @@ const IDLE_BOB_FREQUENCY: float = 0.8
 const SEPARATION_RADIUS_MIN: float = 56.0
 const SEPARATION_WIDTH_MULTIPLIER: float = 0.8
 const SEPARATION_SPEED: float = 48.0
+const STUN_TINT: Color = Color("#60A5FA")
+const STUN_JITTER_PX: float = 3.0
 
 @export var enemy_data: EnemyData
 
@@ -28,6 +30,7 @@ var _hit_flash: Tween
 var _hold_x: float
 var _seconds_until_shot: float
 var _visual_elapsed: float
+var _stun_remaining: float = 0.0
 
 @onready var _visual: Sprite2D = $Sprite2D
 @onready var _hit_flash_material: ShaderMaterial = _visual.material as ShaderMaterial
@@ -55,6 +58,16 @@ func _physics_process(delta: float) -> void:
 	var world_delta: float = TimeManager.get_world_delta(delta)
 	if world_delta <= 0.0:
 		return
+	if _stun_remaining > 0.0:
+		_stun_remaining = maxf(_stun_remaining - world_delta, 0.0)
+		if _stun_remaining > 0.0:
+			_visual.position = Vector2(
+				randf_range(-STUN_JITTER_PX, STUN_JITTER_PX),
+				randf_range(-STUN_JITTER_PX, STUN_JITTER_PX),
+			)
+			return
+		_visual.position = Vector2.ZERO
+		_visual.self_modulate = Color.WHITE
 	_visual_elapsed += world_delta
 	var idle_phase: float = _visual_elapsed * TAU * IDLE_BOB_FREQUENCY
 	_visual.position.y = sin(idle_phase) * IDLE_BOB_HEIGHT
@@ -169,6 +182,13 @@ func _fire_when_ready(world_delta: float) -> void:
 
 func get_contact_damage() -> int:
 	return 0 if is_queued_for_deletion() else enemy_data.contact_damage
+
+
+func apply_stun(duration: float) -> void:
+	if is_queued_for_deletion() or duration <= 0.0:
+		return
+	_stun_remaining = maxf(_stun_remaining, duration)
+	_visual.self_modulate = STUN_TINT
 
 
 func take_damage(amount: float) -> void:

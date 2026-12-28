@@ -2,6 +2,7 @@ extends Node2D
 
 const PICKUP_SCENE: PackedScene = preload("res://scenes/pickups/powerup_pickup.tscn")
 const DROP_CHANCE: float = 0.20
+const SPELL_DROP_CHANCE: float = 0.06
 const DROP_TABLE: Array[PickupData] = [
 	preload("res://resources/pickups/hp_restore.tres"),
 	preload("res://resources/pickups/crate_red_shotgun.tres"),
@@ -10,6 +11,11 @@ const DROP_TABLE: Array[PickupData] = [
 	preload("res://resources/pickups/crate_white_homing.tres"),
 	preload("res://resources/pickups/double_attack.tres"),
 	preload("res://resources/pickups/time_slow.tres"),
+]
+const SPELL_DROP_TABLE: Array[PickupData] = [
+	preload("res://resources/pickups/spell_nova_bomb.tres"),
+	preload("res://resources/pickups/spell_emp_zap.tres"),
+	preload("res://resources/pickups/spell_orbital_wingman.tres"),
 ]
 
 var _enemies_remaining: int
@@ -29,27 +35,33 @@ func _on_enemy_killed(enemy_data: EnemyData, world_position: Vector2) -> void:
 		return
 	var is_final_enemy: bool = _enemies_remaining == 1
 	_enemies_remaining = maxi(_enemies_remaining - 1, 0)
-	if is_final_enemy or randf() < DROP_CHANCE:
-		_spawn_pickup.call_deferred(world_position)
+	if is_final_enemy:
+		_spawn_pickup.call_deferred(world_position, _roll_from_table(DROP_TABLE))
+		return
+	var roll: float = randf()
+	if roll < SPELL_DROP_CHANCE:
+		_spawn_pickup.call_deferred(world_position, _roll_from_table(SPELL_DROP_TABLE))
+	elif roll < SPELL_DROP_CHANCE + DROP_CHANCE:
+		_spawn_pickup.call_deferred(world_position, _roll_from_table(DROP_TABLE))
 	elif enemy_data.coin_value > 0:
 		EventBus.coin_drop_requested.emit(world_position, enemy_data.coin_value)
 
 
-func _spawn_pickup(world_position: Vector2) -> void:
+func _spawn_pickup(world_position: Vector2, data: PickupData) -> void:
 	var pickup: PowerupPickup = PICKUP_SCENE.instantiate()
-	pickup.pickup_data = _roll_pickup()
+	pickup.pickup_data = data
 	pickup.position = to_local(world_position)
 	add_child(pickup)
 
 
-func _roll_pickup() -> PickupData:
+func _roll_from_table(table: Array[PickupData]) -> PickupData:
 	var total_weight: float = 0.0
-	for data: PickupData in DROP_TABLE:
+	for data: PickupData in table:
 		total_weight += data.weight
 
 	var remaining: float = randf() * total_weight
-	for data: PickupData in DROP_TABLE:
+	for data: PickupData in table:
 		remaining -= data.weight
 		if remaining < 0.0:
 			return data
-	return DROP_TABLE.back()
+	return table.back()

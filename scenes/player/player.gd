@@ -9,6 +9,7 @@ const MOVE_SPEED: float = 520.0
 const HIT_FLASH_SECONDS: float = 0.15
 const BLINK_ALPHA: float = 0.25
 const REPEAT_CRATE_COIN_BONUS: int = 5
+const FULL_SPELL_COIN_BONUS: int = 10
 const SLOW_WORLD_SCALE: float = 0.35
 const MAX_TILT_DEGREES: float = 10.0
 const TILT_RESPONSE: float = 80.0
@@ -97,6 +98,10 @@ func _physics_process(delta: float) -> void:
 func _move_to_y(target_y: float) -> void:
 	var bottom: float = get_viewport_rect().size.y - SCREEN_PADDING
 	position = Vector2(RAIL_X, clampf(target_y, SCREEN_PADDING, bottom))
+
+
+func get_muzzle_global_position() -> Vector2:
+	return _muzzle.global_position
 
 
 func fly_out_for_level_clear(duration: float) -> void:
@@ -195,6 +200,11 @@ func _apply_powerup(data: PickupData) -> void:
 			EventBus.powerup_activated.emit(&"double_attack", _double_attack_left)
 		PickupData.PickupType.TIME_SLOW:
 			TimeManager.trigger_time_slow(SLOW_WORLD_SCALE, data.duration * _powerup_duration_mult)
+		PickupData.PickupType.SPELL_CHARGE:
+			if GameState.add_spell_charge(data.spell_id, 1):
+				AudioManager.play_sfx("powerup")
+			else:
+				GameState.add_coins(FULL_SPELL_COIN_BONUS)
 
 
 func _equip_weapon(next_weapon: WeaponData, duration: float) -> void:

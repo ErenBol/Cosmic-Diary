@@ -4,12 +4,19 @@ extends CanvasLayer
 const DOUBLE_ATTACK: StringName = &"double_attack"
 const TIME_SLOW: StringName = &"time_slow"
 const TENTHS_PER_SECOND: float = 10.0
+const SPELL_EMPTY_ALPHA: float = 0.35
+const SPELL_COOLDOWN_ALPHA: float = 0.65
+const SPELL_PRIMARY_TEXT: Color = Color("#F8FAFC")
+const SPELL_MUTED_TEXT: Color = Color("#94A3B8")
 
 var _wave_count: int = 0
 var _double_attack_remaining: float = 0.0
 var _time_slow_remaining: float = 0.0
 var _weapon_remaining: float = 0.0
 var _banner_tween: Tween
+var _run_active: bool = true
+var _spell_cooldowns: Dictionary[String, float] = {}
+var _spell_buttons: Dictionary[String, Button] = {}
 
 @onready var _health_label: Label = $TopBar/Content/Left/Health
 @onready var _coin_label: Label = $TopBar/Content/Center/Coins
@@ -25,6 +32,10 @@ var _banner_tween: Tween
 @onready var _boss_health: VBoxContainer = $BossHealth
 @onready var _boss_name_label: Label = $BossHealth/BossName
 @onready var _boss_health_bar: ProgressBar = $BossHealth/Bar
+@onready var _spell_bar: HBoxContainer = $SpellBar
+@onready var _nova_button: Button = $SpellBar/NovaButton
+@onready var _emp_button: Button = $SpellBar/EmpButton
+@onready var _wingman_button: Button = $SpellBar/WingmanButton
 @onready var _overlay: ColorRect = $ResultOverlay
 @onready var _result_overlay: ColorRect = $ResultOverlay
 @onready var _result_label: Label = $ResultOverlay/Center/Message/Result
@@ -52,8 +63,11 @@ func _ready() -> void:
 	EventBus.boss_spawned.connect(_on_boss_spawned)
 	EventBus.boss_hp_changed.connect(_on_boss_hp_changed)
 	EventBus.boss_defeated.connect(_on_boss_defeated)
+	EventBus.level_completed.connect(_on_level_clear_started)
 	EventBus.level_clear_sequence_finished.connect(_on_level_completed)
 	EventBus.player_died.connect(_on_player_died)
+	EventBus.spell_charges_changed.connect(_on_spell_charges_changed)
+	EventBus.spell_cast.connect(_on_spell_cast)
 	_shop_button.pressed.connect(_on_shop_pressed)
 	_level_select_button.pressed.connect(_on_level_select_pressed)
 	_pause_button.pressed.connect(_on_pause_pressed)
@@ -61,7 +75,31 @@ func _ready() -> void:
 	_resume_button.pressed.connect(_on_resume_pressed)
 	_restart_button.pressed.connect(_restart_level)
 	_pause_level_select_button.pressed.connect(_on_level_select_pressed)
+	_spell_buttons = {
+		"nova_bomb": _nova_button,
+		"emp_zap": _emp_button,
+		"orbital_wingman": _wingman_button,
+	}
+	for spell_id: String in _spell_buttons:
+		var button: Button = _spell_buttons[spell_id]
+		button.pressed.connect(_try_cast_spell.bind(spell_id))
+		_spell_cooldowns[spell_id] = 0.0
+		_refresh_spell_button(spell_id)
 	_refresh_mute_button()
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	if not _run_active or get_tree().paused:
+		return
+	if event.is_action_pressed(&"spell_1"):
+		_try_cast_spell("nova_bomb")
+		get_viewport().set_input_as_handled()
+	elif event.is_action_pressed(&"spell_2"):
+		_try_cast_spell("emp_zap")
+		get_viewport().set_input_as_handled()
+	elif event.is_action_pressed(&"spell_3"):
+		_try_cast_spell("orbital_wingman")
+		get_viewport().set_input_as_handled()
 
 
 func _process(delta: float) -> void:
@@ -70,6 +108,11 @@ func _process(delta: float) -> void:
 	_double_attack_remaining = maxf(_double_attack_remaining - delta, 0.0)
 	_time_slow_remaining = maxf(_time_slow_remaining - delta, 0.0)
 	_weapon_remaining = maxf(_weapon_remaining - delta, 0.0)
+	for spell_id: String in _spell_cooldowns:
+		var remaining: float = _spell_cooldowns[spell_id]
+		if remaining > 0.0:
+			_spell_cooldowns[spell_id] = maxf(remaining - delta, 0.0)
+			_refresh_spell_button(spell_id)
 	_refresh_timers()
 
 
@@ -130,7 +173,12 @@ func _refresh_timers() -> void:
 		_time_slow_label.text = "TIME SLOW  %s" % _format_time(_time_slow_remaining)
 	if _weapon_countdown.visible:
 		_weapon_countdown.text = _format_time(_weapon_remaining)
-	set_process(_double_attack_label.visible or _time_slow_label.visible or _weapon_countdown.visible)
+	set_process(
+		_double_attack_label.visible
+		or _time_slow_label.visible
+		or _weapon_countdown.visible
+		or _has_active_spell_cooldown()
+	)
 
 
 func _format_time(seconds: float) -> String:
@@ -154,6 +202,12 @@ func _on_boss_defeated(_world_position: Vector2) -> void:
 	_boss_health.hide()
 
 
+func _on_level_clear_started(_level_number: int) -> void:
+	_run_active = false
+	for spell_id: String in _spell_buttons:
+		_refresh_spell_button(spell_id)
+
+
 func _on_level_completed(level_number: int) -> void:
 	if GameState.is_final_level(level_number):
 		_show_result("VICTORY", "Press R to Replay")
@@ -162,6 +216,7 @@ func _on_level_completed(level_number: int) -> void:
 
 
 func _on_player_died() -> void:
+	_run_active = false
 	_show_result("GAME OVER", "Press R to Retry")
 
 
@@ -171,9 +226,71 @@ func _show_result(message: String, restart_hint: String) -> void:
 	set_process(false)
 	_status.hide()
 	_boss_health.hide()
+	_spell_bar.hide()
 	_result_label.text = message
 	_restart_hint.text = restart_hint
 	_overlay.show()
+
+
+func _try_cast_spell(spell_id: String) -> void:
+	if not _run_active or get_tree().paused:
+		return
+	if _spell_cooldowns.get(spell_id, 0.0) > 0.0:
+		return
+	if not GameState.consume_spell(spell_id):
+		return
+
+
+func _on_spell_charges_changed(spell_id: String, _count: int) -> void:
+	_refresh_spell_button(spell_id)
+
+
+func _on_spell_cast(spell_id: String) -> void:
+	var data: SpellData = GameState.get_spell_data(spell_id)
+	if data == null:
+		return
+	_spell_cooldowns[spell_id] = data.cooldown
+	_refresh_spell_button(spell_id)
+	_refresh_timers()
+
+
+func _has_active_spell_cooldown() -> bool:
+	for spell_id: String in _spell_cooldowns:
+		if _spell_cooldowns[spell_id] > 0.0:
+			return true
+	return false
+
+
+func _refresh_spell_button(spell_id: String) -> void:
+	var button: Button = _spell_buttons.get(spell_id)
+	if button == null:
+		return
+	var data: SpellData = GameState.get_spell_data(spell_id)
+	var count: int = GameState.get_spell_charges(spell_id)
+	var cooldown_left: float = _spell_cooldowns.get(spell_id, 0.0)
+	var on_cooldown: bool = cooldown_left > 0.0
+
+	var icon: TextureRect = button.get_node("Icon") as TextureRect
+	var cooldown_overlay: ColorRect = button.get_node("CooldownOverlay") as ColorRect
+	var cooldown_label: Label = button.get_node("CooldownLabel") as Label
+	var count_label: Label = button.get_node("Badge/Count") as Label
+
+	button.disabled = (not _run_active) or count <= 0 or on_cooldown
+	count_label.text = str(count)
+	count_label.add_theme_color_override("font_color", SPELL_PRIMARY_TEXT if count > 0 else SPELL_MUTED_TEXT)
+	if count <= 0:
+		icon.modulate = Color(1.0, 1.0, 1.0, SPELL_EMPTY_ALPHA)
+	elif on_cooldown:
+		icon.modulate = Color(1.0, 1.0, 1.0, SPELL_COOLDOWN_ALPHA)
+	else:
+		icon.modulate = Color.WHITE
+
+	cooldown_overlay.visible = on_cooldown
+	cooldown_label.visible = on_cooldown
+	if on_cooldown and data != null and data.cooldown > 0.0:
+		var fraction: float = clampf(cooldown_left / data.cooldown, 0.0, 1.0)
+		cooldown_overlay.anchor_top = 1.0 - fraction
+		cooldown_label.text = "%.1f" % (ceilf(cooldown_left * TENTHS_PER_SECOND) / TENTHS_PER_SECOND)
 
 
 func _on_shop_pressed() -> void:

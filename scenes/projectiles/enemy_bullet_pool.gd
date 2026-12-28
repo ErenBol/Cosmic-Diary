@@ -31,3 +31,12 @@ func _on_boss_defeated(_world_position: Vector2) -> void:
 	for child: Node in get_children():
 		var bullet: EnemyBullet = child
 		bullet.deactivate()
+
+
+func erase_bullets_in_radius(center: Vector2, radius: float) -> void:
+	var radius_squared: float = radius * radius
+	for child: Node in get_children():
+		if child is EnemyBullet:
+			var bullet: EnemyBullet = child as EnemyBullet
+			if bullet.is_physics_processing() and bullet.global_position.distance_squared_to(center) <= radius_squared:
+				bullet.deactivate()

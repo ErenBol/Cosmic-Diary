@@ -1,0 +1,14 @@
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scenes/spells/orbital_wingman.gd" id="1_wingman"]
+[ext_resource type="Texture2D" path="res://assets/sprites/characters/wingman_drone.png" id="2_sprite"]
+
+[node name="OrbitalWingman" type="Node2D"]
+z_index = 2
+script = ExtResource("1_wingman")
+
+[node name="Sprite2D" type="Sprite2D" parent="."]
+texture = ExtResource("2_sprite")
+
+[node name="Muzzle" type="Marker2D" parent="."]
+position = Vector2(24, 0)

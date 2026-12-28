@@ -9,6 +9,10 @@ const EXIT_MARGIN: float = 18.0
 const IDLE_BOB_HEIGHT: float = 2.0
 const IDLE_TILT_DEGREES: float = 4.0
 const IDLE_BOB_FREQUENCY: float = 0.8
+const STANDARD_ICON_SIZE: float = 36.0
+const SPELL_ICON_SIZE: float = 42.0
+const SPELL_PULSE_AMPLITUDE: float = 0.08
+const SPELL_PULSE_FREQUENCY: float = 2.2
 
 @export var pickup_data: PickupData
 
@@ -16,16 +20,21 @@ var _target: Node2D
 var _magnet_speed: float = MAGNET_START_SPEED
 var _magnet_speed_multiplier: float = 1.0
 var _idle_elapsed: float
+var _base_scale: Vector2 = Vector2.ONE
 
 @onready var _visual: Sprite2D = $Sprite2D
 
 
 func _ready() -> void:
 	add_to_group(&"pickups")
+	if pickup_data == null or pickup_data.icon_texture == null:
+		return
 	_visual.texture = pickup_data.icon_texture
 	_visual.self_modulate = Color.WHITE
 	var icon_size: Vector2 = _visual.texture.get_size()
-	_visual.scale = Vector2.ONE * (36.0 / maxf(icon_size.x, icon_size.y))
+	var target_size: float = SPELL_ICON_SIZE if pickup_data.pickup_type == PickupData.PickupType.SPELL_CHARGE else STANDARD_ICON_SIZE
+	_base_scale = Vector2.ONE * (target_size / maxf(icon_size.x, icon_size.y))
+	_visual.scale = _base_scale
 
 
 func start_magnet(target: Node2D, speed_multiplier: float = 1.0) -> void:
@@ -55,6 +64,9 @@ func _physics_process(delta: float) -> void:
 	var idle_phase: float = _idle_elapsed * TAU * IDLE_BOB_FREQUENCY
 	_visual.position.y = sin(idle_phase) * IDLE_BOB_HEIGHT
 	_visual.rotation_degrees = sin(idle_phase) * IDLE_TILT_DEGREES
+	if pickup_data != null and pickup_data.pickup_type == PickupData.PickupType.SPELL_CHARGE:
+		var pulse: float = 1.0 + sin(_idle_elapsed * TAU * SPELL_PULSE_FREQUENCY) * SPELL_PULSE_AMPLITUDE
+		_visual.scale = _base_scale * pulse
 	if is_instance_valid(_target):
 		_magnet_speed = move_toward(
 			_magnet_speed,

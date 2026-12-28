@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="PickupData" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://resources/pickup_data.gd" id="1_pickup"]
+[ext_resource type="Texture2D" path="res://assets/sprites/ui/spell_emp_zap.svg" id="2_icon"]
+
+[resource]
+script = ExtResource("1_pickup")
+pickup_type = 4
+color = Color(0.376, 0.647, 0.98, 1)
+label = "EMP Chain-Zap"
+weight = 1.0
+icon_texture = ExtResource("2_icon")
+spell_id = "emp_zap"

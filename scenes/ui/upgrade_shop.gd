@@ -2,6 +2,8 @@ class_name UpgradeShop
 extends CanvasLayer
 
 const UPGRADE_ROW_SCENE: PackedScene = preload("res://scenes/ui/upgrade_row.tscn")
+const SPELL_ROW_SCENE: PackedScene = preload("res://scenes/ui/spell_row.tscn")
+const SPELL_ROW_PREFIX: String = "spell_"
 
 var _menu_mode: bool = false
 
@@ -22,7 +24,32 @@ func _ready() -> void:
 		description.text = data.description
 		buy.pressed.connect(_on_buy_pressed.bind(data))
 		_rows.add_child(row)
+
+	var spells_spacer: Control = Control.new()
+	spells_spacer.custom_minimum_size = Vector2(0, 6)
+	_rows.add_child(spells_spacer)
+
+	var spells_header: Label = Label.new()
+	spells_header.text = "SPELLS (CONSUMABLES)"
+	spells_header.add_theme_font_size_override("font_size", 18)
+	spells_header.add_theme_color_override("font_color", Color("#94A3B8"))
+	_rows.add_child(spells_header)
+
+	for spell_data: SpellData in GameState.SPELL_DEFINITIONS:
+		var spell_row: PanelContainer = SPELL_ROW_SCENE.instantiate() as PanelContainer
+		spell_row.name = StringName(SPELL_ROW_PREFIX + spell_data.spell_id)
+		var icon: TextureRect = spell_row.get_node("Content/Icon") as TextureRect
+		var title: Label = spell_row.get_node("Content/Details/SpellName") as Label
+		var description: Label = spell_row.get_node("Content/Details/Description") as Label
+		var buy: Button = spell_row.get_node("Content/Buy") as Button
+		icon.texture = spell_data.icon_texture
+		title.text = spell_data.display_name
+		description.text = spell_data.description
+		buy.pressed.connect(_on_buy_spell_pressed.bind(spell_data))
+		_rows.add_child(spell_row)
+
 	EventBus.coins_changed.connect(_on_coins_changed)
+	EventBus.spell_charges_changed.connect(_on_spell_charges_changed)
 	_continue_button.pressed.connect(_on_continue_pressed)
 
 
@@ -52,6 +79,11 @@ func _on_coins_changed(total: int) -> void:
 		_refresh(total)
 
 
+func _on_spell_charges_changed(_spell_id: String, _count: int) -> void:
+	if visible:
+		_refresh(GameState.coins)
+
+
 func _refresh(total: int) -> void:
 	_coins_label.text = "COINS  %d" % total
 	for data: UpgradeData in GameState.UPGRADE_DEFINITIONS:
@@ -66,10 +98,29 @@ func _refresh(total: int) -> void:
 		cost_label.text = "MAXED" if maxed else "%d coins" % cost
 		buy.disabled = maxed or total < cost
 
+	for spell_data: SpellData in GameState.SPELL_DEFINITIONS:
+		var spell_row: PanelContainer = _rows.get_node(NodePath(SPELL_ROW_PREFIX + spell_data.spell_id)) as PanelContainer
+		var stock_label: Label = spell_row.get_node("Content/Stock") as Label
+		var cost_label: Label = spell_row.get_node("Content/Cost") as Label
+		var buy: Button = spell_row.get_node("Content/Buy") as Button
+		var stock: int = GameState.get_spell_charges(spell_data.spell_id)
+		var full: bool = stock >= spell_data.max_charges
+		stock_label.text = "%d / %d" % [stock, spell_data.max_charges]
+		cost_label.text = "FULL" if full else "%d coins" % spell_data.shop_cost
+		buy.disabled = full or total < spell_data.shop_cost
+
 
 func _on_buy_pressed(data: UpgradeData) -> void:
 	var purchased: bool = GameState.purchase_upgrade(data)
 	AudioManager.play_sfx("ui_click")
+	_purchase_error.text = "Could not buy this upgrade."
+	_purchase_error.visible = not purchased
+
+
+func _on_buy_spell_pressed(data: SpellData) -> void:
+	var purchased: bool = GameState.buy_spell(data)
+	AudioManager.play_sfx("ui_click")
+	_purchase_error.text = "Could not buy this spell."
 	_purchase_error.visible = not purchased
 
 

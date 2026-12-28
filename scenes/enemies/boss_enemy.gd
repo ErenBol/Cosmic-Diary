@@ -10,6 +10,7 @@ const BEAM_WARNING_SECONDS: float = 0.85
 const BEAM_ACTIVE_SECONDS: float = 0.6
 const VOLLEY_WINGS: int = 2
 const MAX_VOLLEY_AIM_DEGREES: float = 25.0
+const EMP_TINT_SECONDS: float = 0.4
 
 var _boss_data: BossData
 var _patrol_down: bool = true
@@ -17,6 +18,8 @@ var _attack_state: AttackState = AttackState.PATROL
 var _attack_remaining: float = FIRST_ATTACK_DELAY
 var _beam_next: bool
 var _phase_speed: float = 1.0
+var _pending_emp_delay: float = 0.0
+var _emp_tint_remaining: float = 0.0
 
 @onready var _accent: Sprite2D = $Sprite2D
 @onready var _beam: BossBeam = $BossBeam
@@ -37,6 +40,10 @@ func _physics_process(delta: float) -> void:
 	var world_delta: float = TimeManager.get_world_delta(delta)
 	if world_delta <= 0.0:
 		return
+	if _emp_tint_remaining > 0.0:
+		_emp_tint_remaining = maxf(_emp_tint_remaining - world_delta, 0.0)
+		if _emp_tint_remaining == 0.0:
+			_accent.self_modulate = _get_base_accent()
 	if global_position.x != HOLD_X:
 		global_position.x = _get_approach_x(HOLD_X, world_delta)
 		return
@@ -60,7 +67,8 @@ func _physics_process(delta: float) -> void:
 	elif _attack_remaining <= 0.0:
 		_beam.clear()
 		_attack_state = AttackState.PATROL
-		_attack_remaining = _boss_data.fire_interval
+		_attack_remaining = _boss_data.fire_interval + _pending_emp_delay
+		_pending_emp_delay = 0.0
 
 
 func _patrol(delta: float) -> void:
@@ -105,12 +113,34 @@ func _fire_volley() -> void:
 		enemy_bullet_pool.spawn_bullet(muzzle, velocity)
 
 
+func apply_stun(_duration: float) -> void:
+	pass
+
+
+func apply_emp_slow(delay: float) -> void:
+	if is_queued_for_deletion() or delay <= 0.0:
+		return
+	if _attack_state == AttackState.BEAM_ACTIVE:
+		_pending_emp_delay += delay
+	else:
+		_attack_remaining += delay
+	_emp_tint_remaining = EMP_TINT_SECONDS
+	_accent.self_modulate = STUN_TINT
+
+
+func _get_base_accent() -> Color:
+	if _boss_data != null and _hp < _boss_data.max_hp * PHASE_TWO_HEALTH_FRACTION:
+		return _boss_data.phase_two_accent
+	return Color.WHITE
+
+
 func _on_health_changed() -> void:
 	if _hp == 0.0:
 		_beam.clear()
 	elif _hp < _boss_data.max_hp * PHASE_TWO_HEALTH_FRACTION:
 		_phase_speed = _boss_data.phase_two_speed_multiplier
-		_accent.self_modulate = _boss_data.phase_two_accent
+		if _emp_tint_remaining <= 0.0:
+			_accent.self_modulate = _boss_data.phase_two_accent
 	EventBus.boss_hp_changed.emit(_hp, _boss_data.max_hp)
 	if _hp == 0.0:
 		EventBus.boss_defeated.emit(global_position)

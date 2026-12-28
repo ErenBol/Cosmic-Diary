@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="SpellData" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://resources/spell_data.gd" id="1_spell"]
+[ext_resource type="Texture2D" path="res://assets/sprites/ui/spell_nova_bomb.svg" id="2_icon"]
+
+[resource]
+script = ExtResource("1_spell")
+spell_id = "nova_bomb"
+display_name = "Nova Milk-Bomb"
+description = "Launches a blast bomb that deals heavy AoE damage and erases enemy bullets."
+icon_texture = ExtResource("2_icon")
+shop_cost = 35
+max_charges = 3
+cooldown = 1.5
+accent_color = Color(1, 0.361, 0.467, 1)

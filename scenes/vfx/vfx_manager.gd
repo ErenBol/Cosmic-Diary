@@ -5,6 +5,9 @@ const PARTICLE_STAR: Texture2D = preload("res://assets/sprites/vfx/particle_star
 const GOLD_COLOR: Color = Color("#FFD166")
 const TIME_SLOW_COLOR: Color = Color("#60A5FA")
 const DOUBLE_ATTACK_COLOR: Color = Color("#FB923C")
+const NOVA_CORAL_COLOR: Color = Color("#FF5C77")
+const MILK_CORE_COLOR: Color = Color("#FFF7E8")
+const WINGMAN_TEAL_COLOR: Color = Color("#2EC4B6")
 
 var _camera_shake: Tween
 var _ignore_initial_coins_changed: bool = true
@@ -19,6 +22,8 @@ func _ready() -> void:
 	EventBus.player_hit.connect(_on_player_hit)
 	EventBus.boss_beam_fired.connect(_on_boss_beam_fired)
 	EventBus.boss_defeated.connect(_on_boss_defeated)
+	EventBus.nova_bomb_detonated.connect(_on_nova_bomb_detonated)
+	EventBus.spell_cast.connect(_on_spell_cast)
 
 
 func _on_enemy_killed(enemy_data: EnemyData, world_position: Vector2) -> void:
@@ -52,6 +57,22 @@ func _on_boss_defeated(world_position: Vector2) -> void:
 	_emit_burst(world_position + Vector2(16.0, -10.0), Color("#2EC4B6"), 28, PARTICLE_CIRCLE, 55.0, 180.0, 0.9)
 	_emit_burst(world_position + Vector2(-14.0, 12.0), Color("#FF5C77"), 24, PARTICLE_STAR, 65.0, 190.0, 0.8)
 	_shake_camera(10.0, 0.35)
+
+
+func _on_nova_bomb_detonated(world_position: Vector2) -> void:
+	_emit_burst(world_position, MILK_CORE_COLOR, 30, PARTICLE_CIRCLE, 95.0, 260.0, 1.05)
+	_emit_burst(world_position, NOVA_CORAL_COLOR, 26, PARTICLE_STAR, 80.0, 235.0, 0.95)
+	_emit_burst(world_position, GOLD_COLOR, 16, PARTICLE_STAR, 60.0, 180.0, 0.8)
+	_shake_camera(9.0, 0.30)
+
+
+func _on_spell_cast(spell_id: String) -> void:
+	match spell_id:
+		"emp_zap":
+			_emit_burst(_get_player_position(), TIME_SLOW_COLOR, 18, PARTICLE_STAR, 75.0, 210.0, 0.85)
+			_shake_camera(3.5, 0.16)
+		"orbital_wingman":
+			_emit_burst(_get_player_position(), WINGMAN_TEAL_COLOR, 14, PARTICLE_STAR, 45.0, 130.0, 0.7)
 
 
 func _get_player_position() -> Vector2:
