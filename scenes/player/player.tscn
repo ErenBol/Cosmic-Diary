@@ -7,7 +7,7 @@ points = PackedVector2Array(-18, -14, 21, 0, -18, 14)
 
 [sub_resource type="CircleShape2D" id="CircleShape2D_magnet"]
 resource_local_to_scene = true
-radius = 160.0
+radius = 72.0
 
 [node name="Player" type="Area2D"]
 position = Vector2(140, 360)

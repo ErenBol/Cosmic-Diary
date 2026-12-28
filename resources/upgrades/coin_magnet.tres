@@ -6,9 +6,9 @@
 script = ExtResource("1_upgrade")
 id = "coin_magnet"
 display_name = "Coin Magnet"
-description = "+35 px pickup radius per level."
+description = "+10 px pickup radius per level."
 base_cost = 15
 cost_step = 15
 max_level = 5
-value_per_level = 35.0
+value_per_level = 10.0
 

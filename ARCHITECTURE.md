@@ -26,8 +26,8 @@ res://
 ## 2. Core Architectural Rules (For LLM Prompting)
 1. **Strict Decoupling via EventBus:**
    - Enemies never reference the HUD or Shop directly. They emit `EventBus.enemy_killed.emit(enemy_data, global_position)`.
-   - The power-up spawner rolls weighted drops on `enemy_killed` and uses `wave_cleared` to guarantee a drop from the final kill.
-   - HUD and shop transitions use EventBus. Sentinel defeat releases the boss coin burst through `boss_defeated`.
+   - The power-up spawner uses `wave_enemy_count` to track remaining enemies. Each ordinary kill yields either a weighted power-up or a coin via `coin_drop_requested`. The final ordinary kill in each wave always yields a power-up.
+   - HUD and shop transitions use EventBus. Sentinel defeat yields the 12-coin burst through `boss_defeated`.
 2. **Data-Driven Content via Custom Resources:**
    - Never hardcode enemy HP, speed, or weapon damage inside scripts.
    - Every enemy, weapon, wave, and upgrade is a `.tres` Resource. Adding Level 2 or a new enemy means creating a data resource, not duplicating scripts.

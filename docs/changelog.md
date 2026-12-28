@@ -25,3 +25,6 @@
 
 - Verified Slice 3.5 in Godot 4.8 headless. All 63 scripts, scenes, and resources loaded. All eight waves produced repeatable spawn positions inside their movement bounds.
 - Verified pickup-only Time Slow (3 s base, 5.25 s maximum), F9/F10, timed weapon switching and refresh rewards, piercing hit deduplication, homing retargeting, and HUD reversion. Removed the temporary verification project.
+
+- Reduced pickup magnet radius to 72 px with 10 px per upgrade. Enemy and beam contact damage triggers on entry, and each projectile can hit independently.
+- Ordinary kills now choose one loot drop. Verified regular coins, rolled and guaranteed power-ups, and the 12-coin boss reward separately in Godot 4.8 headless. Contact tests verified two consecutive hits, continuous overlap, re-entry, and shield absorption.

@@ -14,14 +14,14 @@ func _ready() -> void:
 		coin.recycled.connect(_on_coin_recycled)
 		add_child(coin)
 		_available.append(coin)
-	EventBus.enemy_killed.connect(_on_enemy_killed)
+	EventBus.coin_drop_requested.connect(_on_coin_drop_requested)
 	EventBus.boss_defeated.connect(_on_boss_defeated)
 
 
-func _on_enemy_killed(enemy_data: EnemyData, world_position: Vector2) -> void:
-	if _available.size() <= BOSS_COIN_COUNT or enemy_data.coin_value <= 0:
+func _on_coin_drop_requested(world_position: Vector2, value: int) -> void:
+	if _available.size() <= BOSS_COIN_COUNT or value <= 0:
 		return
-	_spawn_coin(world_position, enemy_data.coin_value)
+	_spawn_coin(world_position, value)
 
 
 func _on_boss_defeated(world_position: Vector2) -> void:

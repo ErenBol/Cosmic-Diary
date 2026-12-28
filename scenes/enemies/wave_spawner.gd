@@ -56,6 +56,7 @@ func _physics_process(delta: float) -> void:
 	var wave: WaveData = level_data.waves[_wave_index]
 	var spawn_count: int = wave.get_spawn_count()
 	if _spawned_count == 0:
+		EventBus.wave_enemy_count.emit(spawn_count)
 		_prepare_formation(wave)
 	if _spawned_count < spawn_count:
 		var batch_end: int = _get_batch_end(wave, spawn_count)

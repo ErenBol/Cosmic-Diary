@@ -12,28 +12,27 @@ const DROP_TABLE: Array[PickupData] = [
 	preload("res://resources/pickups/time_slow.tres"),
 ]
 
-var _last_kill_position: Vector2
-var _has_kill_this_wave: bool
-var _last_kill_dropped: bool
+var _enemies_remaining: int
 
 
 func _ready() -> void:
 	EventBus.enemy_killed.connect(_on_enemy_killed)
-	EventBus.wave_cleared.connect(_on_wave_cleared)
+	EventBus.wave_enemy_count.connect(_on_wave_enemy_count)
 
 
-func _on_enemy_killed(_enemy_data: EnemyData, world_position: Vector2) -> void:
-	_last_kill_position = world_position
-	_has_kill_this_wave = true
-	_last_kill_dropped = randf() < DROP_CHANCE
-	if _last_kill_dropped:
+func _on_wave_enemy_count(enemy_count: int) -> void:
+	_enemies_remaining = enemy_count
+
+
+func _on_enemy_killed(enemy_data: EnemyData, world_position: Vector2) -> void:
+	if enemy_data is BossData:
+		return
+	var is_final_enemy: bool = _enemies_remaining == 1
+	_enemies_remaining = maxi(_enemies_remaining - 1, 0)
+	if is_final_enemy or randf() < DROP_CHANCE:
 		_spawn_pickup.call_deferred(world_position)
-
-
-func _on_wave_cleared(_wave_number: int) -> void:
-	if _has_kill_this_wave and not _last_kill_dropped:
-		_spawn_pickup.call_deferred(_last_kill_position)
-	_has_kill_this_wave = false
+	elif enemy_data.coin_value > 0:
+		EventBus.coin_drop_requested.emit(world_position, enemy_data.coin_value)
 
 
 func _spawn_pickup(world_position: Vector2) -> void:

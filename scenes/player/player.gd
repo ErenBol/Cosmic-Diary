@@ -5,8 +5,7 @@ const BASIC_BLASTER: WeaponData = preload("res://resources/weapons/basic_blaster
 const RAIL_X: float = 140.0
 const SCREEN_PADDING: float = 48.0
 const MOVE_SPEED: float = 520.0
-const INVULNERABILITY_SECONDS: float = 1.0
-const BLINK_INTERVAL: float = 0.10
+const HIT_FLASH_SECONDS: float = 0.15
 const BLINK_ALPHA: float = 0.25
 const REPEAT_CRATE_COIN_BONUS: int = 5
 const SLOW_WORLD_SCALE: float = 0.35
@@ -23,7 +22,7 @@ var _damage_mult: float
 var _fire_rate_mult: float
 var _powerup_duration_mult: float
 var _seconds_until_shot: float = 0.0
-var _invulnerability_left: float = 0.0
+var _hit_flash_left: float = 0.0
 
 @onready var _muzzle: Marker2D = $Muzzle
 @onready var _magnet: Area2D = $PickupMagnet
@@ -58,12 +57,10 @@ func _physics_process(delta: float) -> void:
 		_weapon_remaining = maxf(_weapon_remaining - delta, 0.0)
 		if _weapon_remaining == 0.0:
 			_equip_weapon(BASIC_BLASTER, 0.0)
-	if _invulnerability_left > 0.0:
-		_invulnerability_left = maxf(_invulnerability_left - delta, 0.0)
-		var blink_step: int = floori(_invulnerability_left / BLINK_INTERVAL)
-		modulate.a = BLINK_ALPHA if blink_step % 2 == 1 else 1.0
-	if _invulnerability_left == 0.0:
-		_check_enemy_contact()
+	if _hit_flash_left > 0.0:
+		_hit_flash_left = maxf(_hit_flash_left - delta, 0.0)
+		if _hit_flash_left == 0.0:
+			modulate.a = 1.0
 	if current_hp == 0:
 		return
 
@@ -101,25 +98,10 @@ func _fire() -> void:
 		bullet_pool.spawn_bullet(origin, velocity, weapon.damage * _damage_mult, weapon)
 
 
-func _check_enemy_contact() -> void:
-	for area: Area2D in get_overlapping_areas():
-		var damage: int = 0
-		if area is BaseEnemy:
-			var enemy: BaseEnemy = area
-			damage = enemy.get_contact_damage()
-		elif area is BossBeam:
-			var beam: BossBeam = area
-			if beam.is_active():
-				damage = 1
-		if damage > 0:
-			_take_damage(damage)
-			return
-
-
 func _take_damage(damage: int) -> void:
-	if current_hp <= 0 or _invulnerability_left > 0.0:
+	if current_hp <= 0 or damage <= 0:
 		return
-	_invulnerability_left = INVULNERABILITY_SECONDS
+	_hit_flash_left = HIT_FLASH_SECONDS
 	modulate.a = BLINK_ALPHA
 	if _has_shield:
 		_has_shield = false
@@ -140,6 +122,13 @@ func _on_area_entered(area: Area2D) -> void:
 			_take_damage(1)
 	elif current_hp == 0:
 		return
+	elif area is BaseEnemy:
+		var enemy: BaseEnemy = area
+		_take_damage(enemy.get_contact_damage())
+	elif area is BossBeam:
+		var beam: BossBeam = area
+		if beam.is_active():
+			_take_damage(1)
 	elif area is Coin:
 		var coin: Coin = area
 		coin.collect()

@@ -15,9 +15,11 @@
 Because the player cannot move horizontally or jump:
 - **No Unavoidable Walls:** Enemy formations and bullet patterns must always leave a vertical safe lane at least 1.6x the player's hitbox height.
 - **Telegraphing:** Fast horizontal attacks (e.g., boss beams or charging enemies) must show a 0.6s–1.0s warning indicator line on their target Y-lane before firing.
-- **Pickup Magnet:** Coins and drops drift slowly leftward and gently pull toward the player once within a magnet radius so collecting loot feels rewarding rather than punishing.
+- **Pickup Magnet:** Coins and power-ups drift left and start pulling toward the ship when they overlap its 72 px pickup radius. Each magnet upgrade adds 10 px.
+- **Contact Damage:** Each enemy or active beam deals damage once on contact. It can hit again after the ship separates and touches it again. Each enemy projectile is a separate hit.
 
 ## 4. In-Run Drops & Power-Ups
+Ordinary enemies drop either a coin or a power-up. The last ordinary enemy of a wave guarantees a power-up. Sentinel drops its 12-coin burst.
 - **Coin:** Soft currency added to run wallet; spent in between-level shop.
 - **HP Restore:** Heals +1 HP (or grants temporary shield if already at max HP).
 - **Weapon Crates (Timed, 10s):** Color-coded surprise boxes equip a red five-shot fan, blue piercing lance, green rapid twin, or white homing seekers. Matching crates refresh the timer and award 5 coins. A different color switches weapons immediately. The Base Blaster returns when the timer ends.
