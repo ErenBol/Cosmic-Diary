@@ -1,10 +1,10 @@
-[gd_resource type="Resource" script_class="LevelData" load_steps=10 format=3]
+[gd_resource type="Resource" script_class="LevelData" format=3 uid="uid://cdrd5078bwyr"]
 
-[ext_resource type="Script" path="res://resources/level_data.gd" id="1_level"]
-[ext_resource type="Script" path="res://resources/wave_data.gd" id="2_wave"]
+[ext_resource type="Script" uid="uid://bc0r5d81lb8v0" path="res://resources/level_data.gd" id="1_level"]
+[ext_resource type="Script" uid="uid://02jf2wok5k3b" path="res://resources/wave_data.gd" id="2_wave"]
 [ext_resource type="Resource" path="res://resources/enemies/drone_straight.tres" id="3_drone"]
 [ext_resource type="Resource" path="res://resources/enemies/weaver_sine.tres" id="4_weaver"]
-[ext_resource type="Script" path="res://resources/enemy_data.gd" id="5_enemy"]
+[ext_resource type="Script" uid="uid://jln8qf044rck" path="res://resources/enemy_data.gd" id="5_enemy"]
 [ext_resource type="Resource" path="res://resources/enemies/turret_shooter.tres" id="6_turret"]
 [ext_resource type="Resource" path="res://resources/enemies/boss_sentinel.tres" id="7_boss"]
 
@@ -13,12 +13,18 @@ script = ExtResource("2_wave")
 roster = Array[ExtResource("5_enemy")]([ExtResource("3_drone"), ExtResource("4_weaver"), ExtResource("6_turret"), ExtResource("4_weaver"), ExtResource("6_turret"), ExtResource("3_drone"), ExtResource("4_weaver"), ExtResource("6_turret"), ExtResource("4_weaver")])
 spawn_interval = 0.54
 delay_after_wave = 1.25
+center_y_ratio = 0.53
+vertical_spacing = 68.0
 
 [sub_resource type="Resource" id="Resource_wave_2"]
 script = ExtResource("2_wave")
 roster = Array[ExtResource("5_enemy")]([ExtResource("6_turret"), ExtResource("3_drone"), ExtResource("4_weaver"), ExtResource("6_turret"), ExtResource("4_weaver"), ExtResource("6_turret"), ExtResource("3_drone"), ExtResource("4_weaver"), ExtResource("6_turret"), ExtResource("3_drone"), ExtResource("4_weaver"), ExtResource("6_turret")])
 spawn_interval = 0.43
 delay_after_wave = 2
+formation = 3
+center_y_ratio = 0.48
+vertical_spacing = 78.0
+mirror_vertical = true
 
 [resource]
 script = ExtResource("1_level")

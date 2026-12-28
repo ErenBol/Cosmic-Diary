@@ -2,17 +2,22 @@ extends CanvasLayer
 
 const DOUBLE_ATTACK: StringName = &"double_attack"
 const TIME_SLOW: StringName = &"time_slow"
+const TENTHS_PER_SECOND: float = 10.0
 
 var _wave_count: int = 0
 var _double_attack_remaining: float = 0.0
 var _time_slow_remaining: float = 0.0
+var _weapon_remaining: float = 0.0
 
 @onready var _health_label: Label = $TopBar/Readouts/Health
 @onready var _coin_label: Label = $TopBar/Readouts/Coins
 @onready var _wave_label: Label = $TopBar/Readouts/Wave
 @onready var _status: HBoxContainer = $CombatStatus
 @onready var _shield_label: Label = $CombatStatus/Shield
-@onready var _weapon_tier_label: Label = $CombatStatus/WeaponTier
+@onready var _weapon_display: HBoxContainer = $CombatStatus/Weapon
+@onready var _weapon_swatch: ColorRect = $CombatStatus/Weapon/Swatch
+@onready var _weapon_name_label: Label = $CombatStatus/Weapon/WeaponName
+@onready var _weapon_countdown: Label = $CombatStatus/Weapon/Countdown
 @onready var _double_attack_label: Label = $CombatStatus/DoubleAttack
 @onready var _time_slow_label: Label = $CombatStatus/TimeSlow
 @onready var _boss_health: VBoxContainer = $BossHealth
@@ -31,7 +36,7 @@ func _ready() -> void:
 	EventBus.wave_started.connect(_on_wave_started)
 	EventBus.wave_cleared.connect(_on_wave_cleared)
 	EventBus.shield_changed.connect(_on_shield_changed)
-	EventBus.weapon_tier_changed.connect(_on_weapon_tier_changed)
+	EventBus.weapon_changed.connect(_on_weapon_changed)
 	EventBus.powerup_activated.connect(_on_powerup_activated)
 	EventBus.boss_spawned.connect(_on_boss_spawned)
 	EventBus.boss_hp_changed.connect(_on_boss_hp_changed)
@@ -44,7 +49,8 @@ func _ready() -> void:
 func _process(delta: float) -> void:
 	_double_attack_remaining = maxf(_double_attack_remaining - delta, 0.0)
 	_time_slow_remaining = maxf(_time_slow_remaining - delta, 0.0)
-	_refresh_powerups()
+	_weapon_remaining = maxf(_weapon_remaining - delta, 0.0)
+	_refresh_timers()
 
 
 func _on_health_changed(current_hp: int, max_hp: int) -> void:
@@ -68,9 +74,14 @@ func _on_shield_changed(active: bool) -> void:
 	_shield_label.visible = active
 
 
-func _on_weapon_tier_changed(tier: int) -> void:
-	_weapon_tier_label.text = "WEAPON  TIER %d" % tier
-	_weapon_tier_label.show()
+func _on_weapon_changed(weapon_name: String, accent_color: Color, duration: float) -> void:
+	if _overlay.visible:
+		return
+	_weapon_name_label.text = weapon_name
+	_weapon_swatch.color = accent_color
+	_weapon_remaining = duration
+	_weapon_display.show()
+	_refresh_timers()
 
 
 func _on_powerup_activated(powerup_id: StringName, duration: float) -> void:
@@ -83,17 +94,24 @@ func _on_powerup_activated(powerup_id: StringName, duration: float) -> void:
 			_time_slow_remaining = duration
 		_:
 			return
-	_refresh_powerups()
+	_refresh_timers()
 
 
-func _refresh_powerups() -> void:
+func _refresh_timers() -> void:
 	_double_attack_label.visible = _double_attack_remaining > 0.0
 	_time_slow_label.visible = _time_slow_remaining > 0.0
+	_weapon_countdown.visible = _weapon_remaining > 0.0
 	if _double_attack_label.visible:
-		_double_attack_label.text = "DOUBLE ATTACK  %.1fs" % (ceilf(_double_attack_remaining * 10.0) / 10.0)
+		_double_attack_label.text = "DOUBLE ATTACK  %s" % _format_time(_double_attack_remaining)
 	if _time_slow_label.visible:
-		_time_slow_label.text = "TIME SLOW  %.1fs" % (ceilf(_time_slow_remaining * 10.0) / 10.0)
-	set_process(_double_attack_label.visible or _time_slow_label.visible)
+		_time_slow_label.text = "TIME SLOW  %s" % _format_time(_time_slow_remaining)
+	if _weapon_countdown.visible:
+		_weapon_countdown.text = _format_time(_weapon_remaining)
+	set_process(_double_attack_label.visible or _time_slow_label.visible or _weapon_countdown.visible)
+
+
+func _format_time(seconds: float) -> String:
+	return "%.1fs" % (ceilf(seconds * TENTHS_PER_SECOND) / TENTHS_PER_SECOND)
 
 
 func _on_boss_spawned(boss_name: String, max_hp: float) -> void:

@@ -1,14 +1,13 @@
-[gd_resource type="Resource" script_class="UpgradeData" load_steps=2 format=3]
+[gd_resource type="Resource" script_class="UpgradeData" format=3 uid="uid://bwm8w3s7obuck"]
 
-[ext_resource type="Script" path="res://resources/upgrade_data.gd" id="1_upgrade"]
+[ext_resource type="Script" uid="uid://br1k2oxiylr8r" path="res://resources/upgrade_data.gd" id="1_upgrade"]
 
 [resource]
 script = ExtResource("1_upgrade")
 id = "powerup_duration"
 display_name = "Power-Up Duration"
-description = "+20% Double Attack and Time Slow duration per level."
+description = "+15% timed power-up and weapon crate duration per level."
 base_cost = 20
 cost_step = 18
 max_level = 5
-value_per_level = 0.2
-
+value_per_level = 0.15

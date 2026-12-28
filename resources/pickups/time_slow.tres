@@ -1,11 +1,11 @@
-[gd_resource type="Resource" script_class="PickupData" load_steps=2 format=3]
+[gd_resource type="Resource" script_class="PickupData" format=3 uid="uid://cbtwk5o3fyjgv"]
 
-[ext_resource type="Script" path="res://resources/pickup_data.gd" id="1_pickup"]
+[ext_resource type="Script" uid="uid://v7aev5yvbsqu" path="res://resources/pickup_data.gd" id="1_pickup"]
 
 [resource]
 script = ExtResource("1_pickup")
 pickup_type = 3
-duration = 6.0
+duration = 3.0
 color = Color(1, 0.66, 0.87, 1)
 label = "Time Slow"
 shape = PackedVector2Array(-15, -15, 15, -15, 15, -10, 5, 0, 15, 10, 15, 15, -15, 15, -15, 10, -5, 0, -15, -10)

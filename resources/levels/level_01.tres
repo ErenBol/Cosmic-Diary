@@ -1,32 +1,39 @@
-[gd_resource type="Resource" script_class="LevelData" load_steps=10 format=3]
+[gd_resource type="Resource" script_class="LevelData" format=3 uid="uid://b72bqfk77dpd3"]
 
-[ext_resource type="Script" path="res://resources/level_data.gd" id="1_level"]
-[ext_resource type="Script" path="res://resources/wave_data.gd" id="2_wave"]
+[ext_resource type="Script" uid="uid://bc0r5d81lb8v0" path="res://resources/level_data.gd" id="1_level"]
+[ext_resource type="Script" uid="uid://02jf2wok5k3b" path="res://resources/wave_data.gd" id="2_wave"]
 [ext_resource type="Resource" path="res://resources/enemies/drone_straight.tres" id="3_drone"]
 [ext_resource type="Resource" path="res://resources/enemies/weaver_sine.tres" id="4_weaver"]
-[ext_resource type="Script" path="res://resources/enemy_data.gd" id="5_enemy"]
+[ext_resource type="Script" uid="uid://jln8qf044rck" path="res://resources/enemy_data.gd" id="5_enemy"]
 [ext_resource type="Resource" path="res://resources/enemies/turret_shooter.tres" id="6_turret"]
 
 [sub_resource type="Resource" id="Resource_wave_1"]
 script = ExtResource("2_wave")
 enemy_data = ExtResource("3_drone")
 count = 5
-spawn_interval = 0.8
+spawn_interval = 0.22
 delay_after_wave = 1.25
+formation = 0
+vertical_spacing = 88.0
 
 [sub_resource type="Resource" id="Resource_wave_2"]
 script = ExtResource("2_wave")
 roster = Array[ExtResource("5_enemy")]([ExtResource("4_weaver"), ExtResource("6_turret"), ExtResource("4_weaver"), ExtResource("4_weaver"), ExtResource("6_turret"), ExtResource("4_weaver")])
 spawn_interval = 0.65
 delay_after_wave = 1.5
+center_y_ratio = 0.52
+vertical_spacing = 82.0
+mirror_vertical = true
 
 [sub_resource type="Resource" id="Resource_wave_3"]
 script = ExtResource("2_wave")
-roster = Array[ExtResource("5_enemy")]([ExtResource("3_drone"), ExtResource("4_weaver"), ExtResource("6_turret"), ExtResource("3_drone"), ExtResource("4_weaver"), ExtResource("6_turret"), ExtResource("3_drone"), ExtResource("4_weaver"), ExtResource("6_turret"), ExtResource("3_drone")])
+roster = Array[ExtResource("5_enemy")]([ExtResource("6_turret"), ExtResource("3_drone"), ExtResource("4_weaver"), ExtResource("6_turret"), ExtResource("3_drone"), ExtResource("4_weaver"), ExtResource("6_turret"), ExtResource("3_drone"), ExtResource("4_weaver"), ExtResource("3_drone")])
 spawn_interval = 0.45
 delay_after_wave = 7.5
+formation = 4
+center_y_ratio = 0.49
+vertical_spacing = 104.0
 
 [resource]
 script = ExtResource("1_level")
-level_number = 1
 waves = Array[ExtResource("2_wave")]([SubResource("Resource_wave_1"), SubResource("Resource_wave_2"), SubResource("Resource_wave_3")])

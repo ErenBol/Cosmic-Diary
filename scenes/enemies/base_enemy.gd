@@ -13,6 +13,7 @@ const HOLD_MIN_APPROACH_SPEED: float = 12.0
 
 var player: Node2D
 var enemy_bullet_pool: EnemyBulletPool
+var formation_hold_x: float = INF
 
 var _hp: float
 var _spawn_y: float
@@ -28,8 +29,11 @@ var _seconds_until_shot: float
 func _ready() -> void:
 	_hp = enemy_data.max_hp
 	_spawn_y = global_position.y
+	add_to_group(&"enemies")
 	if enemy_data.move_pattern == EnemyData.MovePattern.FORMATION_SHOOTER:
-		_hold_x = randf_range(enemy_data.hold_x_min, enemy_data.hold_x_max)
+		_hold_x = formation_hold_x
+		if is_inf(_hold_x):
+			_hold_x = randf_range(enemy_data.hold_x_min, enemy_data.hold_x_max)
 	_visual.scale = Vector2.ONE * enemy_data.size
 	_visual.self_modulate = enemy_data.color
 	_hitbox.polygon = _visual.polygon
@@ -61,16 +65,24 @@ func _physics_process(delta: float) -> void:
 
 
 static func get_spawn_position(viewport_rect: Rect2, data: EnemyData, target: Node2D = null) -> Vector2:
-	var extent: float = data.size
-	if data.move_pattern != EnemyData.MovePattern.STRAIGHT:
-		extent += absf(data.sine_amplitude)
-	var min_y: float = viewport_rect.position.y + HUD_MARGIN + extent
-	var max_y: float = viewport_rect.end.y - BOTTOM_MARGIN - extent
+	var bounds: Vector2 = get_spawn_y_bounds(viewport_rect, data)
+	var min_y: float = bounds.x
+	var max_y: float = bounds.y
 	if is_instance_valid(target) and not target.is_queued_for_deletion():
 		var target_y: float = clampf(target.global_position.y, min_y, max_y)
 		min_y = maxf(min_y, target_y - RETURN_Y_SPREAD)
 		max_y = minf(max_y, target_y + RETURN_Y_SPREAD)
 	return Vector2(viewport_rect.end.x + ENTRY_OFFSET, randf_range(min_y, max_y))
+
+
+static func get_spawn_y_bounds(viewport_rect: Rect2, data: EnemyData) -> Vector2:
+	var extent: float = data.size
+	if data.move_pattern != EnemyData.MovePattern.STRAIGHT:
+		extent += absf(data.sine_amplitude)
+	return Vector2(
+		viewport_rect.position.y + HUD_MARGIN + extent,
+		viewport_rect.end.y - BOTTOM_MARGIN - extent,
+	)
 
 
 func _get_approach_x(goal_x: float, world_delta: float) -> float:

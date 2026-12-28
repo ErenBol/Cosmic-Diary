@@ -17,5 +17,28 @@ pickup_data = ExtResource("2_default")
 [node name="Polygon2D" type="Polygon2D" parent="."]
 antialiased = true
 
+[node name="Crate" type="Node2D" parent="."]
+visible = false
+
+[node name="Body" type="Polygon2D" parent="Crate"]
+polygon = PackedVector2Array(-12, -12, 12, -12, 12, 12, -12, 12)
+
+[node name="Ribbon" type="Polygon2D" parent="Crate"]
+color = Color(0.09, 0.12, 0.19, 1)
+polygon = PackedVector2Array(-4, -12, 4, -12, 4, -4, 12, -4, 12, 4, 4, 4, 4, 12, -4, 12, -4, 4, -12, 4, -12, -4, -4, -4)
+
+[node name="Mark" type="Label" parent="Crate"]
+offset_left = -8.0
+offset_top = -10.0
+offset_right = 8.0
+offset_bottom = 10.0
+mouse_filter = 2
+theme_override_colors/font_outline_color = Color(0.09, 0.12, 0.19, 1)
+theme_override_constants/outline_size = 3
+theme_override_font_sizes/font_size = 14
+text = "?"
+horizontal_alignment = 1
+vertical_alignment = 1
+
 [node name="CollisionShape2D" type="CollisionShape2D" parent="."]
 shape = SubResource("CircleShape2D_pickup")

@@ -4,7 +4,10 @@ const PICKUP_SCENE: PackedScene = preload("res://scenes/pickups/powerup_pickup.t
 const DROP_CHANCE: float = 0.20
 const DROP_TABLE: Array[PickupData] = [
 	preload("res://resources/pickups/hp_restore.tres"),
-	preload("res://resources/pickups/weapon_upgrade.tres"),
+	preload("res://resources/pickups/crate_red_shotgun.tres"),
+	preload("res://resources/pickups/crate_blue_lance.tres"),
+	preload("res://resources/pickups/crate_green_twin.tres"),
+	preload("res://resources/pickups/crate_white_homing.tres"),
 	preload("res://resources/pickups/double_attack.tres"),
 	preload("res://resources/pickups/time_slow.tres"),
 ]

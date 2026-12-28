@@ -1,7 +1,7 @@
 class_name PickupData
 extends Resource
 
-enum PickupType { HP_RESTORE, WEAPON_UPGRADE, DOUBLE_ATTACK, TIME_SLOW }
+enum PickupType { HP_RESTORE, WEAPON_CRATE, DOUBLE_ATTACK, TIME_SLOW }
 
 @export var pickup_type: PickupType = PickupType.HP_RESTORE
 @export var duration: float
@@ -9,3 +9,4 @@ enum PickupType { HP_RESTORE, WEAPON_UPGRADE, DOUBLE_ATTACK, TIME_SLOW }
 @export var label: String
 @export_range(0.01, 100.0, 0.01, "or_greater") var weight: float = 1.0
 @export var shape: PackedVector2Array
+@export var weapon_data: WeaponData

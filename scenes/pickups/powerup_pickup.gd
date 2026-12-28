@@ -13,11 +13,18 @@ var _target: Node2D
 var _magnet_speed: float = MAGNET_START_SPEED
 
 @onready var _visual: Polygon2D = $Polygon2D
+@onready var _crate: Node2D = $Crate
+@onready var _crate_body: Polygon2D = $Crate/Body
 
 
 func _ready() -> void:
-	_visual.polygon = pickup_data.shape
-	_visual.color = pickup_data.color
+	if pickup_data.pickup_type == PickupData.PickupType.WEAPON_CRATE:
+		_visual.hide()
+		_crate_body.color = pickup_data.weapon_data.accent_color
+		_crate.show()
+	else:
+		_visual.polygon = pickup_data.shape
+		_visual.color = pickup_data.color
 
 
 func start_magnet(target: Node2D) -> void:

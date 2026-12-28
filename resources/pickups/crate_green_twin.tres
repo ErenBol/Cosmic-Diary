@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="PickupData" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://resources/pickup_data.gd" id="1_pickup"]
+[ext_resource type="Resource" path="res://resources/weapons/green_hyper_twin.tres" id="2_weapon"]
+
+[resource]
+script = ExtResource("1_pickup")
+pickup_type = 1
+duration = 10.0
+label = "Green Twin Crate"
+weight = 0.4
+weapon_data = ExtResource("2_weapon")
+

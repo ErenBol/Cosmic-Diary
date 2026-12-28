@@ -4,6 +4,10 @@
 
 [resource]
 script = ExtResource("1_weapon")
+id = "basic_blaster"
+display_name = "Base Blaster"
+accent_color = Color(1, 0.82, 0.5, 1)
+projectile_color = Color(1, 0.82, 0.42, 1)
 damage = 1.0
 fire_rate = 8.0
 projectile_speed = 820.0

@@ -1,7 +1,5 @@
 extends Node2D
 
-const DEBUG_SLOW_SCALE: float = 0.35
-const DEBUG_SLOW_DURATION: float = 3.0
 const DEBUG_BOSS_COINS: int = 100
 
 var _run_finished: bool = false
@@ -36,8 +34,6 @@ func _unhandled_input(event: InputEvent) -> void:
 	elif _run_finished:
 		if event.is_action_pressed(&"restart_run"):
 			_continue_run()
-	elif event.is_action_pressed(&"debug_time_slow"):
-		TimeManager.trigger_time_slow(DEBUG_SLOW_SCALE, DEBUG_SLOW_DURATION)
 
 
 func _finish_run() -> void:
