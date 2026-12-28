@@ -20,3 +20,5 @@ enum MovePattern { STRAIGHT, SINE_WAVE, FORMATION_SHOOTER }
 @export var size: float
 @export var sprite_texture: Texture2D
 @export var target_width: float = 76.0
+@export var chase_y_speed: float = 0.0
+@export var chase_stop_margin_x: float = 110.0

@@ -6,24 +6,38 @@ const MAGNET_START_SPEED: float = 120.0
 const MAGNET_ACCELERATION: float = 1100.0
 const MAGNET_MAX_SPEED: float = 900.0
 const EXIT_MARGIN: float = 18.0
+const IDLE_BOB_HEIGHT: float = 2.0
+const IDLE_TILT_DEGREES: float = 4.0
+const IDLE_BOB_FREQUENCY: float = 0.8
 
 @export var pickup_data: PickupData
 
 var _target: Node2D
 var _magnet_speed: float = MAGNET_START_SPEED
+var _magnet_speed_multiplier: float = 1.0
+var _idle_elapsed: float
 
 @onready var _visual: Sprite2D = $Sprite2D
 
 
 func _ready() -> void:
+	add_to_group(&"pickups")
 	_visual.texture = pickup_data.icon_texture
-	_visual.self_modulate = pickup_data.color
+	_visual.self_modulate = Color.WHITE
 	var icon_size: Vector2 = _visual.texture.get_size()
 	_visual.scale = Vector2.ONE * (36.0 / maxf(icon_size.x, icon_size.y))
 
 
-func start_magnet(target: Node2D) -> void:
+func start_magnet(target: Node2D, speed_multiplier: float = 1.0) -> void:
+	if is_queued_for_deletion():
+		return
 	_target = target
+	_magnet_speed_multiplier = maxf(speed_multiplier, 1.0)
+	_magnet_speed = MAGNET_START_SPEED * _magnet_speed_multiplier
+
+
+func is_active() -> bool:
+	return is_physics_processing() and not is_queued_for_deletion()
 
 
 func collect() -> PickupData:
@@ -36,10 +50,19 @@ func collect() -> PickupData:
 
 
 func _physics_process(delta: float) -> void:
+	var world_delta: float = TimeManager.get_world_delta(delta)
+	_idle_elapsed += world_delta
+	var idle_phase: float = _idle_elapsed * TAU * IDLE_BOB_FREQUENCY
+	_visual.position.y = sin(idle_phase) * IDLE_BOB_HEIGHT
+	_visual.rotation_degrees = sin(idle_phase) * IDLE_TILT_DEGREES
 	if is_instance_valid(_target):
-		_magnet_speed = move_toward(_magnet_speed, MAGNET_MAX_SPEED, MAGNET_ACCELERATION * delta)
+		_magnet_speed = move_toward(
+			_magnet_speed,
+			MAGNET_MAX_SPEED * _magnet_speed_multiplier,
+			MAGNET_ACCELERATION * _magnet_speed_multiplier * delta,
+		)
 		global_position = global_position.move_toward(_target.global_position, _magnet_speed * delta)
 	else:
-		global_position.x -= DRIFT_SPEED * TimeManager.get_world_delta(delta)
+		global_position.x -= DRIFT_SPEED * world_delta
 	if global_position.x + EXIT_MARGIN < get_viewport_rect().position.x:
 		queue_free()

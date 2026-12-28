@@ -1,3 +1,4 @@
+class_name CoinPool
 extends Node2D
 
 const COIN_SCENE: PackedScene = preload("res://scenes/pickups/coin.tscn")
@@ -22,6 +23,23 @@ func _on_coin_drop_requested(world_position: Vector2, value: int) -> void:
 	if _available.size() <= BOSS_COIN_COUNT or value <= 0:
 		return
 	_spawn_coin(world_position, value)
+
+
+func vacuum_active_coins(target: Node2D, speed_multiplier: float) -> void:
+	for node: Node in get_children():
+		if node is Coin:
+			var coin: Coin = node as Coin
+			if coin.is_active():
+				coin.start_magnet(target, speed_multiplier)
+
+
+func has_active_coins() -> bool:
+	for node: Node in get_children():
+		if node is Coin:
+			var coin: Coin = node as Coin
+			if coin.is_active():
+				return true
+	return false
 
 
 func _on_boss_defeated(world_position: Vector2) -> void:

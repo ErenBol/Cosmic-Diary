@@ -1,3 +1,4 @@
+class_name Player
 extends Area2D
 
 const BulletPool = preload("res://scenes/projectiles/bullet_pool.gd")
@@ -9,6 +10,10 @@ const HIT_FLASH_SECONDS: float = 0.15
 const BLINK_ALPHA: float = 0.25
 const REPEAT_CRATE_COIN_BONUS: int = 5
 const SLOW_WORLD_SCALE: float = 0.35
+const MAX_TILT_DEGREES: float = 10.0
+const TILT_RESPONSE: float = 80.0
+const RECOIL_DISTANCE: float = 3.0
+const RECOIL_RECOVERY_SECONDS: float = 0.08
 
 @export var bullet_pool: BulletPool
 @export var max_hp: int = 5
@@ -23,13 +28,17 @@ var _fire_rate_mult: float
 var _powerup_duration_mult: float
 var _seconds_until_shot: float = 0.0
 var _hit_flash_left: float = 0.0
+var _recoil_tween: Tween
+var _level_clear_active: bool = false
 
+@onready var _sprite: Sprite2D = $Sprite2D
 @onready var _muzzle: Marker2D = $Muzzle
 @onready var _magnet: Area2D = $PickupMagnet
 @onready var _magnet_shape: CollisionShape2D = $PickupMagnet/CollisionShape2D
 
 
 func _ready() -> void:
+	add_to_group(&"player")
 	max_hp += GameState.get_max_hp_bonus()
 	current_hp = max_hp
 	_damage_mult = GameState.get_damage_mult()
@@ -46,6 +55,8 @@ func _ready() -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
+	if _level_clear_active:
+		return
 	var drag: InputEventScreenDrag = event as InputEventScreenDrag
 	if drag != null:
 		_move_to_y(position.y + drag.relative.y)
@@ -61,11 +72,15 @@ func _physics_process(delta: float) -> void:
 		_hit_flash_left = maxf(_hit_flash_left - delta, 0.0)
 		if _hit_flash_left == 0.0:
 			modulate.a = 1.0
-	if current_hp == 0:
+	if current_hp == 0 or _level_clear_active:
 		return
 
 	var direction: float = Input.get_axis(&"move_up", &"move_down")
+	var previous_y: float = position.y
 	_move_to_y(position.y + direction * MOVE_SPEED * delta)
+	var vertical_velocity: float = (position.y - previous_y) / delta if delta > 0.0 else 0.0
+	var target_tilt: float = clampf(vertical_velocity / MOVE_SPEED * MAX_TILT_DEGREES, -MAX_TILT_DEGREES, MAX_TILT_DEGREES)
+	_sprite.rotation_degrees = move_toward(_sprite.rotation_degrees, target_tilt, TILT_RESPONSE * delta)
 
 	if weapon == null or bullet_pool == null or weapon.fire_rate <= 0.0:
 		return
@@ -84,7 +99,20 @@ func _move_to_y(target_y: float) -> void:
 	position = Vector2(RAIL_X, clampf(target_y, SCREEN_PADDING, bottom))
 
 
+func fly_out_for_level_clear(duration: float) -> void:
+	_level_clear_active = true
+	var destination: Vector2 = Vector2(get_viewport_rect().end.x + 120.0, position.y)
+	var flyout: Tween = create_tween()
+	flyout.tween_property(self, "position", destination, duration).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN_OUT)
+	await flyout.finished
+
+
 func _fire() -> void:
+	if _recoil_tween != null:
+		_recoil_tween.kill()
+	_sprite.position = Vector2(-RECOIL_DISTANCE, 0.0)
+	_recoil_tween = create_tween()
+	_recoil_tween.tween_property(_sprite, "position", Vector2.ZERO, RECOIL_RECOVERY_SECONDS)
 	var count: int = weapon.projectile_count
 	var spread: float = deg_to_rad(weapon.spread_angle)
 	for index: int in range(count):
@@ -99,7 +127,7 @@ func _fire() -> void:
 
 
 func _take_damage(damage: int) -> void:
-	if current_hp <= 0 or damage <= 0:
+	if current_hp <= 0 or damage <= 0 or _level_clear_active:
 		return
 	_hit_flash_left = HIT_FLASH_SECONDS
 	modulate.a = BLINK_ALPHA

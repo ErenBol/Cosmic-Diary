@@ -28,3 +28,5 @@
 
 - Reduced pickup magnet radius to 72 px with 10 px per upgrade. Enemy and beam contact damage triggers on entry, and each projectile can hit independently.
 - Ordinary kills now choose one loot drop. Verified regular coins, rolled and guaranteed power-ups, and the 12-coin boss reward separately in Godot 4.8 headless. Contact tests verified two consecutive hits, continuous overlap, re-entry, and shield absorption.
+- Added per-instance enemy hit-flash shaders, the milk-beam and time-slow shaders, player exhaust and recoil, idle enemy and pickup motion, event-driven particle bursts, and camera shake. Existing shader and particle assets are referenced directly.
+- Added the delayed level-clear fly-out with boosted vacuum for active coins and pickups, gentle enemy separation, and player-directed lane chasing for drones and weavers.

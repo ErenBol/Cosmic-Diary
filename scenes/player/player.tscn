@@ -1,14 +1,26 @@
-[gd_scene load_steps=5 format=3]
+[gd_scene load_steps=7 format=3]
 
 [ext_resource type="Script" path="res://scenes/player/player.gd" id="1_player"]
 [ext_resource type="Texture2D" path="res://assets/sprites/characters/player_ship.png" id="2_player_sprite"]
+[ext_resource type="Texture2D" path="res://assets/sprites/vfx/particle_circle.svg" id="3_particle"]
 
-[sub_resource type="ConvexPolygonShape2D" id="ConvexPolygonShape2D_ship"]
-points = PackedVector2Array(-18, -14, 21, 0, -18, 14)
+[sub_resource type="CapsuleShape2D" id="CapsuleShape2D_ship"]
+radius = 27.0
+height = 117.0
 
 [sub_resource type="CircleShape2D" id="CircleShape2D_magnet"]
 resource_local_to_scene = true
 radius = 72.0
+
+[sub_resource type="ParticleProcessMaterial" id="ParticleProcessMaterial_thruster"]
+direction = Vector3(-1, 0, 0)
+spread = 18.0
+gravity = Vector3(0, 0, 0)
+initial_velocity_min = 24.0
+initial_velocity_max = 52.0
+scale_min = 0.12
+scale_max = 0.3
+color = Color(1, 0.62, 0.11, 0.9)
 
 [node name="Player" type="Area2D"]
 position = Vector2(140, 360)
@@ -20,11 +32,22 @@ script = ExtResource("1_player")
 texture = ExtResource("2_player_sprite")
 scale = Vector2(0.6875, 0.6875)
 
+[node name="ThrusterExhaust" type="GPUParticles2D" parent="."]
+z_index = -1
+position = Vector2(-44, 0)
+amount = 12
+lifetime = 0.42
+texture = ExtResource("3_particle")
+process_material = SubResource("ParticleProcessMaterial_thruster")
+emitting = true
+
 [node name="CollisionShape2D" type="CollisionShape2D" parent="."]
-shape = SubResource("ConvexPolygonShape2D_ship")
+position = Vector2(16.5, 0)
+rotation = 1.570796
+shape = SubResource("CapsuleShape2D_ship")
 
 [node name="Muzzle" type="Marker2D" parent="."]
-position = Vector2(44, 0)
+position = Vector2(73.2, 9.3)
 
 [node name="PickupMagnet" type="Area2D" parent="."]
 collision_layer = 32

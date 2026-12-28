@@ -41,7 +41,7 @@ func _ready() -> void:
 	EventBus.boss_spawned.connect(_on_boss_spawned)
 	EventBus.boss_hp_changed.connect(_on_boss_hp_changed)
 	EventBus.boss_defeated.connect(_on_boss_defeated)
-	EventBus.level_completed.connect(_on_level_completed)
+	EventBus.level_clear_sequence_finished.connect(_on_level_completed)
 	EventBus.player_died.connect(_on_player_died)
 	_shop_button.pressed.connect(_on_shop_pressed)
 

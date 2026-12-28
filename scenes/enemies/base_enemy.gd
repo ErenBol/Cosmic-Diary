@@ -8,6 +8,12 @@ const BOTTOM_MARGIN: float = 48.0
 const RETURN_Y_SPREAD: float = 72.0
 const HOLD_BRAKE_RATE: float = 3.0
 const HOLD_MIN_APPROACH_SPEED: float = 12.0
+const IDLE_BOB_HEIGHT: float = 2.0
+const IDLE_TILT_DEGREES: float = 4.0
+const IDLE_BOB_FREQUENCY: float = 0.8
+const SEPARATION_RADIUS_MIN: float = 56.0
+const SEPARATION_WIDTH_MULTIPLIER: float = 0.8
+const SEPARATION_SPEED: float = 48.0
 
 @export var enemy_data: EnemyData
 
@@ -21,8 +27,10 @@ var _elapsed: float
 var _hit_flash: Tween
 var _hold_x: float
 var _seconds_until_shot: float
+var _visual_elapsed: float
 
 @onready var _visual: Sprite2D = $Sprite2D
+@onready var _hit_flash_material: ShaderMaterial = _visual.material as ShaderMaterial
 @onready var _hitbox: CollisionShape2D = $CollisionShape2D
 
 
@@ -38,7 +46,7 @@ func _ready() -> void:
 	var texture_size: Vector2 = _visual.texture.get_size()
 	var visual_scale: float = enemy_data.target_width / texture_size.x
 	_visual.scale = Vector2.ONE * visual_scale
-	_visual.self_modulate = enemy_data.color
+	_visual.self_modulate = Color.WHITE
 	var hull: CircleShape2D = _hitbox.shape as CircleShape2D
 	hull.radius = enemy_data.target_width * 0.41
 
@@ -47,6 +55,11 @@ func _physics_process(delta: float) -> void:
 	var world_delta: float = TimeManager.get_world_delta(delta)
 	if world_delta <= 0.0:
 		return
+	_visual_elapsed += world_delta
+	var idle_phase: float = _visual_elapsed * TAU * IDLE_BOB_FREQUENCY
+	_visual.position.y = sin(idle_phase) * IDLE_BOB_HEIGHT
+	_visual.rotation_degrees = sin(idle_phase) * IDLE_TILT_DEGREES
+	_update_chase_lane(world_delta)
 	var formation_shooter: bool = enemy_data.move_pattern == EnemyData.MovePattern.FORMATION_SHOOTER
 	var movement_y: float = 0.0
 	if enemy_data.move_pattern != EnemyData.MovePattern.STRAIGHT:
@@ -57,6 +70,7 @@ func _physics_process(delta: float) -> void:
 	if formation_shooter:
 		next_x = _get_approach_x(_hold_x, world_delta)
 	global_position = Vector2(next_x, _spawn_y + movement_y)
+	_apply_enemy_separation(world_delta, movement_y)
 
 	if formation_shooter:
 		if next_x == _hold_x and enemy_data.can_shoot:
@@ -65,6 +79,51 @@ func _physics_process(delta: float) -> void:
 		global_position = get_spawn_position(get_viewport_rect(), enemy_data, player)
 		_spawn_y = global_position.y
 		_elapsed = 0.0
+
+
+func _update_chase_lane(world_delta: float) -> void:
+	if enemy_data.chase_y_speed <= 0.0 or not is_instance_valid(player) or player.is_queued_for_deletion():
+		return
+	if global_position.x <= player.global_position.x + enemy_data.chase_stop_margin_x:
+		return
+	var bounds: Vector2 = get_spawn_y_bounds(get_viewport_rect(), enemy_data)
+	var target_y: float = clampf(player.global_position.y, bounds.x, bounds.y)
+	_spawn_y = move_toward(_spawn_y, target_y, enemy_data.chase_y_speed * world_delta)
+
+
+func _apply_enemy_separation(world_delta: float, movement_y: float) -> void:
+	var separation_radius: float = maxf(SEPARATION_RADIUS_MIN, enemy_data.target_width * SEPARATION_WIDTH_MULTIPLIER)
+	var separation_direction: Vector2 = Vector2.ZERO
+	for node: Node in get_tree().get_nodes_in_group(&"enemies"):
+		if node == self or node is BossEnemy or node.is_queued_for_deletion():
+			continue
+		if node is not BaseEnemy:
+			continue
+		var other: BaseEnemy = node as BaseEnemy
+		if not other.is_physics_processing():
+			continue
+		var away: Vector2 = global_position - other.global_position
+		var distance: float = away.length()
+		if distance >= separation_radius:
+			continue
+		if distance == 0.0:
+			away = Vector2.UP if get_instance_id() < other.get_instance_id() else Vector2.DOWN
+		else:
+			away /= distance
+		var influence: float = (separation_radius - distance) / separation_radius
+		separation_direction += away * influence
+	if separation_direction == Vector2.ZERO:
+		return
+	var maximum_step: float = SEPARATION_SPEED * world_delta
+	var separation_step: Vector2 = (separation_direction * maximum_step).limit_length(maximum_step)
+	var bounds: Vector2 = get_spawn_y_bounds(get_viewport_rect(), enemy_data)
+	_spawn_y = clampf(_spawn_y + separation_step.y, bounds.x, bounds.y)
+	var viewport: Rect2 = get_viewport_rect()
+	var extent: float = enemy_data.target_width * 0.5
+	var top: float = viewport.position.y + HUD_MARGIN + extent
+	var bottom: float = viewport.end.y - BOTTOM_MARGIN - extent
+	var actual_y: float = clampf(_spawn_y + movement_y, top, bottom)
+	global_position = Vector2(global_position.x + separation_step.x, actual_y)
 
 
 static func get_spawn_position(viewport_rect: Rect2, data: EnemyData, target: Node2D = null) -> Vector2:
@@ -115,6 +174,11 @@ func get_contact_damage() -> int:
 func take_damage(amount: float) -> void:
 	if is_queued_for_deletion():
 		return
+	if _hit_flash != null:
+		_hit_flash.kill()
+	_hit_flash_material.set_shader_parameter("flash_amount", 1.0)
+	_hit_flash = create_tween()
+	_hit_flash.tween_property(_hit_flash_material, "shader_parameter/flash_amount", 0.0, HIT_FLASH_DURATION)
 	_hp = maxf(_hp - amount, 0.0)
 	if _hp == 0.0:
 		set_physics_process(false)
@@ -122,16 +186,7 @@ func take_damage(amount: float) -> void:
 		_on_health_changed()
 		EventBus.enemy_killed.emit(enemy_data, global_position)
 		return
-	if _hit_flash != null:
-		_hit_flash.kill()
-	_visual.self_modulate = Color.WHITE
-	_hit_flash = create_tween()
-	_hit_flash.tween_property(_visual, "self_modulate", get_hit_flash_return_color(), HIT_FLASH_DURATION)
 	_on_health_changed()
-
-
-func get_hit_flash_return_color() -> Color:
-	return enemy_data.color
 
 
 func _on_health_changed() -> void:

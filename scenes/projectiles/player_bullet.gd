@@ -38,7 +38,7 @@ func activate(pos: Vector2, velocity: Vector2, bullet_damage: float, weapon: Wea
 	var size: Vector2 = profile.projectile_size
 	_visual.texture = profile.projectile_texture
 	_exit_margin = size.length() * 0.5
-	_visual.self_modulate = profile.projectile_color
+	_visual.self_modulate = Color.WHITE
 	var texture_size: Vector2 = _visual.texture.get_size()
 	_visual.scale = size / texture_size
 	_rectangle.set_deferred("size", size)

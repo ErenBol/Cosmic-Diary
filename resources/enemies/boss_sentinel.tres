@@ -21,6 +21,6 @@ display_name = "Mega Udder-Cruiser"
 patrol_speed = 108.0
 phase_two_speed_multiplier = 1.25
 phase_one_accent = Color(0.26, 0.88, 1, 1)
-phase_two_accent = Color(1, 0.45, 0.26, 1)
+phase_two_accent = Color(1, 0.82, 0.82, 1)
 volley_step_degrees = 10.0
 beam_width = 52.0

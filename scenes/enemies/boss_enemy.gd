@@ -29,7 +29,7 @@ func _ready() -> void:
 	var boss_collision: CollisionShape2D = $CollisionShape2D
 	var boss_hull: CircleShape2D = boss_collision.shape as CircleShape2D
 	boss_hull.radius = _boss_data.target_width * 0.40
-	_accent.self_modulate = _boss_data.phase_one_accent
+	_accent.self_modulate = Color.WHITE
 	EventBus.boss_spawned.emit(_boss_data.display_name, _boss_data.max_hp)
 
 
@@ -114,9 +114,3 @@ func _on_health_changed() -> void:
 	EventBus.boss_hp_changed.emit(_hp, _boss_data.max_hp)
 	if _hp == 0.0:
 		EventBus.boss_defeated.emit(global_position)
-
-
-func get_hit_flash_return_color() -> Color:
-	if _phase_speed > 1.0:
-		return _boss_data.phase_two_accent
-	return _boss_data.phase_one_accent

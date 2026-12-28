@@ -5,8 +5,6 @@ enum State { HIDDEN, WARNING, FIRING }
 
 const WARNING_TINT: Color = Color(1, 0.22, 0.2, 0.20)
 const WARNING_LINE: Color = Color(1, 0.43, 0.32)
-const BEAM_TINT: Color = Color(1, 0.19, 0.28, 0.78)
-const BEAM_CORE: Color = Color(1, 0.91, 0.78)
 const WARNING_PULSE_HZ: float = 4.0
 
 var _state: State = State.HIDDEN
@@ -14,12 +12,16 @@ var _beam_size: Vector2
 var _warning_alpha: float
 
 @onready var _hitbox: CollisionShape2D = $CollisionShape2D
+@onready var _beam_visual: ColorRect = $BeamVisual
 
 
 func warn(length: float, lane_width: float) -> void:
 	_beam_size = Vector2(length, lane_width)
 	var rectangle: RectangleShape2D = _hitbox.shape as RectangleShape2D
 	rectangle.size = _beam_size
+	_beam_visual.position = -_beam_size * 0.5
+	_beam_visual.size = _beam_size
+	_beam_visual.hide()
 	_state = State.WARNING
 	update_warning(0.0)
 
@@ -32,12 +34,15 @@ func update_warning(elapsed: float) -> void:
 func fire() -> void:
 	_state = State.FIRING
 	_hitbox.set_deferred("disabled", false)
+	_beam_visual.show()
+	EventBus.boss_beam_fired.emit()
 	queue_redraw()
 
 
 func clear() -> void:
 	_state = State.HIDDEN
 	_hitbox.set_deferred("disabled", true)
+	_beam_visual.hide()
 	queue_redraw()
 
 
@@ -56,6 +61,3 @@ func _draw() -> void:
 		warning.a = _warning_alpha
 		draw_rect(lane, WARNING_TINT)
 		draw_line(left, right, warning, 3.0)
-	else:
-		draw_rect(lane, BEAM_TINT)
-		draw_line(left, right, BEAM_CORE, 7.0)

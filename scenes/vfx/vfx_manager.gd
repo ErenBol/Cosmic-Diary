@@ -1,0 +1,102 @@
+extends Node2D
+
+const PARTICLE_CIRCLE: Texture2D = preload("res://assets/sprites/vfx/particle_circle.svg")
+const PARTICLE_STAR: Texture2D = preload("res://assets/sprites/vfx/particle_star.svg")
+const GOLD_COLOR: Color = Color("#FFD166")
+const TIME_SLOW_COLOR: Color = Color("#60A5FA")
+const DOUBLE_ATTACK_COLOR: Color = Color("#FB923C")
+
+var _camera_shake: Tween
+var _ignore_initial_coins_changed: bool = true
+
+@onready var _camera: Camera2D = $"../Camera2D"
+
+
+func _ready() -> void:
+	EventBus.enemy_killed.connect(_on_enemy_killed)
+	EventBus.coins_changed.connect(_on_coins_changed)
+	EventBus.powerup_activated.connect(_on_powerup_activated)
+	EventBus.player_hit.connect(_on_player_hit)
+	EventBus.boss_beam_fired.connect(_on_boss_beam_fired)
+	EventBus.boss_defeated.connect(_on_boss_defeated)
+
+
+func _on_enemy_killed(enemy_data: EnemyData, world_position: Vector2) -> void:
+	_emit_burst(world_position, enemy_data.color, 14, PARTICLE_CIRCLE, 55.0, 145.0, 0.55)
+
+
+func _on_coins_changed(_total: int) -> void:
+	if _ignore_initial_coins_changed:
+		_ignore_initial_coins_changed = false
+		return
+	_emit_burst(_get_player_position(), GOLD_COLOR, 7, PARTICLE_STAR, 35.0, 90.0, 0.45)
+
+
+func _on_powerup_activated(powerup_id: StringName, duration: float) -> void:
+	if duration <= 0.0:
+		return
+	var sparkle_color: Color = _get_powerup_color(powerup_id)
+	_emit_burst(_get_player_position(), sparkle_color, 10, PARTICLE_STAR, 45.0, 115.0, 0.55)
+
+
+func _on_player_hit(_damage: float) -> void:
+	_shake_camera(5.0, 0.15)
+
+
+func _on_boss_beam_fired() -> void:
+	_shake_camera(4.0, 0.2)
+
+
+func _on_boss_defeated(world_position: Vector2) -> void:
+	_emit_burst(world_position, GOLD_COLOR, 38, PARTICLE_STAR, 70.0, 220.0, 1.2)
+	_emit_burst(world_position + Vector2(16.0, -10.0), Color("#2EC4B6"), 28, PARTICLE_CIRCLE, 55.0, 180.0, 0.9)
+	_emit_burst(world_position + Vector2(-14.0, 12.0), Color("#FF5C77"), 24, PARTICLE_STAR, 65.0, 190.0, 0.8)
+	_shake_camera(10.0, 0.35)
+
+
+func _get_player_position() -> Vector2:
+	var player_node: Node = get_tree().get_first_node_in_group(&"player")
+	if player_node is Node2D:
+		var player: Node2D = player_node as Node2D
+		return player.global_position
+	return _camera.get_screen_center_position()
+
+
+func _get_powerup_color(powerup_id: StringName) -> Color:
+	match powerup_id:
+		&"time_slow":
+			return TIME_SLOW_COLOR
+		&"double_attack":
+			return DOUBLE_ATTACK_COLOR
+		_:
+			return Color("#4ADE80")
+
+
+func _emit_burst(world_position: Vector2, tint: Color, particle_count: int, particle_texture: Texture2D, speed_min: float, speed_max: float, particle_scale: float) -> void:
+	var particles: CPUParticles2D = CPUParticles2D.new()
+	particles.position = world_position
+	particles.amount = particle_count
+	particles.lifetime = 0.42
+	particles.one_shot = true
+	particles.explosiveness = 1.0
+	particles.texture = particle_texture
+	particles.direction = Vector2.UP
+	particles.spread = 180.0
+	particles.gravity = Vector2.ZERO
+	particles.initial_velocity_min = speed_min
+	particles.initial_velocity_max = speed_max
+	particles.scale_amount_min = particle_scale * 0.65
+	particles.scale_amount_max = particle_scale
+	particles.color = tint
+	particles.finished.connect(particles.queue_free)
+	add_child(particles)
+	particles.emitting = true
+
+
+func _shake_camera(strength: float, duration: float) -> void:
+	if _camera_shake != null:
+		_camera_shake.kill()
+	var shake_angle: float = randf_range(0.0, TAU)
+	_camera.offset = Vector2.from_angle(shake_angle) * strength
+	_camera_shake = create_tween()
+	_camera_shake.tween_property(_camera, "offset", Vector2.ZERO, duration).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)

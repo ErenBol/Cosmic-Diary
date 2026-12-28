@@ -1,4 +1,4 @@
-[gd_scene load_steps=12 format=3]
+[gd_scene load_steps=16 format=3]
 
 [ext_resource type="Script" path="res://scenes/main/main.gd" id="1_main"]
 [ext_resource type="Script" path="res://scenes/main/scrolling_background.gd" id="2_background"]
@@ -11,6 +11,13 @@
 [ext_resource type="Script" path="res://scenes/projectiles/enemy_bullet_pool.gd" id="9_enemy_bullets"]
 [ext_resource type="Script" path="res://scenes/pickups/powerup_spawner.gd" id="10_powerups"]
 [ext_resource type="PackedScene" path="res://scenes/ui/upgrade_shop.tscn" id="11_shop"]
+[ext_resource type="Script" path="res://scenes/vfx/vfx_manager.gd" id="12_vfx"]
+[ext_resource type="Script" path="res://scenes/main/time_slow_vignette.gd" id="13_time_vignette"]
+[ext_resource type="Shader" path="res://assets/shaders/time_slow_vignette.gdshader" id="14_vignette_shader"]
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_time_vignette"]
+resource_local_to_scene = true
+shader = ExtResource("14_vignette_shader")
 
 [node name="Main" type="Node2D"]
 process_mode = 3
@@ -19,6 +26,23 @@ script = ExtResource("1_main")
 [node name="HUD" parent="." instance=ExtResource("8_hud")]
 
 [node name="UpgradeShop" parent="." instance=ExtResource("11_shop")]
+
+[node name="Camera2D" type="Camera2D" parent="."]
+position = Vector2(640, 360)
+enabled = true
+
+[node name="TimeSlowVignette" type="CanvasLayer" parent="."]
+layer = 0
+
+[node name="Overlay" type="ColorRect" parent="TimeSlowVignette"]
+material = SubResource("ShaderMaterial_time_vignette")
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+script = ExtResource("13_time_vignette")
 
 [node name="ScrollingBackground" type="Node2D" parent="."]
 process_mode = 1
@@ -43,6 +67,10 @@ script = ExtResource("10_powerups")
 [node name="Player" parent="." node_paths=PackedStringArray("bullet_pool") instance=ExtResource("4_player")]
 process_mode = 1
 bullet_pool = NodePath("../BulletPool")
+
+[node name="VfxManager" type="Node2D" parent="."]
+process_mode = 3
+script = ExtResource("12_vfx")
 
 [node name="WaveSpawner" type="Node2D" parent="." node_paths=PackedStringArray("player", "enemy_bullet_pool")]
 process_mode = 1

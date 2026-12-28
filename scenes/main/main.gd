@@ -1,13 +1,18 @@
 extends Node2D
 
 const DEBUG_BOSS_COINS: int = 100
+const LEVEL_CLEAR_SEQUENCE_SECONDS: float = 1.1
+const LEVEL_CLEAR_VACUUM_SPEED: float = 3.0
 
 var _run_finished: bool = false
 var _won: bool = false
 var _level_number: int
+var _level_clear_in_progress: bool = false
 
 @onready var _wave_spawner: WaveSpawner = $WaveSpawner
 @onready var _upgrade_shop: UpgradeShop = $UpgradeShop
+@onready var _player: Player = $Player
+@onready var _coin_pool: CoinPool = $CoinPool
 
 
 func _ready() -> void:
@@ -41,9 +46,36 @@ func _finish_run() -> void:
 	get_tree().paused = true
 
 
-func _on_level_completed(_completed_level: int) -> void:
+func _on_level_completed(completed_level: int) -> void:
+	if _level_clear_in_progress or _run_finished:
+		return
 	_won = true
+	_level_clear_in_progress = true
+	_coin_pool.vacuum_active_coins(_player, LEVEL_CLEAR_VACUUM_SPEED)
+	_vacuum_active_powerups()
+	await _player.fly_out_for_level_clear(LEVEL_CLEAR_SEQUENCE_SECONDS)
+	while _coin_pool.has_active_coins() or _has_active_powerups():
+		await get_tree().physics_frame
+	_level_clear_in_progress = false
 	_finish_run()
+	EventBus.level_clear_sequence_finished.emit(completed_level)
+
+
+func _vacuum_active_powerups() -> void:
+	for node: Node in get_tree().get_nodes_in_group(&"pickups"):
+		if node is PowerupPickup:
+			var pickup: PowerupPickup = node as PowerupPickup
+			if pickup.is_active():
+				pickup.start_magnet(_player, LEVEL_CLEAR_VACUUM_SPEED)
+
+
+func _has_active_powerups() -> bool:
+	for node: Node in get_tree().get_nodes_in_group(&"pickups"):
+		if node is PowerupPickup:
+			var pickup: PowerupPickup = node as PowerupPickup
+			if pickup.is_active():
+				return true
+	return false
 
 
 func _open_upgrade_shop() -> void:
