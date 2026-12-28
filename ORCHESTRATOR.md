@@ -17,17 +17,26 @@ You (AGY) are the **Lead Orchestrator**. The user talks ONLY to you. Do not ask 
 - Never edit the same file as Codex at the same time.
 - Run tasks touching `project.godot`, `autoloads/game_state.gd`, or shared `.tscn` files **sequentially**.
 - Parallel work is allowed ONLY for strictly disjoint files (e.g., AGY generates SVGs under `assets/` while Codex edits isolated `.gd` scripts).
-
 ## How to Delegate to Codex
 1. Write a short, self-contained task brief to `docs/handoffs/<task_name>.md` containing:
    - Exact files Codex may edit (and files it must NOT touch)
    - Required behavior & acceptance criteria
    - Reminder of Godot 4.8 strict typing, `EventBus`, `TimeManager.get_world_delta(delta)`, zero warnings/ObjectDB leaks
-   - Required verification command
-2. Confirm the local Codex CLI syntax on first run in a session (`codex --help` / `codex exec --help`).
-3. Run Codex non-interactively from PowerShell inside the repo root against the handoff file (typically `codex exec "<instruction referencing docs/handoffs/<task_name>.md>"`).
-   - If Codex is unavailable, requires login, or fails twice, briefly report the exact CLI error to the user and execute the task directly yourself only after noting the fallback.
-4. After Codex returns: inspect `git status` and `git diff --stat` (plus key diffs), verify scope was respected, and fix any integration mismatches with `.tscn` files.
+   - Scope-check instruction (`git status` / `git diff --stat`); keep `Godot --headless` verification with AGY unless a task explicitly asks otherwise
+2. Run Codex non-interactively from PowerShell inside the repo root (verified on Codex CLI `v0.180.0`; only re-check `codex exec --help` if the CLI errors on flags after an update):
+   - **Standard implementation task (workspace-write + automatic approval review):**
+     ```powershell
+     codex exec --approve-for-me "Read docs/handoffs/<task_name>.md and complete the task."
+     ```
+     Do **not** pass `--full-auto` (not supported by this version). Only use `--dangerously-bypass-approvals-and-sandbox` if a specific task genuinely requires write access outside the repo and a clean Git commit already exists.
+   - **Optional read-only diff audit (e.g., Wave D):**
+     ```powershell
+     codex exec -s read-only review
+     ```
+     *(or `codex exec -s read-only "Audit git diff against AGENTS.md and report issues."`)*
+   - Note: trailing `codex_mcp::connection_manager` errors (`node_repl` / `cua_repl`) on shutdown can generally be ignored if Codex completed the task and modified files as expected.
+   - If Codex is unavailable, hits a Windows sandbox error on a tool call, requires login, or fails twice, briefly report the exact CLI error to the user and execute the remaining edits or verification directly yourself after noting the fallback.
+3. After Codex returns: inspect `git status` and `git diff --stat` (plus key diffs), verify scope was respected, fix any integration mismatches with `.tscn` files, and run the `Godot --headless` verification gate yourself.
 
 ## Verification Gate (After Every Sub-Pass)
 Run before reporting completion to the user:
