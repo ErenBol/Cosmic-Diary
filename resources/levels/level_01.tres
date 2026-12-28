@@ -36,6 +36,5 @@ vertical_spacing = 104.0
 
 [resource]
 script = ExtResource("1_level")
-level_number = 1
 display_name = "MILK RUN"
 waves = Array[ExtResource("2_wave")]([SubResource("Resource_wave_1"), SubResource("Resource_wave_2"), SubResource("Resource_wave_3")])
