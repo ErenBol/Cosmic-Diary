@@ -22,8 +22,8 @@ var _hit_flash: Tween
 var _hold_x: float
 var _seconds_until_shot: float
 
-@onready var _visual: Polygon2D = $Polygon2D
-@onready var _hitbox: CollisionPolygon2D = $CollisionPolygon2D
+@onready var _visual: Sprite2D = $Sprite2D
+@onready var _hitbox: CollisionShape2D = $CollisionShape2D
 
 
 func _ready() -> void:
@@ -34,10 +34,13 @@ func _ready() -> void:
 		_hold_x = formation_hold_x
 		if is_inf(_hold_x):
 			_hold_x = randf_range(enemy_data.hold_x_min, enemy_data.hold_x_max)
-	_visual.scale = Vector2.ONE * enemy_data.size
+	_visual.texture = enemy_data.sprite_texture
+	var texture_size: Vector2 = _visual.texture.get_size()
+	var visual_scale: float = enemy_data.target_width / texture_size.x
+	_visual.scale = Vector2.ONE * visual_scale
 	_visual.self_modulate = enemy_data.color
-	_hitbox.polygon = _visual.polygon
-	_hitbox.scale = _visual.scale
+	var hull: CircleShape2D = _hitbox.shape as CircleShape2D
+	hull.radius = enemy_data.target_width * 0.41
 
 
 func _physics_process(delta: float) -> void:
@@ -76,7 +79,7 @@ static func get_spawn_position(viewport_rect: Rect2, data: EnemyData, target: No
 
 
 static func get_spawn_y_bounds(viewport_rect: Rect2, data: EnemyData) -> Vector2:
-	var extent: float = data.size
+	var extent: float = data.target_width * 0.5
 	if data.move_pattern != EnemyData.MovePattern.STRAIGHT:
 		extent += absf(data.sine_amplitude)
 	return Vector2(
@@ -123,8 +126,12 @@ func take_damage(amount: float) -> void:
 		_hit_flash.kill()
 	_visual.self_modulate = Color.WHITE
 	_hit_flash = create_tween()
-	_hit_flash.tween_property(_visual, "self_modulate", enemy_data.color, HIT_FLASH_DURATION)
+	_hit_flash.tween_property(_visual, "self_modulate", get_hit_flash_return_color(), HIT_FLASH_DURATION)
 	_on_health_changed()
+
+
+func get_hit_flash_return_color() -> Color:
+	return enemy_data.color
 
 
 func _on_health_changed() -> void:

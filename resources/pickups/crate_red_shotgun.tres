@@ -1,7 +1,8 @@
-[gd_resource type="Resource" script_class="PickupData" load_steps=3 format=3]
+[gd_resource type="Resource" script_class="PickupData" load_steps=4 format=3]
 
 [ext_resource type="Script" path="res://resources/pickup_data.gd" id="1_pickup"]
 [ext_resource type="Resource" path="res://resources/weapons/red_fan_shotgun.tres" id="2_weapon"]
+[ext_resource type="Texture2D" path="res://assets/sprites/pickups/crate_red.svg" id="3_icon"]
 
 [resource]
 script = ExtResource("1_pickup")
@@ -10,4 +11,5 @@ duration = 10.0
 label = "Red Shotgun Crate"
 weight = 0.4
 weapon_data = ExtResource("2_weapon")
+icon_texture = ExtResource("3_icon")
 

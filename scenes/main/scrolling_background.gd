@@ -1,28 +1,57 @@
 extends Node2D
 
-const BACKGROUND_COLOR: Color = Color(0.045, 0.062, 0.09)
-const GRID_COLOR: Color = Color(0.095, 0.129, 0.17)
-const GRID_SPACING: float = 64.0
-const SCROLL_SPEED: float = 160.0
+const BACKGROUND_COLOR: Color = Color("#121629")
+const STAR_COLOR: Color = Color(0.66, 0.71, 0.88, 0.42)
+const DUST_COLOR: Color = Color(0.66, 0.71, 0.88, 0.18)
+const NEBULA_TEXTURE: Texture2D = preload("res://assets/sprites/background/nebula_blob.svg")
+const RINGED_PLANET: Texture2D = preload("res://assets/sprites/background/planet_ringed.svg")
+const PASTEL_PLANET: Texture2D = preload("res://assets/sprites/background/planet_pastel.svg")
+const DUST_SPACING: float = 37.0
+const STAR_SPACING: float = 137.0
 
-var _offset: float = 0.0
+var _distant_offset: float = 0.0
+var _planet_offset: float = 0.0
+var _dust_offset: float = 0.0
 
 
 func _process(delta: float) -> void:
-	_offset = fposmod(_offset + SCROLL_SPEED * TimeManager.get_world_delta(delta), GRID_SPACING)
+	var world_delta: float = TimeManager.get_world_delta(delta)
+	_distant_offset = fposmod(_distant_offset + 18.0 * world_delta, STAR_SPACING)
+	_planet_offset = fposmod(_planet_offset + 34.0 * world_delta, 1800.0)
+	_dust_offset = fposmod(_dust_offset + 72.0 * world_delta, DUST_SPACING)
 	queue_redraw()
 
 
 func _draw() -> void:
-	var size: Vector2 = get_viewport_rect().size
-	draw_rect(Rect2(Vector2.ZERO, size), BACKGROUND_COLOR)
+	var viewport_size: Vector2 = get_viewport_rect().size
+	draw_rect(Rect2(Vector2.ZERO, viewport_size), BACKGROUND_COLOR)
+	_draw_distant_layer(viewport_size)
+	_draw_planet_layer(viewport_size)
+	_draw_dust_layer(viewport_size)
 
-	var x: float = GRID_SPACING - _offset
-	while x < size.x:
-		draw_line(Vector2(x, 0.0), Vector2(x, size.y), GRID_COLOR, 1.0)
-		x += GRID_SPACING
 
-	var y: float = GRID_SPACING
-	while y < size.y:
-		draw_line(Vector2(0.0, y), Vector2(size.x, y), GRID_COLOR, 1.0)
-		y += GRID_SPACING
+func _draw_distant_layer(viewport_size: Vector2) -> void:
+	var nebula_size: Vector2 = Vector2(420.0, 230.0)
+	for index: int in range(3):
+		var base_x: float = float(index) * 710.0 - _distant_offset * 1.6
+		var nebula_x: float = fposmod(base_x, viewport_size.x + nebula_size.x) - nebula_size.x
+		var nebula_y: float = 85.0 + float(index % 2) * 360.0
+		draw_texture_rect(NEBULA_TEXTURE, Rect2(Vector2(nebula_x, nebula_y), nebula_size), false, Color(0.72, 0.76, 1.0, 0.11))
+	for index: int in range(46):
+		var x: float = fposmod(float(index) * 83.0 - _distant_offset, viewport_size.x)
+		var y: float = fposmod(float(index) * 127.0 + 31.0, viewport_size.y)
+		draw_circle(Vector2(x, y), 1.2, STAR_COLOR)
+
+
+func _draw_planet_layer(viewport_size: Vector2) -> void:
+	var ringed_x: float = fposmod(1460.0 - _planet_offset, 1800.0) - 200.0
+	var pastel_x: float = fposmod(650.0 - _planet_offset, 1800.0) - 200.0
+	draw_texture_rect(RINGED_PLANET, Rect2(Vector2(ringed_x, viewport_size.y * 0.18), Vector2(190.0, 150.0)), false, Color(0.60, 0.66, 0.90, 0.42))
+	draw_texture_rect(PASTEL_PLANET, Rect2(Vector2(pastel_x, viewport_size.y * 0.69), Vector2(120.0, 120.0)), false, Color(0.63, 0.69, 0.91, 0.38))
+
+
+func _draw_dust_layer(viewport_size: Vector2) -> void:
+	for index: int in range(70):
+		var x: float = fposmod(float(index) * DUST_SPACING - _dust_offset, viewport_size.x)
+		var y: float = fposmod(float(index) * 89.0 + 13.0, viewport_size.y)
+		draw_circle(Vector2(x, y), 0.8, DUST_COLOR)

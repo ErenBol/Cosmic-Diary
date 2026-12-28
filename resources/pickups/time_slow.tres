@@ -1,6 +1,7 @@
-[gd_resource type="Resource" script_class="PickupData" format=3 uid="uid://cbtwk5o3fyjgv"]
+[gd_resource type="Resource" script_class="PickupData" load_steps=3 format=3 uid="uid://cbtwk5o3fyjgv"]
 
 [ext_resource type="Script" uid="uid://v7aev5yvbsqu" path="res://resources/pickup_data.gd" id="1_pickup"]
+[ext_resource type="Texture2D" path="res://assets/sprites/pickups/pickup_timeslow.svg" id="2_icon"]
 
 [resource]
 script = ExtResource("1_pickup")
@@ -8,4 +9,5 @@ pickup_type = 3
 duration = 3.0
 color = Color(1, 0.66, 0.87, 1)
 label = "Time Slow"
+icon_texture = ExtResource("2_icon")
 shape = PackedVector2Array(-15, -15, 15, -15, 15, -10, 5, 0, 15, 10, 15, 15, -15, 15, -15, 10, -5, 0, -15, -10)

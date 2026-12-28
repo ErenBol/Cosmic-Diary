@@ -1,11 +1,15 @@
-[gd_scene load_steps=5 format=3]
+[gd_scene load_steps=7 format=3]
 
 [ext_resource type="Script" path="res://scenes/enemies/boss_enemy.gd" id="1_boss"]
 [ext_resource type="Resource" path="res://resources/enemies/boss_sentinel.tres" id="2_data"]
 [ext_resource type="Script" path="res://scenes/enemies/boss_beam.gd" id="3_beam"]
+[ext_resource type="Texture2D" path="res://assets/sprites/characters/boss_milk_cruiser.png" id="4_boss_sprite"]
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_beam"]
 resource_local_to_scene = true
+
+[sub_resource type="CircleShape2D" id="CircleShape2D_boss"]
+radius = 112.0
 
 [node name="BossEnemy" type="Area2D"]
 position = Vector2(1340, 360)
@@ -15,13 +19,13 @@ monitoring = false
 script = ExtResource("1_boss")
 enemy_data = ExtResource("2_data")
 
-[node name="Polygon2D" type="Polygon2D" parent="."]
-polygon = PackedVector2Array(-1, 0, -0.48, -0.7, 0.43, -0.85, 1, -0.48, 1, 0.48, 0.43, 0.85, -0.48, 0.7)
+[node name="Sprite2D" type="Sprite2D" parent="."]
+texture = ExtResource("4_boss_sprite")
+scale = Vector2(0.729167, 0.729167)
 
-[node name="Accent" type="Polygon2D" parent="Polygon2D"]
-polygon = PackedVector2Array(-0.73, 0, -0.32, -0.22, 0.63, -0.35, 0.35, 0, 0.63, 0.35, -0.32, 0.22)
-
-[node name="CollisionPolygon2D" type="CollisionPolygon2D" parent="."]
+[node name="CollisionShape2D" type="CollisionShape2D" parent="."]
+scale = Vector2(1, 0.58)
+shape = SubResource("CircleShape2D_boss")
 
 [node name="BossBeam" type="Area2D" parent="."]
 z_index = 1

@@ -1,6 +1,7 @@
-[gd_resource type="Resource" script_class="WeaponData" load_steps=2 format=3]
+[gd_resource type="Resource" script_class="WeaponData" load_steps=3 format=3]
 
 [ext_resource type="Script" path="res://resources/weapon_data.gd" id="1_weapon"]
+[ext_resource type="Texture2D" path="res://assets/sprites/projectiles/bullet_base.svg" id="2_bullet"]
 
 [resource]
 script = ExtResource("1_weapon")
@@ -8,6 +9,7 @@ id = "basic_blaster"
 display_name = "Base Blaster"
 accent_color = Color(1, 0.82, 0.5, 1)
 projectile_color = Color(1, 0.82, 0.42, 1)
+projectile_texture = ExtResource("2_bullet")
 damage = 1.0
 fire_rate = 8.0
 projectile_speed = 820.0

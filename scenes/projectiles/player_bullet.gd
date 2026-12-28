@@ -16,7 +16,7 @@ var _homing_time_left: float
 @onready var _collision_shape: CollisionShape2D = $CollisionShape2D
 @onready var _rectangle: RectangleShape2D = _collision_shape.shape
 @onready var _screen_notifier: VisibleOnScreenNotifier2D = $VisibleOnScreenNotifier2D
-@onready var _visual: Polygon2D = $Polygon2D
+@onready var _visual: Sprite2D = $Sprite2D
 
 
 func _ready() -> void:
@@ -36,12 +36,13 @@ func activate(pos: Vector2, velocity: Vector2, bullet_damage: float, weapon: Wea
 	_homing_turn_rate = profile.homing_turn_rate
 	_homing_time_left = HOMING_LIFETIME
 	var size: Vector2 = profile.projectile_size
+	_visual.texture = profile.projectile_texture
 	_exit_margin = size.length() * 0.5
-	_visual.color = profile.projectile_color
-	if _visual.scale != size:
-		_visual.scale = size
-		_rectangle.set_deferred("size", size)
-		_screen_notifier.rect = Rect2(-size * 0.5, size)
+	_visual.self_modulate = profile.projectile_color
+	var texture_size: Vector2 = _visual.texture.get_size()
+	_visual.scale = size / texture_size
+	_rectangle.set_deferred("size", size)
+	_screen_notifier.rect = Rect2(-size * 0.5, size)
 	_collision_shape.set_deferred("disabled", false)
 	show()
 	set_physics_process(true)

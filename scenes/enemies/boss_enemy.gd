@@ -18,14 +18,18 @@ var _attack_remaining: float = FIRST_ATTACK_DELAY
 var _beam_next: bool
 var _phase_speed: float = 1.0
 
-@onready var _accent: Polygon2D = $Polygon2D/Accent
+@onready var _accent: Sprite2D = $Sprite2D
 @onready var _beam: BossBeam = $BossBeam
 
 
 func _ready() -> void:
 	super._ready()
 	_boss_data = enemy_data as BossData
-	_accent.color = _boss_data.phase_one_accent
+	_accent.scale = Vector2.ONE * (_boss_data.target_width / _accent.texture.get_size().x)
+	var boss_collision: CollisionShape2D = $CollisionShape2D
+	var boss_hull: CircleShape2D = boss_collision.shape as CircleShape2D
+	boss_hull.radius = _boss_data.target_width * 0.40
+	_accent.self_modulate = _boss_data.phase_one_accent
 	EventBus.boss_spawned.emit(_boss_data.display_name, _boss_data.max_hp)
 
 
@@ -61,8 +65,9 @@ func _physics_process(delta: float) -> void:
 
 func _patrol(delta: float) -> void:
 	var bounds: Rect2 = get_viewport_rect()
-	var top: float = bounds.position.y + HUD_MARGIN + _boss_data.size
-	var bottom: float = bounds.end.y - BOTTOM_MARGIN - _boss_data.size
+	var boss_extent: float = _boss_data.target_width * 0.5
+	var top: float = bounds.position.y + HUD_MARGIN + boss_extent
+	var bottom: float = bounds.end.y - BOTTOM_MARGIN - boss_extent
 	var goal_y: float = bottom if _patrol_down else top
 	global_position.y = move_toward(global_position.y, goal_y, _boss_data.patrol_speed * delta)
 	if global_position.y == goal_y:
@@ -77,7 +82,7 @@ func _start_attack() -> void:
 		return
 
 	var left_x: float = get_viewport_rect().position.x
-	var length: float = global_position.x - _boss_data.size - left_x
+	var length: float = global_position.x - _boss_data.target_width * 0.48 - left_x
 	_beam.global_position = Vector2(left_x + length * 0.5, global_position.y)
 	_beam.warn(length, _boss_data.beam_width)
 	_attack_state = AttackState.BEAM_WARNING
@@ -88,7 +93,7 @@ func _start_attack() -> void:
 func _fire_volley() -> void:
 	if not _boss_data.can_shoot or not is_instance_valid(enemy_bullet_pool):
 		return
-	var muzzle: Vector2 = global_position + Vector2.LEFT * _boss_data.size
+	var muzzle: Vector2 = global_position + Vector2.LEFT * _boss_data.target_width * 0.48
 	var aim_angle: float = 0.0
 	if is_instance_valid(player) and not player.is_queued_for_deletion():
 		var aim_limit: float = deg_to_rad(MAX_VOLLEY_AIM_DEGREES)
@@ -105,7 +110,13 @@ func _on_health_changed() -> void:
 		_beam.clear()
 	elif _hp < _boss_data.max_hp * PHASE_TWO_HEALTH_FRACTION:
 		_phase_speed = _boss_data.phase_two_speed_multiplier
-		_accent.color = _boss_data.phase_two_accent
+		_accent.self_modulate = _boss_data.phase_two_accent
 	EventBus.boss_hp_changed.emit(_hp, _boss_data.max_hp)
 	if _hp == 0.0:
 		EventBus.boss_defeated.emit(global_position)
+
+
+func get_hit_flash_return_color() -> Color:
+	if _phase_speed > 1.0:
+		return _boss_data.phase_two_accent
+	return _boss_data.phase_one_accent

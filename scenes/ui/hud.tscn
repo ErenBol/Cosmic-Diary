@@ -4,20 +4,20 @@
 [ext_resource type="Theme" path="res://scenes/ui/overlay_theme.tres" id="2_theme"]
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_boss_track"]
-bg_color = Color(0.16, 0.14, 0.19, 1)
+bg_color = Color(0.102, 0.125, 0.22, 1)
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_boss_fill"]
-bg_color = Color(1, 0.38, 0.49, 1)
+bg_color = Color(0.18, 0.77, 0.71, 1)
 
 [node name="HUD" type="CanvasLayer"]
 script = ExtResource("1_hud")
 
-[node name="TopBar" type="ColorRect" parent="."]
+[node name="TopBar" type="PanelContainer" parent="."]
 anchor_right = 1.0
 offset_bottom = 34.0
 grow_horizontal = 2
 mouse_filter = 2
-color = Color(0.028, 0.041, 0.066, 1)
+theme = ExtResource("2_theme")
 
 [node name="Readouts" type="HBoxContainer" parent="TopBar"]
 layout_mode = 1
@@ -128,6 +128,7 @@ theme_override_colors/font_outline_color = Color(0.045, 0.062, 0.09, 1)
 theme_override_constants/outline_size = 5
 theme_override_font_sizes/font_size = 15
 horizontal_alignment = 1
+text = "MEGA UDDER-CRUISER"
 
 [node name="Bar" type="ProgressBar" parent="BossHealth"]
 custom_minimum_size = Vector2(0, 7)

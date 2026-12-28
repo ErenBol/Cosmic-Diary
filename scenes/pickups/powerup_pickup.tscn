@@ -1,7 +1,8 @@
-[gd_scene load_steps=4 format=3]
+[gd_scene load_steps=5 format=3]
 
 [ext_resource type="Script" path="res://scenes/pickups/powerup_pickup.gd" id="1_pickup"]
 [ext_resource type="Resource" path="res://resources/pickups/hp_restore.tres" id="2_default"]
+[ext_resource type="Texture2D" path="res://assets/sprites/pickups/pickup_hp.svg" id="3_icon"]
 
 [sub_resource type="CircleShape2D" id="CircleShape2D_pickup"]
 radius = 18.0
@@ -14,31 +15,9 @@ monitoring = false
 script = ExtResource("1_pickup")
 pickup_data = ExtResource("2_default")
 
-[node name="Polygon2D" type="Polygon2D" parent="."]
-antialiased = true
-
-[node name="Crate" type="Node2D" parent="."]
-visible = false
-
-[node name="Body" type="Polygon2D" parent="Crate"]
-polygon = PackedVector2Array(-12, -12, 12, -12, 12, 12, -12, 12)
-
-[node name="Ribbon" type="Polygon2D" parent="Crate"]
-color = Color(0.09, 0.12, 0.19, 1)
-polygon = PackedVector2Array(-4, -12, 4, -12, 4, -4, 12, -4, 12, 4, 4, 4, 4, 12, -4, 12, -4, 4, -12, 4, -12, -4, -4, -4)
-
-[node name="Mark" type="Label" parent="Crate"]
-offset_left = -8.0
-offset_top = -10.0
-offset_right = 8.0
-offset_bottom = 10.0
-mouse_filter = 2
-theme_override_colors/font_outline_color = Color(0.09, 0.12, 0.19, 1)
-theme_override_constants/outline_size = 3
-theme_override_font_sizes/font_size = 14
-text = "?"
-horizontal_alignment = 1
-vertical_alignment = 1
+[node name="Sprite2D" type="Sprite2D" parent="."]
+texture = ExtResource("3_icon")
+scale = Vector2(0.5625, 0.5625)
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="."]
 shape = SubResource("CircleShape2D_pickup")

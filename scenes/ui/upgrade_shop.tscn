@@ -14,7 +14,7 @@ anchor_right = 1.0
 anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
-color = Color(0.019, 0.026, 0.043, 1)
+color = Color(0.019, 0.026, 0.043, 0.90)
 
 [node name="Panel" type="PanelContainer" parent="Backdrop"]
 layout_mode = 1

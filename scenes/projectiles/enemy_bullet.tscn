@@ -1,6 +1,7 @@
-[gd_scene load_steps=3 format=3]
+[gd_scene load_steps=4 format=3]
 
 [ext_resource type="Script" path="res://scenes/projectiles/enemy_bullet.gd" id="1_bullet"]
+[ext_resource type="Texture2D" path="res://assets/sprites/projectiles/bullet_enemy_milk.svg" id="2_bullet"]
 
 [sub_resource type="ConvexPolygonShape2D" id="ConvexPolygonShape2D_bullet"]
 points = PackedVector2Array(-9, 0, 0, -5, 9, 0, 0, 5)
@@ -13,9 +14,8 @@ collision_mask = 1
 monitoring = false
 script = ExtResource("1_bullet")
 
-[node name="Polygon2D" type="Polygon2D" parent="."]
-color = Color(1, 0.30, 0.35, 1)
-polygon = PackedVector2Array(-9, 0, 0, -5, 9, 0, 0, 5)
+[node name="Sprite2D" type="Sprite2D" parent="."]
+texture = ExtResource("2_bullet")
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="."]
 shape = SubResource("ConvexPolygonShape2D_bullet")

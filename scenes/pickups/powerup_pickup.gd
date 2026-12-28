@@ -12,19 +12,14 @@ const EXIT_MARGIN: float = 18.0
 var _target: Node2D
 var _magnet_speed: float = MAGNET_START_SPEED
 
-@onready var _visual: Polygon2D = $Polygon2D
-@onready var _crate: Node2D = $Crate
-@onready var _crate_body: Polygon2D = $Crate/Body
+@onready var _visual: Sprite2D = $Sprite2D
 
 
 func _ready() -> void:
-	if pickup_data.pickup_type == PickupData.PickupType.WEAPON_CRATE:
-		_visual.hide()
-		_crate_body.color = pickup_data.weapon_data.accent_color
-		_crate.show()
-	else:
-		_visual.polygon = pickup_data.shape
-		_visual.color = pickup_data.color
+	_visual.texture = pickup_data.icon_texture
+	_visual.self_modulate = pickup_data.color
+	var icon_size: Vector2 = _visual.texture.get_size()
+	_visual.scale = Vector2.ONE * (36.0 / maxf(icon_size.x, icon_size.y))
 
 
 func start_magnet(target: Node2D) -> void:

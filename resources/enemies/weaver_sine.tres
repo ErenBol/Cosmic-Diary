@@ -1,6 +1,7 @@
-[gd_resource type="Resource" script_class="EnemyData" load_steps=2 format=3]
+[gd_resource type="Resource" script_class="EnemyData" load_steps=3 format=3]
 
 [ext_resource type="Script" path="res://resources/enemy_data.gd" id="1_enemy"]
+[ext_resource type="Texture2D" path="res://assets/sprites/characters/enemy_cow_ufo.png" id="2_sprite"]
 
 [resource]
 script = ExtResource("1_enemy")
@@ -14,3 +15,5 @@ coin_value = 2
 contact_damage = 1
 color = Color(0.77, 0.56, 1, 1)
 size = 25.0
+sprite_texture = ExtResource("2_sprite")
+target_width = 76.0
