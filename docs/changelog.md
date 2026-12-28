@@ -23,6 +23,8 @@
 
 ## 2026-12-28
 
+- Added AudioManager with a 10-player SFX pool, looping space BGM, world slow pitch response, event-driven sounds, and a keyboard-safe HUD mute toggle. Connected shot, enemy hit, boss beam, and shop UI sounds.
+- Switched audio streams to imported resources, stopped and cleared audio players on exit, skipped playback on headless, and grouped Wave and Audio controls in the HUD's top-right bar.
 - Verified Slice 3.5 in Godot 4.8 headless. All 63 scripts, scenes, and resources loaded. All eight waves produced repeatable spawn positions inside their movement bounds.
 - Verified pickup-only Time Slow (3 s base, 5.25 s maximum), F9/F10, timed weapon switching and refresh rewards, piercing hit deduplication, homing retargeting, and HUD reversion. Removed the temporary verification project.
 

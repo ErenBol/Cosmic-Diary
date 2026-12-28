@@ -108,6 +108,7 @@ func fly_out_for_level_clear(duration: float) -> void:
 
 
 func _fire() -> void:
+	AudioManager.play_sfx("shoot", 0.08, -10.0)
 	if _recoil_tween != null:
 		_recoil_tween.kill()
 	_sprite.position = Vector2(-RECOIL_DISTANCE, 0.0)

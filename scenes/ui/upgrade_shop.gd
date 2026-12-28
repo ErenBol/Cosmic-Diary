@@ -58,8 +58,10 @@ func _refresh(total: int) -> void:
 
 func _on_buy_pressed(data: UpgradeData) -> void:
 	var purchased: bool = GameState.purchase_upgrade(data)
+	AudioManager.play_sfx("ui_click")
 	_purchase_error.visible = not purchased
 
 
 func _on_continue_pressed() -> void:
+	AudioManager.play_sfx("ui_click")
 	EventBus.next_run_requested.emit()

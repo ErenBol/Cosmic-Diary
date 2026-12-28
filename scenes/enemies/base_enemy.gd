@@ -179,6 +179,7 @@ func take_damage(amount: float) -> void:
 	_hit_flash_material.set_shader_parameter("flash_amount", 1.0)
 	_hit_flash = create_tween()
 	_hit_flash.tween_property(_hit_flash_material, "shader_parameter/flash_amount", 0.0, HIT_FLASH_DURATION)
+	AudioManager.play_sfx("enemy_hit")
 	_hp = maxf(_hp - amount, 0.0)
 	if _hp == 0.0:
 		set_physics_process(false)

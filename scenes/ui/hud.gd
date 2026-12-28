@@ -11,7 +11,7 @@ var _weapon_remaining: float = 0.0
 
 @onready var _health_label: Label = $TopBar/Readouts/Health
 @onready var _coin_label: Label = $TopBar/Readouts/Coins
-@onready var _wave_label: Label = $TopBar/Readouts/Wave
+@onready var _wave_label: Label = $TopBar/TopRight/Wave
 @onready var _status: HBoxContainer = $CombatStatus
 @onready var _shield_label: Label = $CombatStatus/Shield
 @onready var _weapon_display: HBoxContainer = $CombatStatus/Weapon
@@ -27,6 +27,7 @@ var _weapon_remaining: float = 0.0
 @onready var _result_label: Label = $ResultOverlay/Center/Message/Result
 @onready var _restart_hint: Label = $ResultOverlay/Center/Message/Restart
 @onready var _shop_button: Button = $ResultOverlay/Center/Message/OpenUpgradeShop
+@onready var _mute_button: Button = $TopBar/TopRight/MuteButton
 
 
 func _ready() -> void:
@@ -44,6 +45,8 @@ func _ready() -> void:
 	EventBus.level_clear_sequence_finished.connect(_on_level_completed)
 	EventBus.player_died.connect(_on_player_died)
 	_shop_button.pressed.connect(_on_shop_pressed)
+	_mute_button.pressed.connect(_on_mute_pressed)
+	_refresh_mute_button()
 
 
 func _process(delta: float) -> void:
@@ -154,4 +157,14 @@ func _show_result(message: String, restart_hint: String) -> void:
 
 
 func _on_shop_pressed() -> void:
+	AudioManager.play_sfx("ui_click")
 	EventBus.upgrade_shop_requested.emit()
+
+
+func _on_mute_pressed() -> void:
+	AudioManager.toggle_mute()
+	_refresh_mute_button()
+
+
+func _refresh_mute_button() -> void:
+	_mute_button.text = "Audio: Off" if AudioManager.is_muted else "Audio: On"
