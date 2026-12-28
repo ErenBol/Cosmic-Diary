@@ -40,3 +40,5 @@ All must exit `0` with zero GDScript errors, warnings, or ObjectDB leaks.
 - Keep user updates short: what changed, what was delegated to Codex, verification result, and a concise manual test checklist.
 - Never auto-commit, push, or delete untracked files without asking the user first. Always leave a ready-to-run `git add / git commit` command at the end of a pass.
 - Record completed passes in `docs/changelog.md`.
+- Check `codex exec --help` first, then run Codex non-interactively with workspace-write auto-approval (typically `--full-auto`, or equivalent flags for the installed version) so it can edit assigned repo files without blocking on interactive prompts. Avoid bypassing all sandboxing globally unless a specific command requires external paths like Godot's AppData cache.
+- If a tool call returns a sandbox/permission error when running `Godot --headless` inside Codex, let Codex finish the script edits and run the Godot headless checks yourself from AGY.
