@@ -30,7 +30,15 @@ var coins: int = STARTING_COINS:
 			EventBus.coins_changed.emit(coins)
 
 var current_level: int = STARTING_LEVEL
+var highest_unlocked_level: int = 0
+var completed_levels: Array[int] = []
 var upgrades: Dictionary = {}
+
+var current_level_index: int:
+	get:
+		return current_level - STARTING_LEVEL
+	set(value):
+		current_level = clampi(value + STARTING_LEVEL, STARTING_LEVEL, LEVELS.size())
 
 
 func _ready() -> void:
@@ -47,7 +55,36 @@ func add_coins(value: int) -> void:
 
 
 func get_level_data() -> LevelData:
-	return LEVELS[current_level - STARTING_LEVEL]
+	return LEVELS[current_level_index]
+
+
+func is_level_unlocked(index: int) -> bool:
+	return index >= 0 and index < LEVELS.size() and index <= highest_unlocked_level
+
+
+func is_level_completed(index: int) -> bool:
+	return index >= 0 and completed_levels.has(index)
+
+
+func is_boss_level(index: int) -> bool:
+	return index >= 0 and index < LEVELS.size() and LEVELS[index].boss_data != null
+
+
+func start_level(index: int) -> void:
+	if not is_level_unlocked(index):
+		return
+	var next_level: int = index + STARTING_LEVEL
+	var result: Error = _write_save(coins, next_level, upgrades, highest_unlocked_level, completed_levels)
+	if result != OK:
+		push_error("Could not save %s (%s)." % [SAVE_PATH, error_string(result)])
+		return
+	current_level_index = index
+	var tree: SceneTree = get_tree()
+	tree.paused = false
+	TimeManager.trigger_time_slow(1.0, 0.0)
+	var transition_result: Error = tree.change_scene_to_file("res://scenes/main/main.tscn")
+	if transition_result != OK:
+		push_error("Could not start level %d (%s)." % [next_level, error_string(transition_result)])
 
 
 func is_final_level(level_number: int) -> bool:
@@ -56,9 +93,17 @@ func is_final_level(level_number: int) -> bool:
 
 func advance_level() -> Error:
 	var next_level: int = STARTING_LEVEL if is_final_level(current_level) else current_level + 1
-	var result: Error = _write_save(coins, next_level, upgrades)
+	var finished_index: int = current_level_index
+	var next_highest: int = maxi(highest_unlocked_level, mini(finished_index + 1, LEVELS.size() - 1))
+	var next_completed: Array[int] = completed_levels.duplicate()
+	if not next_completed.has(finished_index):
+		next_completed.append(finished_index)
+		next_completed.sort()
+	var result: Error = _write_save(coins, next_level, upgrades, next_highest, next_completed)
 	if result == OK:
 		current_level = next_level
+		highest_unlocked_level = next_highest
+		completed_levels = next_completed
 	return result
 
 
@@ -80,7 +125,7 @@ func purchase_upgrade(data: UpgradeData) -> bool:
 	var next_coins: int = coins - cost
 	var next_upgrades: Dictionary = upgrades.duplicate()
 	next_upgrades[data.id] = upgrade_level + 1
-	if _write_save(next_coins, current_level, next_upgrades) != OK:
+	if _write_save(next_coins, current_level, next_upgrades, highest_unlocked_level, completed_levels) != OK:
 		return false
 
 	upgrades = next_upgrades
@@ -113,16 +158,19 @@ func _upgrade_value(data: UpgradeData) -> float:
 
 
 func save_game() -> Error:
-	return _write_save(coins, current_level, upgrades)
+	return _write_save(coins, current_level, upgrades, highest_unlocked_level, completed_levels)
 
 
 func reset_save() -> Error:
 	var empty_upgrades: Dictionary = {}
-	var result: Error = _write_save(STARTING_COINS, STARTING_LEVEL, empty_upgrades)
+	var empty_completed_levels: Array[int] = []
+	var result: Error = _write_save(STARTING_COINS, STARTING_LEVEL, empty_upgrades, 0, empty_completed_levels)
 	if result != OK:
 		return result
 
 	current_level = STARTING_LEVEL
+	highest_unlocked_level = 0
+	completed_levels.clear()
 	upgrades = empty_upgrades
 	if coins == STARTING_COINS:
 		EventBus.coins_changed.emit(coins)
@@ -131,7 +179,7 @@ func reset_save() -> Error:
 	return OK
 
 
-func _write_save(wallet: int, level_number: int, upgrade_levels: Dictionary) -> Error:
+func _write_save(wallet: int, level_number: int, upgrade_levels: Dictionary, unlocked_level: int, cleared_levels: Array[int]) -> Error:
 	var file: FileAccess = FileAccess.open(TEMP_SAVE_PATH, FileAccess.WRITE)
 	if file == null:
 		return FileAccess.get_open_error()
@@ -140,6 +188,8 @@ func _write_save(wallet: int, level_number: int, upgrade_levels: Dictionary) -> 
 		"coins": wallet,
 		"current_level": level_number,
 		"upgrades": upgrade_levels,
+		"highest_unlocked_level": unlocked_level,
+		"completed_levels": cleared_levels,
 	}
 	var written: bool = file.store_string(JSON.stringify(data))
 	file.close()
@@ -164,12 +214,27 @@ func load_game() -> Error:
 	var saved_coins: Variant = data.get("coins")
 	var saved_level: Variant = data.get("current_level")
 	var saved_upgrades: Variant = data.get("upgrades")
+	var saved_highest_unlocked: Variant = data.get("highest_unlocked_level", 0)
+	var saved_completed_levels: Variant = data.get("completed_levels", [])
 	if not _is_saved_integer(saved_coins, 0) or not _is_saved_integer(saved_level, 1):
 		return ERR_INVALID_DATA
-	if not saved_upgrades is Dictionary:
+	if not saved_upgrades is Dictionary or not _is_saved_integer(saved_highest_unlocked, 0) or not saved_completed_levels is Array:
 		return ERR_INVALID_DATA
 
-	current_level = clampi(int(saved_level), STARTING_LEVEL, LEVELS.size())
+	var next_current_level: int = clampi(int(saved_level), STARTING_LEVEL, LEVELS.size())
+	var next_highest_unlocked: int = clampi(maxi(int(saved_highest_unlocked), next_current_level - STARTING_LEVEL), 0, LEVELS.size() - 1)
+	var next_completed_levels: Array[int] = []
+	for entry: Variant in saved_completed_levels as Array:
+		if not _is_saved_integer(entry, 0) or int(entry) >= LEVELS.size():
+			return ERR_INVALID_DATA
+		var completed_index: int = int(entry)
+		if not next_completed_levels.has(completed_index):
+			next_completed_levels.append(completed_index)
+	next_completed_levels.sort()
+
+	current_level = next_current_level
+	highest_unlocked_level = next_highest_unlocked
+	completed_levels = next_completed_levels
 	upgrades = saved_upgrades as Dictionary
 	coins = int(saved_coins)
 	return OK

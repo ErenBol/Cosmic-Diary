@@ -1,7 +1,8 @@
-[gd_scene load_steps=5 format=3]
+[gd_scene load_steps=6 format=3]
 
 [ext_resource type="Script" path="res://scenes/ui/hud.gd" id="1_hud"]
 [ext_resource type="Theme" path="res://scenes/ui/overlay_theme.tres" id="2_theme"]
+[ext_resource type="Texture2D" path="res://assets/sprites/ui/icon_pause.svg" id="3_pause"]
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_boss_track"]
 bg_color = Color(0.102, 0.125, 0.22, 1)
@@ -19,25 +20,36 @@ grow_horizontal = 2
 mouse_filter = 2
 theme = ExtResource("2_theme")
 
-[node name="Readouts" type="HBoxContainer" parent="TopBar"]
+[node name="Content" type="HBoxContainer" parent="TopBar"]
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
-offset_left = 24.0
-offset_right = -330.0
+offset_left = 16.0
+offset_right = -16.0
 grow_horizontal = 2
 grow_vertical = 2
 mouse_filter = 2
+theme_override_constants/separation = 12
 
-[node name="Health" type="Label" parent="TopBar/Readouts"]
+[node name="Left" type="HBoxContainer" parent="TopBar/Content"]
+custom_minimum_size = Vector2(410, 0)
+layout_mode = 2
+mouse_filter = 2
+
+[node name="Health" type="Label" parent="TopBar/Content/Left"]
 layout_mode = 2
 size_flags_horizontal = 3
 theme_override_colors/font_color = Color(0.49, 0.88, 1, 1)
 theme_override_font_sizes/font_size = 18
 text = "HP"
 
-[node name="Coins" type="Label" parent="TopBar/Readouts"]
+[node name="Center" type="CenterContainer" parent="TopBar/Content"]
+layout_mode = 2
+size_flags_horizontal = 3
+mouse_filter = 2
+
+[node name="Coins" type="Label" parent="TopBar/Content/Center"]
 layout_mode = 2
 size_flags_horizontal = 3
 theme_override_colors/font_color = Color(1, 0.82, 0.42, 1)
@@ -45,31 +57,48 @@ theme_override_font_sizes/font_size = 18
 text = "COINS"
 horizontal_alignment = 1
 
-[node name="TopRight" type="HBoxContainer" parent="TopBar"]
-layout_mode = 1
-anchor_left = 1.0
-anchor_top = 0.0
-anchor_right = 1.0
-anchor_bottom = 1.0
-offset_left = -326.0
-offset_right = -16.0
+[node name="Right" type="HBoxContainer" parent="TopBar/Content"]
+custom_minimum_size = Vector2(410, 0)
+layout_mode = 2
 mouse_filter = 2
-theme_override_constants/separation = 14
+theme_override_constants/separation = 12
 alignment = 2
 
-[node name="Wave" type="Label" parent="TopBar/TopRight"]
+[node name="Wave" type="Label" parent="TopBar/Content/Right"]
 layout_mode = 2
-size_flags_horizontal = 3
+custom_minimum_size = Vector2(184, 0)
 theme_override_colors/font_color = Color(0.78, 0.85, 0.93, 1)
 theme_override_font_sizes/font_size = 18
 text = "WAVE"
 horizontal_alignment = 2
 
-[node name="MuteButton" type="Button" parent="TopBar/TopRight"]
+[node name="PauseButton" type="Button" parent="TopBar/Content/Right"]
+custom_minimum_size = Vector2(94, 28)
+layout_mode = 2
+focus_mode = 0
+icon = ExtResource("3_pause")
+expand_icon = true
+text = "Pause"
+
+[node name="MuteButton" type="Button" parent="TopBar/Content/Right"]
 custom_minimum_size = Vector2(96, 28)
 layout_mode = 2
 focus_mode = 0
 text = "Audio: On"
+
+[node name="Announcement" type="Label" parent="."]
+visible = false
+anchors_preset = 10
+anchor_right = 1.0
+offset_top = 68.0
+offset_bottom = 100.0
+grow_horizontal = 2
+mouse_filter = 2
+theme_override_colors/font_color = Color(0.92, 0.96, 1, 1)
+theme_override_colors/font_outline_color = Color(0.045, 0.062, 0.09, 1)
+theme_override_constants/outline_size = 5
+theme_override_font_sizes/font_size = 20
+horizontal_alignment = 1
 
 [node name="CombatStatus" type="HBoxContainer" parent="."]
 anchor_right = 1.0
@@ -194,8 +223,66 @@ layout_mode = 2
 size_flags_horizontal = 4
 text = "Open Upgrade Shop"
 
+[node name="LevelSelect" type="Button" parent="ResultOverlay/Center/Message"]
+custom_minimum_size = Vector2(232, 54)
+layout_mode = 2
+size_flags_horizontal = 4
+text = "Level Select"
+
 [node name="Restart" type="Label" parent="ResultOverlay/Center/Message"]
 layout_mode = 2
 theme_override_colors/font_color = Color(0.66, 0.74, 0.84, 1)
 theme_override_font_sizes/font_size = 22
 horizontal_alignment = 1
+
+[node name="PauseOverlay" type="ColorRect" parent="."]
+process_mode = 3
+visible = false
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+color = Color(0.02, 0.027, 0.042, 0.84)
+
+[node name="Center" type="CenterContainer" parent="PauseOverlay"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="Panel" type="PanelContainer" parent="PauseOverlay/Center"]
+custom_minimum_size = Vector2(360, 0)
+layout_mode = 2
+theme = ExtResource("2_theme")
+
+[node name="Buttons" type="VBoxContainer" parent="PauseOverlay/Center/Panel"]
+layout_mode = 2
+theme_override_constants/separation = 12
+
+[node name="Title" type="Label" parent="PauseOverlay/Center/Panel/Buttons"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.92, 0.96, 1, 1)
+theme_override_font_sizes/font_size = 32
+horizontal_alignment = 1
+text = "PAUSED"
+
+[node name="Resume" type="Button" parent="PauseOverlay/Center/Panel/Buttons"]
+custom_minimum_size = Vector2(0, 48)
+layout_mode = 2
+focus_mode = 0
+text = "Resume"
+
+[node name="Restart" type="Button" parent="PauseOverlay/Center/Panel/Buttons"]
+custom_minimum_size = Vector2(0, 48)
+layout_mode = 2
+focus_mode = 0
+text = "Restart Level"
+
+[node name="LevelSelect" type="Button" parent="PauseOverlay/Center/Panel/Buttons"]
+custom_minimum_size = Vector2(0, 48)
+layout_mode = 2
+focus_mode = 0
+text = "Level Select"

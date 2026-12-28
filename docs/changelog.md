@@ -23,6 +23,7 @@
 
 ## 2026-12-28
 
+- Added persistent level completion/unlock data and the dynamic sector map, main menu, pause overlay, HUD announcement banner, and menu-mode shop entry.
 - Added AudioManager with a 10-player SFX pool, looping space BGM, world slow pitch response, event-driven sounds, and a keyboard-safe HUD mute toggle. Connected shot, enemy hit, boss beam, and shop UI sounds.
 - Switched audio streams to imported resources, stopped and cleared audio players on exit, skipped playback on headless, and grouped Wave and Audio controls in the HUD's top-right bar.
 - Verified Slice 3.5 in Godot 4.8 headless. All 63 scripts, scenes, and resources loaded. All eight waves produced repeatable spawn positions inside their movement bounds.

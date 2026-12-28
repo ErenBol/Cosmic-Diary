@@ -13,6 +13,7 @@ var _level_clear_in_progress: bool = false
 @onready var _upgrade_shop: UpgradeShop = $UpgradeShop
 @onready var _player: Player = $Player
 @onready var _coin_pool: CoinPool = $CoinPool
+@onready var _hud: GameHUD = $HUD
 
 
 func _ready() -> void:
@@ -22,6 +23,7 @@ func _ready() -> void:
 	EventBus.level_completed.connect(_on_level_completed)
 	EventBus.upgrade_shop_requested.connect(_open_upgrade_shop)
 	EventBus.next_run_requested.connect(_continue_run)
+	EventBus.level_select_requested.connect(_open_level_select)
 	EventBus.coins_changed.emit(GameState.coins)
 
 
@@ -36,6 +38,9 @@ func _unhandled_input(event: InputEvent) -> void:
 		GameState.current_level = GameState.LEVELS.size()
 		GameState.add_coins(DEBUG_BOSS_COINS)
 		_restart_run()
+	elif event.is_action_pressed(&"ui_cancel") and not _run_finished:
+		_hud.toggle_pause()
+		get_viewport().set_input_as_handled()
 	elif _run_finished:
 		if event.is_action_pressed(&"restart_run"):
 			_continue_run()
@@ -94,11 +99,18 @@ func _continue_run() -> void:
 	_restart_run()
 
 
+func _open_level_select() -> void:
+	get_tree().paused = false
+	var result: Error = get_tree().change_scene_to_file("res://scenes/ui/level_select.tscn")
+	if result != OK:
+		push_error("Could not open level select (%s)." % error_string(result))
+
+
 func _restart_run() -> void:
 	var tree: SceneTree = get_tree()
+	tree.paused = false
 	var result: Error = tree.reload_current_scene()
 	if result == OK:
 		TimeManager.trigger_time_slow(1.0, 0.0)
-		tree.paused = false
 	else:
 		push_error("Could not restart the run (%s)." % error_string(result))

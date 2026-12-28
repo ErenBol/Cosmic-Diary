@@ -1,3 +1,4 @@
+class_name GameHUD
 extends CanvasLayer
 
 const DOUBLE_ATTACK: StringName = &"double_attack"
@@ -8,10 +9,11 @@ var _wave_count: int = 0
 var _double_attack_remaining: float = 0.0
 var _time_slow_remaining: float = 0.0
 var _weapon_remaining: float = 0.0
+var _banner_tween: Tween
 
-@onready var _health_label: Label = $TopBar/Readouts/Health
-@onready var _coin_label: Label = $TopBar/Readouts/Coins
-@onready var _wave_label: Label = $TopBar/TopRight/Wave
+@onready var _health_label: Label = $TopBar/Content/Left/Health
+@onready var _coin_label: Label = $TopBar/Content/Center/Coins
+@onready var _wave_label: Label = $TopBar/Content/Right/Wave
 @onready var _status: HBoxContainer = $CombatStatus
 @onready var _shield_label: Label = $CombatStatus/Shield
 @onready var _weapon_display: HBoxContainer = $CombatStatus/Weapon
@@ -24,10 +26,18 @@ var _weapon_remaining: float = 0.0
 @onready var _boss_name_label: Label = $BossHealth/BossName
 @onready var _boss_health_bar: ProgressBar = $BossHealth/Bar
 @onready var _overlay: ColorRect = $ResultOverlay
+@onready var _result_overlay: ColorRect = $ResultOverlay
 @onready var _result_label: Label = $ResultOverlay/Center/Message/Result
 @onready var _restart_hint: Label = $ResultOverlay/Center/Message/Restart
 @onready var _shop_button: Button = $ResultOverlay/Center/Message/OpenUpgradeShop
-@onready var _mute_button: Button = $TopBar/TopRight/MuteButton
+@onready var _level_select_button: Button = $ResultOverlay/Center/Message/LevelSelect
+@onready var _pause_button: Button = $TopBar/Content/Right/PauseButton
+@onready var _mute_button: Button = $TopBar/Content/Right/MuteButton
+@onready var _banner: Label = $Announcement
+@onready var _pause_overlay: ColorRect = $PauseOverlay
+@onready var _resume_button: Button = $PauseOverlay/Center/Panel/Buttons/Resume
+@onready var _restart_button: Button = $PauseOverlay/Center/Panel/Buttons/Restart
+@onready var _pause_level_select_button: Button = $PauseOverlay/Center/Panel/Buttons/LevelSelect
 
 
 func _ready() -> void:
@@ -45,11 +55,18 @@ func _ready() -> void:
 	EventBus.level_clear_sequence_finished.connect(_on_level_completed)
 	EventBus.player_died.connect(_on_player_died)
 	_shop_button.pressed.connect(_on_shop_pressed)
+	_level_select_button.pressed.connect(_on_level_select_pressed)
+	_pause_button.pressed.connect(_on_pause_pressed)
 	_mute_button.pressed.connect(_on_mute_pressed)
+	_resume_button.pressed.connect(_on_resume_pressed)
+	_restart_button.pressed.connect(_restart_level)
+	_pause_level_select_button.pressed.connect(_on_level_select_pressed)
 	_refresh_mute_button()
 
 
 func _process(delta: float) -> void:
+	if get_tree().paused:
+		return
 	_double_attack_remaining = maxf(_double_attack_remaining - delta, 0.0)
 	_time_slow_remaining = maxf(_time_slow_remaining - delta, 0.0)
 	_weapon_remaining = maxf(_weapon_remaining - delta, 0.0)
@@ -67,10 +84,13 @@ func _on_coins_changed(total: int) -> void:
 func _on_wave_started(wave_number: int, wave_count: int) -> void:
 	_wave_count = wave_count
 	_wave_label.text = "WAVE  %d / %d" % [wave_number, _wave_count]
+	if wave_number == wave_count and GameState.get_level_data().has_boss:
+		_show_announcement("WARNING: BOSS INCOMING")
 
 
 func _on_wave_cleared(wave_number: int) -> void:
-	_wave_label.text = "WAVE  %d / %d CLEARED" % [wave_number, _wave_count]
+	_wave_label.text = "WAVE  %d / %d" % [wave_number, _wave_count]
+	_show_announcement("WAVE %d / %d CLEARED" % [wave_number, _wave_count])
 
 
 func _on_shield_changed(active: bool) -> void:
@@ -161,10 +181,61 @@ func _on_shop_pressed() -> void:
 	EventBus.upgrade_shop_requested.emit()
 
 
+func _on_level_select_pressed() -> void:
+	AudioManager.play_sfx("ui_click")
+	EventBus.level_select_requested.emit()
+
+
 func _on_mute_pressed() -> void:
+	AudioManager.play_sfx("ui_click")
 	AudioManager.toggle_mute()
 	_refresh_mute_button()
 
 
 func _refresh_mute_button() -> void:
 	_mute_button.text = "Audio: Off" if AudioManager.is_muted else "Audio: On"
+
+
+func toggle_pause() -> void:
+	if _result_overlay.visible:
+		return
+	if _pause_overlay.visible:
+		_resume_game()
+		return
+	_pause_overlay.show()
+	get_tree().paused = true
+
+
+func _on_pause_pressed() -> void:
+	AudioManager.play_sfx("ui_click")
+	toggle_pause()
+
+
+func _on_resume_pressed() -> void:
+	AudioManager.play_sfx("ui_click")
+	_resume_game()
+
+
+func _resume_game() -> void:
+	_pause_overlay.hide()
+	get_tree().paused = false
+
+
+func _restart_level() -> void:
+	AudioManager.play_sfx("ui_click")
+	get_tree().paused = false
+	var result: Error = get_tree().reload_current_scene()
+	if result != OK:
+		push_error("Could not restart the current level (%s)." % error_string(result))
+
+
+func _show_announcement(message: String) -> void:
+	if _banner_tween != null:
+		_banner_tween.kill()
+	_banner.text = message
+	_banner.modulate.a = 1.0
+	_banner.show()
+	_banner_tween = create_tween()
+	_banner_tween.tween_interval(1.05)
+	_banner_tween.tween_property(_banner, "modulate:a", 0.0, 0.25)
+	_banner_tween.tween_callback(_banner.hide)

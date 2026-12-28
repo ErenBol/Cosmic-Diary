@@ -3,6 +3,8 @@ extends CanvasLayer
 
 const UPGRADE_ROW_SCENE: PackedScene = preload("res://scenes/ui/upgrade_row.tscn")
 
+var _menu_mode: bool = false
+
 @onready var _coins_label: Label = $Backdrop/Panel/Margin/Content/Header/Coins
 @onready var _rows: VBoxContainer = $Backdrop/Panel/Margin/Content/Scroll/Upgrades
 @onready var _purchase_error: Label = $Backdrop/Panel/Margin/Content/Footer/PurchaseError
@@ -25,12 +27,21 @@ func _ready() -> void:
 
 
 func open(won: bool, victory: bool) -> void:
+	_menu_mode = false
 	if victory:
 		_continue_button.text = "Replay"
 	elif won:
 		_continue_button.text = "Next Level"
 	else:
 		_continue_button.text = "Retry Level"
+	_refresh(GameState.coins)
+	_purchase_error.hide()
+	show()
+
+
+func open_menu() -> void:
+	_menu_mode = true
+	_continue_button.text = "Back"
 	_refresh(GameState.coins)
 	_purchase_error.hide()
 	show()
@@ -64,4 +75,8 @@ func _on_buy_pressed(data: UpgradeData) -> void:
 
 func _on_continue_pressed() -> void:
 	AudioManager.play_sfx("ui_click")
+	if _menu_mode:
+		hide()
+		_menu_mode = false
+		return
 	EventBus.next_run_requested.emit()
