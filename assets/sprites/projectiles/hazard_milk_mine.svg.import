@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://bj2b388sgs1cv"
-path="res://.godot/imported/icon_new.png-ed891204c0c11f839bf19dc70b914d3e.ctex"
+uid="uid://bd5d5n1r0ox1w"
+path="res://.godot/imported/hazard_milk_mine.svg-f5adc865601126702ea576149aa419da.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://icon_new.png"
-dest_files=["res://.godot/imported/icon_new.png-ed891204c0c11f839bf19dc70b914d3e.ctex"]
+source_file="res://assets/sprites/projectiles/hazard_milk_mine.svg"
+dest_files=["res://.godot/imported/hazard_milk_mine.svg-f5adc865601126702ea576149aa419da.ctex"]
 
 [params]
 
@@ -41,3 +41,6 @@ process/hdr_as_srgb=false
 process/hdr_clamp_exposure=false
 process/size_limit=0
 detect_3d/compress_to=1
+svg/scale=1.0
+editor/scale_with_editor_scale=false
+editor/convert_colors_with_editor_theme=false

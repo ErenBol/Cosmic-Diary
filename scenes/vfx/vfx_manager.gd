@@ -24,6 +24,7 @@ func _ready() -> void:
 	EventBus.boss_defeated.connect(_on_boss_defeated)
 	EventBus.nova_bomb_detonated.connect(_on_nova_bomb_detonated)
 	EventBus.spell_cast.connect(_on_spell_cast)
+	EventBus.mine_popped.connect(_on_mine_popped)
 
 
 func _on_enemy_killed(enemy_data: EnemyData, world_position: Vector2) -> void:
@@ -73,6 +74,10 @@ func _on_spell_cast(spell_id: String) -> void:
 			_shake_camera(3.5, 0.16)
 		"orbital_wingman":
 			_emit_burst(_get_player_position(), WINGMAN_TEAL_COLOR, 14, PARTICLE_STAR, 45.0, 130.0, 0.7)
+
+
+func _on_mine_popped(world_position: Vector2, tint: Color) -> void:
+	_emit_burst(world_position, tint, 9, PARTICLE_CIRCLE, 40.0, 110.0, 0.48)
 
 
 func _get_player_position() -> Vector2:

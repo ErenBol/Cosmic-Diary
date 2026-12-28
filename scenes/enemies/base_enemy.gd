@@ -1,6 +1,10 @@
 class_name BaseEnemy
 extends Area2D
 
+enum BullState { ENTERING, TELEGRAPH, CHARGING }
+enum SniperState { ENTERING, TRACKING, LOCKED, COOLDOWN }
+
+const MILK_MINE_SCENE: PackedScene = preload("res://scenes/enemies/milk_mine.tscn")
 const HIT_FLASH_DURATION: float = 0.08
 const ENTRY_OFFSET: float = 60.0
 const HUD_MARGIN: float = 72.0
@@ -16,11 +20,20 @@ const SEPARATION_WIDTH_MULTIPLIER: float = 0.8
 const SEPARATION_SPEED: float = 48.0
 const STUN_TINT: Color = Color("#60A5FA")
 const STUN_JITTER_PX: float = 3.0
+const BULL_ENTRY_TRACK_SPEED: float = 260.0
+const BULL_TELEGRAPH_COLOR: Color = Color("#FF5C77")
+const BULL_DASH_LENGTH: float = 22.0
+const BULL_DASH_GAP: float = 14.0
+const BULL_CHARGE_JITTER_PX: float = 2.0
+const SNIPER_LASER_BLUE: Color = Color("#60A5FA")
+const SNIPER_LASER_CORAL: Color = Color("#FF5C77")
+const SNIPER_CORAL_FLASH_WINDOW: float = 0.20
 
 @export var enemy_data: EnemyData
 
 var player: Node2D
 var enemy_bullet_pool: EnemyBulletPool
+var mines_container: Node2D
 var formation_hold_x: float = INF
 
 var _hp: float
@@ -31,6 +44,9 @@ var _hold_x: float
 var _seconds_until_shot: float
 var _visual_elapsed: float
 var _stun_remaining: float = 0.0
+var _bull_state: BullState = BullState.ENTERING
+var _sniper_state: SniperState = SniperState.ENTERING
+var _behavior_timer: float = 0.0
 
 @onready var _visual: Sprite2D = $Sprite2D
 @onready var _hit_flash_material: ShaderMaterial = _visual.material as ShaderMaterial
@@ -41,10 +57,10 @@ func _ready() -> void:
 	_hp = enemy_data.max_hp
 	_spawn_y = global_position.y
 	add_to_group(&"enemies")
-	if enemy_data.move_pattern == EnemyData.MovePattern.FORMATION_SHOOTER:
-		_hold_x = formation_hold_x
-		if is_inf(_hold_x):
-			_hold_x = randf_range(enemy_data.hold_x_min, enemy_data.hold_x_max)
+	if _uses_hold_column():
+		_pick_hold_x()
+	if enemy_data.behavior_type == EnemyData.BehaviorType.MILK_BOMBER:
+		_behavior_timer = randf_range(0.75, 1.35)
 	_visual.texture = enemy_data.sprite_texture
 	var texture_size: Vector2 = _visual.texture.get_size()
 	var visual_scale: float = enemy_data.target_width / texture_size.x
@@ -68,10 +84,22 @@ func _physics_process(delta: float) -> void:
 			return
 		_visual.position = Vector2.ZERO
 		_visual.self_modulate = Color.WHITE
+		queue_redraw()
 	_visual_elapsed += world_delta
-	var idle_phase: float = _visual_elapsed * TAU * IDLE_BOB_FREQUENCY
-	_visual.position.y = sin(idle_phase) * IDLE_BOB_HEIGHT
-	_visual.rotation_degrees = sin(idle_phase) * IDLE_TILT_DEGREES
+
+	match enemy_data.behavior_type:
+		EnemyData.BehaviorType.BULL_CHARGER:
+			_process_bull_charger(world_delta)
+		EnemyData.BehaviorType.MILK_BOMBER:
+			_process_milk_bomber(world_delta)
+		EnemyData.BehaviorType.SNIPER_COW:
+			_process_sniper_cow(world_delta)
+		_:
+			_process_standard_enemy(world_delta)
+
+
+func _process_standard_enemy(world_delta: float) -> void:
+	_apply_idle_motion()
 	_update_chase_lane(world_delta)
 	var formation_shooter: bool = enemy_data.move_pattern == EnemyData.MovePattern.FORMATION_SHOOTER
 	var movement_y: float = 0.0
@@ -92,6 +120,187 @@ func _physics_process(delta: float) -> void:
 		global_position = get_spawn_position(get_viewport_rect(), enemy_data, player)
 		_spawn_y = global_position.y
 		_elapsed = 0.0
+
+
+func _process_bull_charger(world_delta: float) -> void:
+	var viewport: Rect2 = get_viewport_rect()
+	match _bull_state:
+		BullState.ENTERING:
+			_apply_idle_motion()
+			var next_x: float = _get_approach_x(_hold_x, world_delta)
+			var next_y: float = _track_player_y(global_position.y, BULL_ENTRY_TRACK_SPEED, world_delta)
+			global_position = Vector2(next_x, next_y)
+			_spawn_y = next_y
+			if absf(global_position.x - _hold_x) <= 2.0:
+				global_position.x = _hold_x
+				_bull_state = BullState.TELEGRAPH
+				_behavior_timer = enemy_data.telegraph_duration
+				queue_redraw()
+		BullState.TELEGRAPH:
+			_visual.rotation_degrees = 0.0
+			_visual.position = Vector2(
+				randf_range(-1.2, 1.2),
+				randf_range(-1.5, 1.5),
+			)
+			_behavior_timer = maxf(_behavior_timer - world_delta, 0.0)
+			queue_redraw()
+			if _behavior_timer <= 0.0:
+				_bull_state = BullState.CHARGING
+				_visual.position = Vector2.ZERO
+				queue_redraw()
+		BullState.CHARGING:
+			_visual.rotation_degrees = 0.0
+			_visual.position = Vector2(
+				randf_range(-1.0, 1.0),
+				randf_range(-BULL_CHARGE_JITTER_PX, BULL_CHARGE_JITTER_PX),
+			)
+			global_position.x -= enemy_data.charge_speed * world_delta
+			if global_position.x < viewport.position.x - ENTRY_OFFSET:
+				global_position = get_spawn_position(viewport, enemy_data, player)
+				_spawn_y = global_position.y
+				formation_hold_x = INF
+				_pick_hold_x()
+				_bull_state = BullState.ENTERING
+				_visual.position = Vector2.ZERO
+
+
+func _process_milk_bomber(world_delta: float) -> void:
+	_apply_idle_motion()
+	_elapsed += world_delta
+	var movement_y: float = sin(_elapsed * TAU * enemy_data.sine_frequency) * enemy_data.sine_amplitude
+	var next_x: float = global_position.x - enemy_data.speed * world_delta
+	global_position = Vector2(next_x, _spawn_y + movement_y)
+	_apply_enemy_separation(world_delta, movement_y)
+
+	var viewport: Rect2 = get_viewport_rect()
+	if global_position.x < viewport.position.x - ENTRY_OFFSET:
+		global_position = get_spawn_position(viewport, enemy_data, player)
+		_spawn_y = global_position.y
+		_elapsed = 0.0
+		return
+
+	if global_position.x > viewport.position.x + 180.0 and global_position.x < viewport.end.x - 60.0:
+		_behavior_timer -= world_delta
+		if _behavior_timer <= 0.0:
+			_drop_milk_mine()
+			_behavior_timer = maxf(enemy_data.mine_drop_interval, 0.6)
+
+
+func _process_sniper_cow(world_delta: float) -> void:
+	match _sniper_state:
+		SniperState.ENTERING:
+			_apply_idle_motion()
+			var next_x: float = _get_approach_x(_hold_x, world_delta)
+			global_position = Vector2(next_x, _spawn_y)
+			if absf(global_position.x - _hold_x) <= 2.0:
+				global_position.x = _hold_x
+				_sniper_state = SniperState.TRACKING
+				_behavior_timer = enemy_data.track_duration
+		SniperState.TRACKING:
+			_apply_idle_motion()
+			var track_speed: float = enemy_data.chase_y_speed if enemy_data.chase_y_speed > 0.0 else 160.0
+			_spawn_y = _track_player_y(_spawn_y, track_speed, world_delta)
+			global_position = Vector2(_hold_x, _spawn_y)
+			_behavior_timer -= world_delta
+			if _behavior_timer <= 0.0:
+				_sniper_state = SniperState.LOCKED
+				_behavior_timer = enemy_data.telegraph_duration
+				_visual.position = Vector2.ZERO
+				_visual.rotation_degrees = 0.0
+				queue_redraw()
+		SniperState.LOCKED:
+			_visual.position = Vector2.ZERO
+			_visual.rotation_degrees = 0.0
+			_behavior_timer = maxf(_behavior_timer - world_delta, 0.0)
+			queue_redraw()
+			if _behavior_timer <= 0.0:
+				_fire_sniper_rail()
+				_sniper_state = SniperState.COOLDOWN
+				_behavior_timer = maxf(enemy_data.fire_interval, 0.5)
+				queue_redraw()
+		SniperState.COOLDOWN:
+			_apply_idle_motion()
+			_behavior_timer -= world_delta
+			if _behavior_timer <= 0.0:
+				_sniper_state = SniperState.TRACKING
+				_behavior_timer = enemy_data.track_duration
+
+
+func _apply_idle_motion() -> void:
+	var idle_phase: float = _visual_elapsed * TAU * IDLE_BOB_FREQUENCY
+	_visual.position.x = 0.0
+	_visual.position.y = sin(idle_phase) * IDLE_BOB_HEIGHT
+	_visual.rotation_degrees = sin(idle_phase) * IDLE_TILT_DEGREES
+
+
+func _uses_hold_column() -> bool:
+	return (
+		enemy_data.move_pattern == EnemyData.MovePattern.FORMATION_SHOOTER
+		or enemy_data.behavior_type == EnemyData.BehaviorType.BULL_CHARGER
+		or enemy_data.behavior_type == EnemyData.BehaviorType.SNIPER_COW
+	)
+
+
+func _pick_hold_x() -> void:
+	_hold_x = formation_hold_x
+	if is_inf(_hold_x):
+		_hold_x = randf_range(enemy_data.hold_x_min, enemy_data.hold_x_max)
+
+
+func _track_player_y(current_y: float, track_speed: float, world_delta: float) -> float:
+	if not is_instance_valid(player) or player.is_queued_for_deletion():
+		return current_y
+	var bounds: Vector2 = get_spawn_y_bounds(get_viewport_rect(), enemy_data)
+	var target_y: float = clampf(player.global_position.y, bounds.x, bounds.y)
+	return move_toward(current_y, target_y, track_speed * world_delta)
+
+
+func _drop_milk_mine() -> void:
+	var container: Node2D = mines_container if is_instance_valid(mines_container) else get_parent() as Node2D
+	if container == null:
+		return
+	var mine: MilkMine = MILK_MINE_SCENE.instantiate() as MilkMine
+	mine.player = player
+	mine.enemy_bullet_pool = enemy_bullet_pool
+	var drop_pos: Vector2 = global_position + Vector2(0.0, 20.0)
+	mine.position = container.to_local(drop_pos)
+	container.add_child(mine)
+
+
+func _fire_sniper_rail() -> void:
+	if not is_instance_valid(enemy_bullet_pool):
+		return
+	var muzzle: Vector2 = global_position + Vector2.LEFT * (enemy_data.target_width * 0.45)
+	enemy_bullet_pool.spawn_bullet(muzzle, Vector2.LEFT * enemy_data.projectile_speed, enemy_data.projectile_texture)
+	AudioManager.play_sfx("shoot", 0.05, -6.0)
+
+
+func _draw() -> void:
+	if _stun_remaining > 0.0 or is_queued_for_deletion() or enemy_data == null:
+		return
+	var viewport: Rect2 = get_viewport_rect()
+	var left_local_x: float = viewport.position.x - global_position.x
+	var start_x: float = -enemy_data.target_width * 0.45
+
+	if enemy_data.behavior_type == EnemyData.BehaviorType.BULL_CHARGER and _bull_state == BullState.TELEGRAPH:
+		var pulse: float = 0.45 + 0.55 * absf(sin(_visual_elapsed * TAU * 7.0))
+		var line_color: Color = BULL_TELEGRAPH_COLOR
+		line_color.a = pulse
+		var cursor_x: float = start_x
+		while cursor_x > left_local_x:
+			var dash_end: float = maxf(cursor_x - BULL_DASH_LENGTH, left_local_x)
+			draw_line(Vector2(cursor_x, 0.0), Vector2(dash_end, 0.0), line_color, 2.5)
+			cursor_x -= BULL_DASH_LENGTH + BULL_DASH_GAP
+	elif enemy_data.behavior_type == EnemyData.BehaviorType.SNIPER_COW and _sniper_state == SniperState.LOCKED:
+		var is_final_flash: bool = _behavior_timer <= SNIPER_CORAL_FLASH_WINDOW
+		var base_color: Color = SNIPER_LASER_CORAL if is_final_flash else SNIPER_LASER_BLUE
+		var alpha: float = (0.55 + 0.45 * absf(sin(_visual_elapsed * TAU * 14.0))) if is_final_flash else 0.80
+		var glow_color: Color = base_color
+		glow_color.a = alpha * 0.28
+		var core_color: Color = base_color
+		core_color.a = alpha
+		draw_line(Vector2(start_x, 0.0), Vector2(left_local_x, 0.0), glow_color, 5.5 if is_final_flash else 4.0)
+		draw_line(Vector2(start_x, 0.0), Vector2(left_local_x, 0.0), core_color, 2.6 if is_final_flash else 1.8)
 
 
 func _update_chase_lane(world_delta: float) -> void:
@@ -189,6 +398,16 @@ func apply_stun(duration: float) -> void:
 		return
 	_stun_remaining = maxf(_stun_remaining, duration)
 	_visual.self_modulate = STUN_TINT
+	if enemy_data != null:
+		if enemy_data.behavior_type == EnemyData.BehaviorType.BULL_CHARGER:
+			if _bull_state == BullState.CHARGING or _bull_state == BullState.TELEGRAPH:
+				_bull_state = BullState.TELEGRAPH
+				_behavior_timer = enemy_data.telegraph_duration
+		elif enemy_data.behavior_type == EnemyData.BehaviorType.SNIPER_COW:
+			if _sniper_state == SniperState.LOCKED:
+				_sniper_state = SniperState.TRACKING
+				_behavior_timer = enemy_data.track_duration
+	queue_redraw()
 
 
 func take_damage(amount: float) -> void:

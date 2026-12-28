@@ -1,0 +1,34 @@
+[gd_resource type="Resource" script_class="BossData" load_steps=4 format=3]
+
+[ext_resource type="Script" path="res://resources/boss_data.gd" id="1_boss"]
+[ext_resource type="Texture2D" path="res://assets/sprites/characters/boss_milk_carrier.png" id="2_sprite"]
+[ext_resource type="Resource" path="res://resources/enemies/drone_straight.tres" id="3_minion"]
+
+[resource]
+script = ExtResource("1_boss")
+id = "boss_milk_carrier"
+max_hp = 120.0
+speed = 230.0
+can_shoot = true
+fire_interval = 2.6
+projectile_speed = 335.0
+coin_value = 0
+contact_damage = 1
+color = Color(0.886, 0.718, 0.294, 1)
+size = 72.0
+sprite_texture = ExtResource("2_sprite")
+target_width = 300.0
+display_name = "MILK-TANK CARRIER"
+boss_archetype = 1
+patrol_speed = 92.0
+phase_two_speed_multiplier = 1.28
+phase_one_accent = Color(1, 1, 1, 1)
+phase_two_accent = Color(1, 0.84, 0.72, 1)
+volley_step_degrees = 11.0
+beam_width = 0.0
+spawns_minions = true
+fires_mine_salvo = true
+minion_data = ExtResource("3_minion")
+minion_spawn_interval = 5.5
+max_active_minions = 4
+cannon_muzzle_offset = Vector2(-138, 12)

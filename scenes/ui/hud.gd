@@ -188,7 +188,8 @@ func _format_time(seconds: float) -> String:
 func _on_boss_spawned(boss_name: String, max_hp: float) -> void:
 	if _overlay.visible:
 		return
-	_boss_name_label.text = boss_name.to_upper()
+	var title: String = boss_name.strip_edges()
+	_boss_name_label.text = title.to_upper() if not title.is_empty() else "MEGA UDDER-CRUISER"
 	_on_boss_hp_changed(max_hp, max_hp)
 	_boss_health.show()
 

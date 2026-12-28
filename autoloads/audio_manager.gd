@@ -60,7 +60,6 @@ func _ready() -> void:
 	EventBus.level_completed.connect(_on_level_completed)
 	EventBus.boss_beam_fired.connect(_on_boss_beam_fired)
 	EventBus.spell_cast.connect(_on_spell_cast)
-	EventBus.nova_bomb_detonated.connect(_on_nova_bomb_detonated)
 
 
 func _process(delta: float) -> void:
@@ -159,13 +158,9 @@ func _on_boss_beam_fired() -> void:
 
 func _on_spell_cast(spell_id: String) -> void:
 	match spell_id:
+		"nova_bomb":
+			play_sfx("spell_nova", 0.04)
 		"emp_zap":
 			play_sfx("spell_emp", 0.04)
 		"orbital_wingman":
 			play_sfx("spell_wingman", 0.04)
-		"nova_bomb":
-			play_sfx("shoot", 0.04, -6.0)
-
-
-func _on_nova_bomb_detonated(_world_position: Vector2) -> void:
-	play_sfx("spell_nova", 0.04)

@@ -1,0 +1,43 @@
+[gd_resource type="Resource" script_class="LevelData" load_steps=11 format=3]
+
+[ext_resource type="Script" path="res://resources/level_data.gd" id="1_level"]
+[ext_resource type="Script" path="res://resources/wave_data.gd" id="2_wave"]
+[ext_resource type="Script" path="res://resources/enemy_data.gd" id="3_enemy"]
+[ext_resource type="Resource" path="res://resources/enemies/drone_straight.tres" id="4_drone"]
+[ext_resource type="Resource" path="res://resources/enemies/weaver_sine.tres" id="5_weaver"]
+[ext_resource type="Resource" path="res://resources/enemies/turret_shooter.tres" id="6_turret"]
+[ext_resource type="Resource" path="res://resources/enemies/bull_charger.tres" id="7_bull"]
+
+[sub_resource type="Resource" id="Resource_wave_1"]
+script = ExtResource("2_wave")
+roster = Array[ExtResource("3_enemy")]([ExtResource("4_drone"), ExtResource("7_bull"), ExtResource("4_drone"), ExtResource("4_drone"), ExtResource("7_bull"), ExtResource("4_drone"), ExtResource("4_drone")])
+spawn_interval = 0.55
+delay_after_wave = 1.4
+formation = 0
+center_y_ratio = 0.5
+vertical_spacing = 88.0
+
+[sub_resource type="Resource" id="Resource_wave_2"]
+script = ExtResource("2_wave")
+roster = Array[ExtResource("3_enemy")]([ExtResource("5_weaver"), ExtResource("7_bull"), ExtResource("5_weaver"), ExtResource("6_turret"), ExtResource("5_weaver"), ExtResource("7_bull"), ExtResource("5_weaver"), ExtResource("6_turret"), ExtResource("5_weaver")])
+spawn_interval = 0.56
+delay_after_wave = 1.5
+formation = 3
+center_y_ratio = 0.48
+vertical_spacing = 82.0
+
+[sub_resource type="Resource" id="Resource_wave_3"]
+script = ExtResource("2_wave")
+roster = Array[ExtResource("3_enemy")]([ExtResource("6_turret"), ExtResource("7_bull"), ExtResource("4_drone"), ExtResource("5_weaver"), ExtResource("6_turret"), ExtResource("7_bull"), ExtResource("4_drone"), ExtResource("5_weaver"), ExtResource("6_turret"), ExtResource("7_bull"), ExtResource("4_drone")])
+spawn_interval = 0.48
+delay_after_wave = 7.5
+formation = 4
+center_y_ratio = 0.5
+vertical_spacing = 98.0
+
+[resource]
+script = ExtResource("1_level")
+level_number = 4
+display_name = "MILKY BELT OUTSKIRTS"
+sector_theme = 2
+waves = Array[ExtResource("2_wave")]([SubResource("Resource_wave_1"), SubResource("Resource_wave_2"), SubResource("Resource_wave_3")])

@@ -16,11 +16,11 @@ func _ready() -> void:
 	EventBus.boss_defeated.connect(_on_boss_defeated)
 
 
-func spawn_bullet(world_position: Vector2, velocity: Vector2) -> void:
+func spawn_bullet(world_position: Vector2, velocity: Vector2, custom_texture: Texture2D = null) -> void:
 	if _available.is_empty():
 		return
 	var bullet: EnemyBullet = _available.pop_back()
-	bullet.activate(world_position, velocity)
+	bullet.activate(world_position, velocity, custom_texture)
 
 
 func _on_bullet_deactivated(bullet: EnemyBullet) -> void:

@@ -3,12 +3,16 @@ extends BaseEnemy
 
 enum AttackState { PATROL, BEAM_WARNING, BEAM_ACTIVE }
 
+const BASE_ENEMY_SCENE: PackedScene = preload("res://scenes/enemies/base_enemy.tscn")
 const HOLD_X: float = 1040.0
 const PHASE_TWO_HEALTH_FRACTION: float = 0.5
 const FIRST_ATTACK_DELAY: float = 0.55
 const BEAM_WARNING_SECONDS: float = 0.85
 const BEAM_ACTIVE_SECONDS: float = 0.6
 const VOLLEY_WINGS: int = 2
+const CARRIER_TWIN_WINGS: int = 1
+const CARRIER_CANNON_SPLIT_Y: float = 24.0
+const CARRIER_MINE_DRIFT_SPEED: float = 115.0
 const MAX_VOLLEY_AIM_DEGREES: float = 25.0
 const EMP_TINT_SECONDS: float = 0.4
 
@@ -20,6 +24,8 @@ var _beam_next: bool
 var _phase_speed: float = 1.0
 var _pending_emp_delay: float = 0.0
 var _emp_tint_remaining: float = 0.0
+var _carrier_step: int = 0
+var _summoned_minions: Array[BaseEnemy] = []
 
 @onready var _accent: Sprite2D = $Sprite2D
 @onready var _beam: BossBeam = $BossBeam
@@ -32,6 +38,7 @@ func _ready() -> void:
 	var boss_collision: CollisionShape2D = $CollisionShape2D
 	var boss_hull: CircleShape2D = boss_collision.shape as CircleShape2D
 	boss_hull.radius = _boss_data.target_width * 0.40
+	boss_collision.scale = Vector2(1.0, 0.62) if _is_carrier() else Vector2(1.0, 0.58)
 	_accent.self_modulate = Color.WHITE
 	EventBus.boss_spawned.emit(_boss_data.display_name, _boss_data.max_hp)
 
@@ -83,6 +90,9 @@ func _patrol(delta: float) -> void:
 
 
 func _start_attack() -> void:
+	if _is_carrier():
+		_start_carrier_attack()
+		return
 	if not _beam_next:
 		_fire_volley()
 		_beam_next = true
@@ -98,19 +108,127 @@ func _start_attack() -> void:
 	_beam_next = false
 
 
+func _start_carrier_attack() -> void:
+	var step: int = _carrier_step
+	_carrier_step = (_carrier_step + 1) % 3
+	match step:
+		0:
+			_fire_carrier_twin_volley()
+		1:
+			if _boss_data.fires_mine_salvo:
+				_launch_carrier_mines()
+			else:
+				_fire_carrier_twin_volley()
+		2:
+			if _boss_data.spawns_minions and _boss_data.minion_data != null and _get_live_minion_count() < _boss_data.max_active_minions:
+				_deploy_carrier_minions()
+			else:
+				_fire_carrier_twin_volley()
+	_attack_remaining = _boss_data.fire_interval
+
+
 func _fire_volley() -> void:
 	if not _boss_data.can_shoot or not is_instance_valid(enemy_bullet_pool):
 		return
 	var muzzle: Vector2 = global_position + Vector2.LEFT * _boss_data.target_width * 0.48
-	var aim_angle: float = 0.0
-	if is_instance_valid(player) and not player.is_queued_for_deletion():
-		var aim_limit: float = deg_to_rad(MAX_VOLLEY_AIM_DEGREES)
-		var aim: Vector2 = muzzle.direction_to(player.global_position)
-		aim_angle = clampf(Vector2.LEFT.angle_to(aim), -aim_limit, aim_limit)
+	var aim_angle: float = _get_clamped_aim_angle(muzzle)
 	for index: int in range(-VOLLEY_WINGS, VOLLEY_WINGS + 1):
 		var shot_angle: float = aim_angle + deg_to_rad(float(index) * _boss_data.volley_step_degrees)
 		var velocity: Vector2 = Vector2.LEFT.rotated(shot_angle) * _boss_data.projectile_speed
 		enemy_bullet_pool.spawn_bullet(muzzle, velocity)
+
+
+func _fire_carrier_twin_volley() -> void:
+	if not _boss_data.can_shoot or not is_instance_valid(enemy_bullet_pool):
+		return
+	var bow_base: Vector2 = global_position + _boss_data.cannon_muzzle_offset
+	var cannon_offsets: Array[float] = [-CARRIER_CANNON_SPLIT_Y, CARRIER_CANNON_SPLIT_Y]
+	for offset_y: float in cannon_offsets:
+		var muzzle: Vector2 = bow_base + Vector2(0.0, offset_y)
+		var aim_angle: float = _get_clamped_aim_angle(muzzle)
+		for index: int in range(-CARRIER_TWIN_WINGS, CARRIER_TWIN_WINGS + 1):
+			var shot_angle: float = aim_angle + deg_to_rad(float(index) * _boss_data.volley_step_degrees)
+			var velocity: Vector2 = Vector2.LEFT.rotated(shot_angle) * _boss_data.projectile_speed
+			enemy_bullet_pool.spawn_bullet(muzzle, velocity)
+
+
+func _launch_carrier_mines() -> void:
+	var container: Node2D = mines_container if is_instance_valid(mines_container) else get_parent() as Node2D
+	if container == null:
+		return
+	var mine_count: int = 2 if _is_phase_two() else 1
+	var viewport: Rect2 = get_viewport_rect()
+	var top: float = viewport.position.y + HUD_MARGIN + 44.0
+	var bottom: float = viewport.end.y - BOTTOM_MARGIN - 44.0
+	for index: int in range(mine_count):
+		var mine: MilkMine = MILK_MINE_SCENE.instantiate() as MilkMine
+		mine.player = player
+		mine.enemy_bullet_pool = enemy_bullet_pool
+		mine.drift_speed = CARRIER_MINE_DRIFT_SPEED + float(index) * 28.0
+		var y_offset: float = 0.0 if mine_count == 1 else (-54.0 if index == 0 else 54.0)
+		var spawn_world: Vector2 = Vector2(
+			global_position.x + _boss_data.cannon_muzzle_offset.x,
+			clampf(global_position.y + y_offset, top, bottom),
+		)
+		mine.position = container.to_local(spawn_world)
+		container.add_child(mine)
+
+
+func _deploy_carrier_minions() -> void:
+	var spawner_parent: Node2D = get_parent() as Node2D
+	if spawner_parent == null or _boss_data.minion_data == null:
+		return
+	var active_count: int = _get_live_minion_count()
+	var desired: int = 2 if _is_phase_two() else 1
+	var to_spawn: int = mini(desired, maxi(_boss_data.max_active_minions - active_count, 0))
+	var bounds: Vector2 = BaseEnemy.get_spawn_y_bounds(get_viewport_rect(), _boss_data.minion_data)
+	for index: int in range(to_spawn):
+		var minion: BaseEnemy = BASE_ENEMY_SCENE.instantiate() as BaseEnemy
+		minion.enemy_data = _boss_data.minion_data
+		minion.player = player
+		minion.enemy_bullet_pool = enemy_bullet_pool
+		minion.mines_container = mines_container
+		var bay_y: float = -66.0 if index % 2 == 0 else 66.0
+		var spawn_world: Vector2 = Vector2(
+			global_position.x - 42.0,
+			clampf(global_position.y + bay_y, bounds.x, bounds.y),
+		)
+		minion.position = spawner_parent.to_local(spawn_world)
+		spawner_parent.add_child(minion)
+		_summoned_minions.append(minion)
+
+
+func _get_live_minion_count() -> int:
+	var alive: Array[BaseEnemy] = []
+	for minion: BaseEnemy in _summoned_minions:
+		if is_instance_valid(minion) and not minion.is_queued_for_deletion():
+			alive.append(minion)
+	_summoned_minions = alive
+	return _summoned_minions.size()
+
+
+func _clear_summoned_minions() -> void:
+	for minion: BaseEnemy in _summoned_minions:
+		if is_instance_valid(minion) and not minion.is_queued_for_deletion():
+			minion.set_physics_process(false)
+			minion.queue_free()
+	_summoned_minions.clear()
+
+
+func _get_clamped_aim_angle(muzzle: Vector2) -> float:
+	if not is_instance_valid(player) or player.is_queued_for_deletion():
+		return 0.0
+	var aim_limit: float = deg_to_rad(MAX_VOLLEY_AIM_DEGREES)
+	var aim: Vector2 = muzzle.direction_to(player.global_position)
+	return clampf(Vector2.LEFT.angle_to(aim), -aim_limit, aim_limit)
+
+
+func _is_carrier() -> bool:
+	return _boss_data != null and _boss_data.boss_archetype == BossData.BossArchetype.CARRIER
+
+
+func _is_phase_two() -> bool:
+	return _boss_data != null and _hp < _boss_data.max_hp * PHASE_TWO_HEALTH_FRACTION
 
 
 func apply_stun(_duration: float) -> void:
@@ -129,7 +247,7 @@ func apply_emp_slow(delay: float) -> void:
 
 
 func _get_base_accent() -> Color:
-	if _boss_data != null and _hp < _boss_data.max_hp * PHASE_TWO_HEALTH_FRACTION:
+	if _is_phase_two():
 		return _boss_data.phase_two_accent
 	return Color.WHITE
 
@@ -137,7 +255,8 @@ func _get_base_accent() -> Color:
 func _on_health_changed() -> void:
 	if _hp == 0.0:
 		_beam.clear()
-	elif _hp < _boss_data.max_hp * PHASE_TWO_HEALTH_FRACTION:
+		_clear_summoned_minions()
+	elif _is_phase_two():
 		_phase_speed = _boss_data.phase_two_speed_multiplier
 		if _emp_tint_remaining <= 0.0:
 			_accent.self_modulate = _boss_data.phase_two_accent

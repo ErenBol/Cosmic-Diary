@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="48" height="48" viewBox="0 0 48 48">
+  <polygon points="24,2 27.5,11 20.5,11" fill="#E2B74B" stroke="#16192C" stroke-width="2" stroke-linejoin="round"/>
+  <polygon points="24,46 27.5,37 20.5,37" fill="#E2B74B" stroke="#16192C" stroke-width="2" stroke-linejoin="round"/>
+  <polygon points="2,24 11,20.5 11,27.5" fill="#E2B74B" stroke="#16192C" stroke-width="2" stroke-linejoin="round"/>
+  <polygon points="46,24 37,20.5 37,27.5" fill="#E2B74B" stroke="#16192C" stroke-width="2" stroke-linejoin="round"/>
+  <polygon points="8,8 16.5,12.5 12.5,16.5" fill="#FF5C77" stroke="#16192C" stroke-width="2" stroke-linejoin="round"/>
+  <polygon points="40,8 35.5,16.5 31.5,12.5" fill="#FF5C77" stroke="#16192C" stroke-width="2" stroke-linejoin="round"/>
+  <polygon points="8,40 12.5,31.5 16.5,35.5" fill="#FF5C77" stroke="#16192C" stroke-width="2" stroke-linejoin="round"/>
+  <polygon points="40,40 31.5,35.5 35.5,31.5" fill="#FF5C77" stroke="#16192C" stroke-width="2" stroke-linejoin="round"/>
+  <circle cx="24" cy="24" r="14" fill="#FFF9F0" stroke="#16192C" stroke-width="3"/>
+  <path d="M11.5,24 A12.5,12.5 0 0,0 36.5,24 Z" fill="#FF5C77" opacity="0.88"/>
+  <line x1="10.5" y1="24" x2="37.5" y2="24" stroke="#E2B74B" stroke-width="3.5"/>
+  <circle cx="24" cy="24" r="14" fill="none" stroke="#16192C" stroke-width="3"/>
+  <circle cx="24" cy="18.5" r="3" fill="#FF5C77" stroke="#16192C" stroke-width="1.5"/>
+</svg>

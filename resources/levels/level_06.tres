@@ -1,0 +1,39 @@
+[gd_resource type="Resource" script_class="LevelData" load_steps=12 format=3]
+
+[ext_resource type="Script" path="res://resources/level_data.gd" id="1_level"]
+[ext_resource type="Script" path="res://resources/wave_data.gd" id="2_wave"]
+[ext_resource type="Script" path="res://resources/enemy_data.gd" id="3_enemy"]
+[ext_resource type="Resource" path="res://resources/enemies/weaver_sine.tres" id="4_weaver"]
+[ext_resource type="Resource" path="res://resources/enemies/turret_shooter.tres" id="5_turret"]
+[ext_resource type="Resource" path="res://resources/enemies/bull_charger.tres" id="6_bull"]
+[ext_resource type="Resource" path="res://resources/enemies/cow_bomber.tres" id="7_bomber"]
+[ext_resource type="Resource" path="res://resources/enemies/cow_sniper.tres" id="8_sniper"]
+[ext_resource type="Resource" path="res://resources/enemies/boss_milk_carrier.tres" id="9_boss"]
+
+[sub_resource type="Resource" id="Resource_wave_1"]
+script = ExtResource("2_wave")
+roster = Array[ExtResource("3_enemy")]([ExtResource("6_bull"), ExtResource("7_bomber"), ExtResource("4_weaver"), ExtResource("6_bull"), ExtResource("7_bomber"), ExtResource("4_weaver"), ExtResource("6_bull"), ExtResource("7_bomber"), ExtResource("4_weaver")])
+spawn_interval = 0.54
+delay_after_wave = 1.5
+formation = 3
+center_y_ratio = 0.5
+vertical_spacing = 82.0
+
+[sub_resource type="Resource" id="Resource_wave_2"]
+script = ExtResource("2_wave")
+roster = Array[ExtResource("3_enemy")]([ExtResource("8_sniper"), ExtResource("7_bomber"), ExtResource("6_bull"), ExtResource("5_turret"), ExtResource("7_bomber"), ExtResource("6_bull"), ExtResource("8_sniper"), ExtResource("7_bomber"), ExtResource("5_turret"), ExtResource("6_bull")])
+spawn_interval = 0.46
+delay_after_wave = 2.0
+formation = 4
+center_y_ratio = 0.48
+vertical_spacing = 94.0
+mirror_vertical = true
+
+[resource]
+script = ExtResource("1_level")
+level_number = 6
+display_name = "ADMIRAL'S CARRIER"
+sector_theme = 2
+waves = Array[ExtResource("2_wave")]([SubResource("Resource_wave_1"), SubResource("Resource_wave_2")])
+has_boss = true
+boss_data = ExtResource("9_boss")

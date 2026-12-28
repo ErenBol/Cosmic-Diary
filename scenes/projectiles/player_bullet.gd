@@ -91,14 +91,21 @@ func _steer_toward_nearest_enemy(delta: float) -> void:
 
 
 func _on_area_entered(area: Area2D) -> void:
-	if not is_physics_processing() or area is not BaseEnemy or area.is_queued_for_deletion():
+	if not is_physics_processing() or area.is_queued_for_deletion():
 		return
-	var enemy: BaseEnemy = area
-	var enemy_id: int = enemy.get_instance_id()
-	if _hit_enemies.has(enemy_id):
+	var target_id: int = area.get_instance_id()
+	if _hit_enemies.has(target_id):
 		return
-	_hit_enemies[enemy_id] = true
-	enemy.take_damage(damage)
+	if area is BaseEnemy:
+		var enemy: BaseEnemy = area as BaseEnemy
+		_hit_enemies[target_id] = true
+		enemy.take_damage(damage)
+	elif area is MilkMine:
+		var mine: MilkMine = area as MilkMine
+		_hit_enemies[target_id] = true
+		mine.take_damage(damage)
+	else:
+		return
 	if _pierces_left > 0:
 		_pierces_left -= 1
 	else:

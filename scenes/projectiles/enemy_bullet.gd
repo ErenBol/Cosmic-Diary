@@ -3,10 +3,12 @@ extends Area2D
 
 signal deactivated(bullet: EnemyBullet)
 
-const EXIT_MARGIN: float = 10.0
+const DEFAULT_TEXTURE: Texture2D = preload("res://assets/sprites/projectiles/bullet_enemy_milk.svg")
+const EXIT_MARGIN: float = 28.0
 
 var _velocity: Vector2
 
+@onready var _sprite: Sprite2D = $Sprite2D
 @onready var _collision_shape: CollisionShape2D = $CollisionShape2D
 @onready var _screen_notifier: VisibleOnScreenNotifier2D = $VisibleOnScreenNotifier2D
 
@@ -16,10 +18,14 @@ func _ready() -> void:
 	_screen_notifier.screen_exited.connect(_recycle_if_offscreen)
 
 
-func activate(world_position: Vector2, velocity: Vector2) -> void:
+func activate(world_position: Vector2, velocity: Vector2, custom_texture: Texture2D = null) -> void:
 	global_position = world_position
 	rotation = velocity.angle()
 	_velocity = velocity
+	var use_custom: bool = custom_texture != null
+	_sprite.texture = custom_texture if use_custom else DEFAULT_TEXTURE
+	_collision_shape.scale = Vector2(2.3, 1.0) if use_custom else Vector2.ONE
+	_screen_notifier.rect = Rect2(-28.0, -7.0, 56.0, 14.0) if use_custom else Rect2(-9.0, -5.0, 18.0, 10.0)
 	_collision_shape.set_deferred("disabled", false)
 	show()
 	set_physics_process(true)

@@ -14,6 +14,7 @@ const ESCORT_WING_OFFSET: float = 0.34
 @export var level_data: LevelData
 @export var player: Node2D
 @export var enemy_bullet_pool: EnemyBulletPool
+@export var mines_container: Node2D
 
 var _wave_index: int
 var _spawned_count: int
@@ -75,6 +76,7 @@ func _process_boss_wave() -> void:
 		boss.enemy_data = level_data.boss_data
 		boss.player = player
 		boss.enemy_bullet_pool = enemy_bullet_pool
+		boss.mines_container = mines_container
 		var viewport: Rect2 = get_viewport_rect()
 		boss.position = to_local(Vector2(viewport.end.x + BaseEnemy.ENTRY_OFFSET, viewport.get_center().y))
 		add_child(boss)
@@ -195,8 +197,13 @@ func _spawn_enemy(wave: WaveData, index: int) -> void:
 	enemy.enemy_data = data
 	enemy.player = player
 	enemy.enemy_bullet_pool = enemy_bullet_pool
+	enemy.mines_container = mines_container
 	enemy.position = to_local(_spawn_positions[index])
-	if data.move_pattern == EnemyData.MovePattern.FORMATION_SHOOTER:
+	if (
+		data.move_pattern == EnemyData.MovePattern.FORMATION_SHOOTER
+		or data.behavior_type == EnemyData.BehaviorType.BULL_CHARGER
+		or data.behavior_type == EnemyData.BehaviorType.SNIPER_COW
+	):
 		var hold_ratio: float = float(index + 1) / float(_spawn_positions.size() + 1)
 		if wave.formation == WaveData.FormationType.ESCORT_COLUMN:
 			hold_ratio = 0.5

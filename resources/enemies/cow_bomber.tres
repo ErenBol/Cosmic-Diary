@@ -1,0 +1,22 @@
+[gd_resource type="Resource" script_class="EnemyData" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://resources/enemy_data.gd" id="1_enemy"]
+[ext_resource type="Texture2D" path="res://assets/sprites/characters/enemy_cow_bomber.png" id="2_sprite"]
+
+[resource]
+script = ExtResource("1_enemy")
+id = "cow_bomber"
+max_hp = 6.0
+speed = 148.0
+move_pattern = 1
+behavior_type = 2
+sine_amplitude = 26.0
+sine_frequency = 0.28
+coin_value = 3
+contact_damage = 1
+color = Color(0.886, 0.718, 0.294, 1)
+size = 30.0
+sprite_texture = ExtResource("2_sprite")
+target_width = 88.0
+chase_y_speed = 0.0
+mine_drop_interval = 2.0

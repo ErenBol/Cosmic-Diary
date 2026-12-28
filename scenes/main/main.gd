@@ -1,6 +1,7 @@
 extends Node2D
 
 const DEBUG_BOSS_COINS: int = 100
+const DEBUG_PRIMARY_BOSS_LEVEL: int = 3
 const LEVEL_CLEAR_SEQUENCE_SECONDS: float = 1.1
 const LEVEL_CLEAR_VACUUM_SPEED: float = 3.0
 const NOVA_BOMB_SCENE: PackedScene = preload("res://scenes/spells/nova_bomb.tscn")
@@ -19,6 +20,7 @@ var _active_wingman: OrbitalWingman
 @onready var _coin_pool: CoinPool = $CoinPool
 @onready var _enemy_bullet_pool: EnemyBulletPool = $EnemyBulletPool
 @onready var _spells: Node2D = $Spells
+@onready var _mines: Node2D = $Mines
 @onready var _hud: GameHUD = $HUD
 
 
@@ -46,7 +48,8 @@ func _unhandled_input(event: InputEvent) -> void:
 			return
 		_restart_run()
 	elif OS.is_debug_build() and event.is_action_pressed(&"debug_boss_level"):
-		GameState.current_level = GameState.LEVELS.size()
+		var target_boss_level: int = GameState.LEVELS.size() if GameState.current_level == DEBUG_PRIMARY_BOSS_LEVEL else DEBUG_PRIMARY_BOSS_LEVEL
+		GameState.current_level = target_boss_level
 		GameState.add_coins(DEBUG_BOSS_COINS)
 		_restart_run()
 	elif event.is_action_pressed(&"ui_cancel") and not _run_finished:
@@ -68,6 +71,7 @@ func _on_level_completed(completed_level: int) -> void:
 	_won = true
 	_level_clear_in_progress = true
 	_clear_active_spells()
+	_clear_active_mines()
 	_coin_pool.vacuum_active_coins(_player, LEVEL_CLEAR_VACUUM_SPEED)
 	_vacuum_active_powerups()
 	await _player.fly_out_for_level_clear(LEVEL_CLEAR_SEQUENCE_SECONDS)
@@ -113,6 +117,7 @@ func _continue_run() -> void:
 
 func _open_level_select() -> void:
 	_clear_active_spells()
+	_clear_active_mines()
 	get_tree().paused = false
 	var result: Error = get_tree().change_scene_to_file("res://scenes/ui/level_select.tscn")
 	if result != OK:
@@ -149,6 +154,13 @@ func _clear_active_spells() -> void:
 	if not is_instance_valid(_spells):
 		return
 	for child: Node in _spells.get_children():
+		child.queue_free()
+
+
+func _clear_active_mines() -> void:
+	if not is_instance_valid(_mines):
+		return
+	for child: Node in _mines.get_children():
 		child.queue_free()
 
 

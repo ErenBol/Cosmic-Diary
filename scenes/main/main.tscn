@@ -67,6 +67,9 @@ script = ExtResource("10_powerups")
 [node name="Spells" type="Node2D" parent="."]
 process_mode = 1
 
+[node name="Mines" type="Node2D" parent="."]
+process_mode = 1
+
 [node name="Player" parent="." node_paths=PackedStringArray("bullet_pool") instance=ExtResource("4_player")]
 process_mode = 1
 bullet_pool = NodePath("../BulletPool")
@@ -75,9 +78,10 @@ bullet_pool = NodePath("../BulletPool")
 process_mode = 3
 script = ExtResource("12_vfx")
 
-[node name="WaveSpawner" type="Node2D" parent="." node_paths=PackedStringArray("player", "enemy_bullet_pool")]
+[node name="WaveSpawner" type="Node2D" parent="." node_paths=PackedStringArray("player", "enemy_bullet_pool", "mines_container")]
 process_mode = 1
 script = ExtResource("5_spawner")
 level_data = ExtResource("6_level")
 player = NodePath("../Player")
 enemy_bullet_pool = NodePath("../EnemyBulletPool")
+mines_container = NodePath("../Mines")

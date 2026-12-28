@@ -9,6 +9,9 @@ const LEVELS: Array[LevelData] = [
 	preload("res://resources/levels/level_01.tres"),
 	preload("res://resources/levels/level_02.tres"),
 	preload("res://resources/levels/level_03.tres"),
+	preload("res://resources/levels/level_04.tres"),
+	preload("res://resources/levels/level_05.tres"),
+	preload("res://resources/levels/level_06.tres"),
 ]
 const MAX_HP_UPGRADE: UpgradeData = preload("res://resources/upgrades/max_hp.tres")
 const FIREPOWER_UPGRADE: UpgradeData = preload("res://resources/upgrades/firepower.tres")

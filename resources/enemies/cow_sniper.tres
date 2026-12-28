@@ -1,0 +1,28 @@
+[gd_resource type="Resource" script_class="EnemyData" load_steps=4 format=3]
+
+[ext_resource type="Script" path="res://resources/enemy_data.gd" id="1_enemy"]
+[ext_resource type="Texture2D" path="res://assets/sprites/characters/enemy_cow_sniper.png" id="2_sprite"]
+[ext_resource type="Texture2D" path="res://assets/sprites/projectiles/bullet_sniper_rail.svg" id="3_rail"]
+
+[resource]
+script = ExtResource("1_enemy")
+id = "cow_sniper"
+max_hp = 5.0
+speed = 230.0
+move_pattern = 2
+behavior_type = 3
+can_shoot = true
+fire_interval = 1.4
+projectile_speed = 680.0
+hold_x_min = 1024.0
+hold_x_max = 1152.0
+coin_value = 3
+contact_damage = 1
+color = Color(0.376, 0.647, 0.98, 1)
+size = 32.0
+sprite_texture = ExtResource("2_sprite")
+target_width = 94.0
+chase_y_speed = 165.0
+telegraph_duration = 0.85
+track_duration = 0.6
+projectile_texture = ExtResource("3_rail")

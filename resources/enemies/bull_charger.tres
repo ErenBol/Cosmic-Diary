@@ -1,0 +1,23 @@
+[gd_resource type="Resource" script_class="EnemyData" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://resources/enemy_data.gd" id="1_enemy"]
+[ext_resource type="Texture2D" path="res://assets/sprites/characters/enemy_bull_charger.png" id="2_sprite"]
+
+[resource]
+script = ExtResource("1_enemy")
+id = "bull_charger"
+max_hp = 8.0
+speed = 215.0
+move_pattern = 0
+behavior_type = 1
+hold_x_min = 1050.0
+hold_x_max = 1126.0
+coin_value = 3
+contact_damage = 1
+color = Color(1, 0.361, 0.467, 1)
+size = 34.0
+sprite_texture = ExtResource("2_sprite")
+target_width = 92.0
+chase_y_speed = 0.0
+telegraph_duration = 0.85
+charge_speed = 620.0

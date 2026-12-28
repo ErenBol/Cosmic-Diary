@@ -78,6 +78,14 @@ func _detonate() -> void:
 	if is_instance_valid(enemy_bullet_pool):
 		enemy_bullet_pool.erase_bullets_in_radius(blast_center, BLAST_RADIUS)
 
+	var mines: Array[Node] = get_tree().get_nodes_in_group(&"mines")
+	for node: Node in mines:
+		if not is_instance_valid(node) or node.is_queued_for_deletion() or node is not MilkMine:
+			continue
+		var mine: MilkMine = node as MilkMine
+		if blast_center.distance_to(mine.global_position) <= BLAST_RADIUS:
+			mine.take_damage(ENEMY_DAMAGE)
+
 	EventBus.nova_bomb_detonated.emit(blast_center)
 	queue_redraw()
 
