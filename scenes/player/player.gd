@@ -17,6 +17,7 @@ const TILT_RESPONSE: float = 80.0
 const RECOIL_DISTANCE: float = 3.0
 const RECOIL_RECOVERY_SECONDS: float = 0.08
 const METEOR_INVULN_SECONDS: float = 0.65
+const TARGET_SHIP_WIDTH: float = 88.0
 
 @export var bullet_pool: BulletPool
 @export var max_hp: int = 5
@@ -36,6 +37,7 @@ var _level_clear_active: bool = false
 var _active_touch_index: int = -1
 var _last_physics_y: float = 0.0
 var _meteor_invuln_left: float = 0.0
+var _drag_agility_mult: float = 1.0
 
 @onready var _sprite: Sprite2D = $Sprite2D
 @onready var _muzzle: Marker2D = $Muzzle
@@ -45,13 +47,23 @@ var _meteor_invuln_left: float = 0.0
 
 func _ready() -> void:
 	add_to_group(&"player")
-	max_hp += GameState.get_max_hp_bonus()
-	current_hp = max_hp
-	_damage_mult = GameState.get_damage_mult()
-	_fire_rate_mult = GameState.get_fire_rate_mult()
-	_powerup_duration_mult = GameState.get_powerup_duration_mult()
+	var ship: ShipData = GameState.get_equipped_ship()
+	if ship != null:
+		_sprite.texture = ship.sprite_texture
+		if _sprite.texture != null:
+			_sprite.scale = Vector2.ONE * (TARGET_SHIP_WIDTH / _sprite.texture.get_size().x)
+	max_hp = maxi(max_hp + GameState.get_max_hp_bonus() + (ship.max_hp_mod if ship != null else 0), 2)
+	_damage_mult = GameState.get_damage_mult() * (ship.damage_mult if ship != null else 1.0)
+	_fire_rate_mult = GameState.get_fire_rate_mult() * (ship.fire_rate_mult if ship != null else 1.0)
+	_drag_agility_mult = ship.drag_agility_mult if ship != null else 1.0
 	var magnet_circle: CircleShape2D = _magnet_shape.shape
-	magnet_circle.radius += GameState.get_coin_magnet_bonus()
+	magnet_circle.radius += GameState.get_coin_magnet_bonus() + (ship.magnet_bonus if ship != null else 0.0)
+	if ship != null:
+		_has_shield = ship.starts_with_shield
+		if not ship.starting_free_spell_id.is_empty():
+			GameState.add_spell_charge(ship.starting_free_spell_id, 1)
+	current_hp = max_hp
+	_powerup_duration_mult = GameState.get_powerup_duration_mult()
 	area_entered.connect(_on_area_entered)
 	_magnet.area_entered.connect(_on_magnet_entered)
 	get_viewport().size_changed.connect(_on_viewport_size_changed)
@@ -82,7 +94,7 @@ func _unhandled_input(event: InputEvent) -> void:
 		return
 	var drag: InputEventScreenDrag = event as InputEventScreenDrag
 	if drag != null and drag.index == _active_touch_index:
-		_move_to(position + drag.relative * GameState.get_drag_sensitivity())
+		_move_to(position + drag.relative * GameState.get_drag_sensitivity() * _drag_agility_mult)
 
 
 func _physics_process(delta: float) -> void:
@@ -105,7 +117,7 @@ func _physics_process(delta: float) -> void:
 
 	var move_input: Vector2 = Input.get_vector(&"move_left", &"move_right", &"move_up", &"move_down")
 	if move_input != Vector2.ZERO:
-		_move_to(position + move_input * MOVE_SPEED * delta)
+		_move_to(position + move_input * MOVE_SPEED * _drag_agility_mult * delta)
 	var vertical_velocity: float = (position.y - _last_physics_y) / delta if delta > 0.0 else 0.0
 	_last_physics_y = position.y
 	var target_tilt: float = clampf(vertical_velocity / MOVE_SPEED * MAX_TILT_DEGREES, -MAX_TILT_DEGREES, MAX_TILT_DEGREES)

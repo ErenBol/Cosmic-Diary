@@ -1,0 +1,130 @@
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scenes/ui/hangar_overlay.gd" id="1_hangar"]
+[ext_resource type="Theme" path="res://scenes/ui/overlay_theme.tres" id="2_theme"]
+
+[node name="HangarOverlay" type="CanvasLayer"]
+process_mode = 3
+layer = 3
+visible = false
+script = ExtResource("1_hangar")
+
+[node name="Backdrop" type="ColorRect" parent="."]
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+color = Color(0.019, 0.026, 0.043, 0.90)
+
+[node name="Panel" type="PanelContainer" parent="Backdrop"]
+layout_mode = 1
+anchor_left = 0.09
+anchor_top = 0.5
+anchor_right = 0.91
+anchor_bottom = 0.5
+offset_top = -332.0
+offset_bottom = 332.0
+grow_horizontal = 2
+theme = ExtResource("2_theme")
+
+[node name="Margin" type="MarginContainer" parent="Backdrop/Panel"]
+layout_mode = 2
+theme_override_constants/margin_left = 24
+theme_override_constants/margin_top = 16
+theme_override_constants/margin_right = 24
+theme_override_constants/margin_bottom = 16
+
+[node name="Content" type="VBoxContainer" parent="Backdrop/Panel/Margin"]
+layout_mode = 2
+theme_override_constants/separation = 12
+
+[node name="Header" type="HBoxContainer" parent="Backdrop/Panel/Margin/Content"]
+layout_mode = 2
+theme_override_constants/separation = 16
+
+[node name="Title" type="Label" parent="Backdrop/Panel/Margin/Content/Header"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_colors/font_color = Color(0.95, 0.98, 1, 1)
+theme_override_font_sizes/font_size = 28
+text = "HANGAR & MEDALS"
+
+[node name="Stars" type="Label" parent="Backdrop/Panel/Margin/Content/Header"]
+layout_mode = 2
+theme_override_colors/font_color = Color(1, 0.82, 0.42, 1)
+theme_override_font_sizes/font_size = 18
+text = "★ 0 / 18"
+vertical_alignment = 1
+
+[node name="Coins" type="Label" parent="Backdrop/Panel/Margin/Content/Header"]
+layout_mode = 2
+theme_override_colors/font_color = Color(1, 0.82, 0.42, 1)
+theme_override_font_sizes/font_size = 18
+text = "COINS  0"
+vertical_alignment = 1
+
+[node name="Tabs" type="HBoxContainer" parent="Backdrop/Panel/Margin/Content"]
+layout_mode = 2
+theme_override_constants/separation = 12
+
+[node name="ShipsTab" type="Button" parent="Backdrop/Panel/Margin/Content/Tabs"]
+custom_minimum_size = Vector2(0, 48)
+layout_mode = 2
+size_flags_horizontal = 3
+focus_mode = 0
+text = "SHIPS"
+
+[node name="MedalsTab" type="Button" parent="Backdrop/Panel/Margin/Content/Tabs"]
+custom_minimum_size = Vector2(0, 48)
+layout_mode = 2
+size_flags_horizontal = 3
+focus_mode = 0
+text = "MEDALS"
+
+[node name="Body" type="Control" parent="Backdrop/Panel/Margin/Content"]
+layout_mode = 2
+size_flags_vertical = 3
+
+[node name="ShipsGrid" type="GridContainer" parent="Backdrop/Panel/Margin/Content/Body"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_constants/h_separation = 14
+theme_override_constants/v_separation = 12
+columns = 2
+
+[node name="MedalsScroll" type="ScrollContainer" parent="Backdrop/Panel/Margin/Content/Body"]
+visible = false
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+horizontal_scroll_mode = 0
+
+[node name="MedalsList" type="VBoxContainer" parent="Backdrop/Panel/Margin/Content/Body/MedalsScroll"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/separation = 8
+
+[node name="Footer" type="HBoxContainer" parent="Backdrop/Panel/Margin/Content"]
+layout_mode = 2
+alignment = 2
+
+[node name="Hint" type="Label" parent="Backdrop/Panel/Margin/Content/Footer"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_colors/font_color = Color(0.62, 0.72, 0.84, 1)
+theme_override_font_sizes/font_size = 15
+text = "Earn stars to unlock ships for free, or buy early with coins."
+
+[node name="Close" type="Button" parent="Backdrop/Panel/Margin/Content/Footer"]
+custom_minimum_size = Vector2(168, 48)
+layout_mode = 2
+focus_mode = 0
+text = "Close"

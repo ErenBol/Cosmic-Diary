@@ -11,6 +11,7 @@ const DEFAULT_HAPTICS_ENABLED: bool = true
 const DEFAULT_DRAG_SENSITIVITY: float = 1.0
 const MIN_DRAG_SENSITIVITY: float = 0.65
 const MAX_DRAG_SENSITIVITY: float = 1.65
+const FULL_SPELL_COIN_BONUS: int = 10
 const LEVELS: Array[LevelData] = [
 	preload("res://resources/levels/level_01.tres"),
 	preload("res://resources/levels/level_02.tres"),
@@ -39,6 +40,33 @@ const SPELL_DEFINITIONS: Array[SpellData] = [
 	EMP_ZAP_SPELL,
 	ORBITAL_WINGMAN_SPELL,
 ]
+const SHIP_DEFINITIONS: Array[ShipData] = [
+	preload("res://resources/ships/ship_starter.tres"),
+	preload("res://resources/ships/ship_interceptor.tres"),
+	preload("res://resources/ships/ship_tanker.tres"),
+	preload("res://resources/ships/ship_valkyrie.tres"),
+]
+const ACHIEVEMENT_DEFINITIONS: Array[AchievementData] = [
+	preload("res://resources/achievements/first_milk_run.tres"),
+	preload("res://resources/achievements/sharpshooter.tres"),
+	preload("res://resources/achievements/untouchable_ace.tres"),
+	preload("res://resources/achievements/meteor_crusher.tres"),
+	preload("res://resources/achievements/mine_sweeper.tres"),
+	preload("res://resources/achievements/spellcaster.tres"),
+	preload("res://resources/achievements/cruiser_buster.tres"),
+	preload("res://resources/achievements/carrier_admiral.tres"),
+	preload("res://resources/achievements/star_collector.tres"),
+	preload("res://resources/achievements/galactic_legend.tres"),
+]
+const DEFAULT_CAREER_STATS: Dictionary = {
+	"meteors_destroyed": 0,
+	"mines_destroyed": 0,
+	"spells_cast": 0,
+	"boss_1_defeated": 0,
+	"boss_2_defeated": 0,
+	"zero_damage_clears": 0,
+	"best_combo": 0,
+}
 
 var coins: int = STARTING_COINS:
 	set(value):
@@ -53,6 +81,12 @@ var upgrades: Dictionary = {}
 var spell_charges: Dictionary = {}
 var level_stars: Dictionary = {}
 var level_best_scores: Dictionary = {}
+var career_stats: Dictionary = DEFAULT_CAREER_STATS.duplicate()
+var unlocked_achievements: Array[String] = []
+var claimed_achievements: Array[String] = []
+var unlocked_ships: Array[String] = ["starter"]
+var equipped_ship_id: String = "starter"
+var _last_player_hit_frame: int = -1
 var settings: Dictionary = {
 	"bgm_volume": DEFAULT_BGM_VOLUME,
 	"sfx_volume": DEFAULT_SFX_VOLUME,
@@ -71,6 +105,13 @@ var current_level_index: int:
 func _ready() -> void:
 	EventBus.level_completed.connect(_on_level_completed)
 	EventBus.player_died.connect(_on_player_died)
+	EventBus.enemy_killed.connect(_on_enemy_killed)
+	EventBus.meteor_destroyed.connect(_on_meteor_destroyed)
+	EventBus.mine_popped.connect(_on_mine_popped)
+	EventBus.spell_cast.connect(_on_spell_cast)
+	EventBus.score_changed.connect(_on_score_changed)
+	EventBus.run_summary_ready.connect(_on_run_summary_ready)
+	EventBus.player_hit.connect(_on_player_hit)
 	if FileAccess.file_exists(SAVE_PATH):
 		var result: Error = load_game()
 		if result != OK:
@@ -101,7 +142,7 @@ func start_level(index: int) -> void:
 	if not is_level_unlocked(index):
 		return
 	var next_level: int = index + STARTING_LEVEL
-	var result: Error = _write_save(coins, next_level, upgrades, highest_unlocked_level, completed_levels, spell_charges, level_stars, level_best_scores, settings)
+	var result: Error = _write_save(coins, next_level, upgrades, highest_unlocked_level, completed_levels, spell_charges, level_stars, level_best_scores, settings, career_stats, unlocked_achievements, claimed_achievements, unlocked_ships, equipped_ship_id)
 	if result != OK:
 		push_error("Could not save %s (%s)." % [SAVE_PATH, error_string(result)])
 		return
@@ -126,7 +167,7 @@ func advance_level() -> Error:
 	if not next_completed.has(finished_index):
 		next_completed.append(finished_index)
 		next_completed.sort()
-	var result: Error = _write_save(coins, next_level, upgrades, next_highest, next_completed, spell_charges, level_stars, level_best_scores, settings)
+	var result: Error = _write_save(coins, next_level, upgrades, next_highest, next_completed, spell_charges, level_stars, level_best_scores, settings, career_stats, unlocked_achievements, claimed_achievements, unlocked_ships, equipped_ship_id)
 	if result == OK:
 		current_level = next_level
 		highest_unlocked_level = next_highest
@@ -152,7 +193,7 @@ func purchase_upgrade(data: UpgradeData) -> bool:
 	var next_coins: int = coins - cost
 	var next_upgrades: Dictionary = upgrades.duplicate()
 	next_upgrades[data.id] = upgrade_level + 1
-	if _write_save(next_coins, current_level, next_upgrades, highest_unlocked_level, completed_levels, spell_charges, level_stars, level_best_scores, settings) != OK:
+	if _write_save(next_coins, current_level, next_upgrades, highest_unlocked_level, completed_levels, spell_charges, level_stars, level_best_scores, settings, career_stats, unlocked_achievements, claimed_achievements, unlocked_ships, equipped_ship_id) != OK:
 		return false
 
 	upgrades = next_upgrades
@@ -165,6 +206,131 @@ func get_spell_data(spell_id: String) -> SpellData:
 		if data.spell_id == spell_id:
 			return data
 	return null
+
+
+func get_ship_data(ship_id: String) -> ShipData:
+	for data: ShipData in SHIP_DEFINITIONS:
+		if data.ship_id == ship_id:
+			return data
+	return null
+
+
+func get_equipped_ship() -> ShipData:
+	var data: ShipData = get_ship_data(equipped_ship_id)
+	return data if data != null else SHIP_DEFINITIONS[0]
+
+
+func is_ship_unlocked(ship_id: String) -> bool:
+	return unlocked_ships.has(ship_id)
+
+
+func can_unlock_ship_by_stars(data: ShipData) -> bool:
+	return data != null and data.unlock_stars > 0 and get_total_stars() >= data.unlock_stars
+
+
+func unlock_ship(data: ShipData) -> bool:
+	if data == null or is_ship_unlocked(data.ship_id):
+		return false
+	var free_unlock: bool = can_unlock_ship_by_stars(data)
+	if not free_unlock and coins < data.unlock_cost:
+		return false
+	var next_coins: int = coins if free_unlock else coins - data.unlock_cost
+	var next_unlocked_ships: Array[String] = unlocked_ships.duplicate()
+	next_unlocked_ships.append(data.ship_id)
+	if _write_save(next_coins, current_level, upgrades, highest_unlocked_level, completed_levels, spell_charges, level_stars, level_best_scores, settings, career_stats, unlocked_achievements, claimed_achievements, next_unlocked_ships, data.ship_id) != OK:
+		return false
+	unlocked_ships = next_unlocked_ships
+	coins = next_coins
+	equipped_ship_id = data.ship_id
+	EventBus.ship_equipped.emit(data.ship_id)
+	return true
+
+
+func equip_ship(ship_id: String) -> bool:
+	if not is_ship_unlocked(ship_id) or equipped_ship_id == ship_id:
+		return false
+	if _write_save(coins, current_level, upgrades, highest_unlocked_level, completed_levels, spell_charges, level_stars, level_best_scores, settings, career_stats, unlocked_achievements, claimed_achievements, unlocked_ships, ship_id) != OK:
+		return false
+	equipped_ship_id = ship_id
+	EventBus.ship_equipped.emit(ship_id)
+	return true
+
+
+func get_achievement_progress(data: AchievementData) -> int:
+	if data == null:
+		return 0
+	var progress: int = 0
+	match data.metric:
+		AchievementData.MetricType.LEVEL_CLEAR:
+			progress = completed_levels.size()
+		AchievementData.MetricType.MAX_COMBO:
+			progress = _get_career_stat("best_combo")
+		AchievementData.MetricType.ZERO_DAMAGE_CLEAR:
+			progress = _get_career_stat("zero_damage_clears")
+		AchievementData.MetricType.METEORS_DESTROYED:
+			progress = _get_career_stat("meteors_destroyed")
+		AchievementData.MetricType.MINES_DESTROYED:
+			progress = _get_career_stat("mines_destroyed")
+		AchievementData.MetricType.SPELLS_CAST:
+			progress = _get_career_stat("spells_cast")
+		AchievementData.MetricType.BOSS_ONE_DEFEATED:
+			progress = _get_career_stat("boss_1_defeated")
+		AchievementData.MetricType.BOSS_TWO_DEFEATED:
+			progress = _get_career_stat("boss_2_defeated")
+		AchievementData.MetricType.TOTAL_STARS:
+			progress = get_total_stars()
+	return clampi(progress, 0, maxi(data.target_value, 0))
+
+
+func is_achievement_unlocked(achievement_id: String) -> bool:
+	return unlocked_achievements.has(achievement_id)
+
+
+func is_achievement_claimed(achievement_id: String) -> bool:
+	return claimed_achievements.has(achievement_id)
+
+
+func get_unclaimed_achievement_count() -> int:
+	var count: int = 0
+	for achievement_id: String in unlocked_achievements:
+		if not claimed_achievements.has(achievement_id):
+			count += 1
+	return count
+
+
+func claim_achievement(data: AchievementData) -> bool:
+	if data == null or not is_achievement_unlocked(data.id) or is_achievement_claimed(data.id):
+		return false
+	var next_coins: int = coins + data.reward_coins
+	var next_claimed: Array[String] = claimed_achievements.duplicate()
+	next_claimed.append(data.id)
+	var next_spell_charges: Dictionary = spell_charges.duplicate()
+	var changed_spell: bool = false
+	var spell_count: int = 0
+	if not data.reward_spell_id.is_empty() and data.reward_spell_count > 0:
+		var spell_data: SpellData = get_spell_data(data.reward_spell_id)
+		if spell_data != null:
+			var current_count: int = get_spell_charges(data.reward_spell_id)
+			if current_count >= spell_data.max_charges:
+				next_coins += FULL_SPELL_COIN_BONUS
+			else:
+				spell_count = mini(current_count + data.reward_spell_count, spell_data.max_charges)
+				next_spell_charges[data.reward_spell_id] = spell_count
+				changed_spell = true
+	if _write_save(next_coins, current_level, upgrades, highest_unlocked_level, completed_levels, next_spell_charges, level_stars, level_best_scores, settings, career_stats, unlocked_achievements, next_claimed, unlocked_ships, equipped_ship_id) != OK:
+		return false
+	claimed_achievements = next_claimed
+	spell_charges = next_spell_charges
+	coins = next_coins
+	if changed_spell:
+		EventBus.spell_charges_changed.emit(data.reward_spell_id, spell_count)
+	EventBus.achievement_claimed.emit(data.id)
+	return true
+
+
+func _get_career_stat(stat_id: String) -> int:
+	var value: Variant = career_stats.get(stat_id, 0)
+	return int(value) if _is_saved_integer(value, 0) else 0
 
 
 func get_spell_charges(spell_id: String) -> int:
@@ -200,7 +366,7 @@ func buy_spell(data: SpellData) -> bool:
 	var next_charges: Dictionary = spell_charges.duplicate()
 	var next_count: int = current_count + 1
 	next_charges[data.spell_id] = next_count
-	if _write_save(next_coins, current_level, upgrades, highest_unlocked_level, completed_levels, next_charges, level_stars, level_best_scores, settings) != OK:
+	if _write_save(next_coins, current_level, upgrades, highest_unlocked_level, completed_levels, next_charges, level_stars, level_best_scores, settings, career_stats, unlocked_achievements, claimed_achievements, unlocked_ships, equipped_ship_id) != OK:
 		return false
 
 	spell_charges = next_charges
@@ -291,6 +457,11 @@ func record_level_result(level_index: int, score: int, stars: int, won: bool) ->
 		next_stars,
 		next_scores,
 		settings,
+		career_stats,
+		unlocked_achievements,
+		claimed_achievements,
+		unlocked_ships,
+		equipped_ship_id,
 	)
 	if result == OK:
 		level_best_scores = next_scores
@@ -376,7 +547,7 @@ func _save_settings_with_warning() -> void:
 
 
 func save_game() -> Error:
-	return _write_save(coins, current_level, upgrades, highest_unlocked_level, completed_levels, spell_charges, level_stars, level_best_scores, settings)
+	return _write_save(coins, current_level, upgrades, highest_unlocked_level, completed_levels, spell_charges, level_stars, level_best_scores, settings, career_stats, unlocked_achievements, claimed_achievements, unlocked_ships, equipped_ship_id)
 
 
 func reset_save() -> Error:
@@ -385,7 +556,7 @@ func reset_save() -> Error:
 	var empty_spell_charges: Dictionary = {}
 	var reset_settings: Dictionary = settings.duplicate()
 	reset_settings["tutorial_seen"] = false
-	var result: Error = _write_save(STARTING_COINS, STARTING_LEVEL, empty_upgrades, 0, empty_completed_levels, empty_spell_charges, {}, {}, reset_settings)
+	var result: Error = _write_save(STARTING_COINS, STARTING_LEVEL, empty_upgrades, 0, empty_completed_levels, empty_spell_charges, {}, {}, reset_settings, DEFAULT_CAREER_STATS, [], [], ["starter"], "starter")
 	if result != OK:
 		return result
 
@@ -397,12 +568,18 @@ func reset_save() -> Error:
 	level_stars = {}
 	level_best_scores = {}
 	settings = reset_settings
+	career_stats = DEFAULT_CAREER_STATS.duplicate()
+	unlocked_achievements.clear()
+	claimed_achievements.clear()
+	unlocked_ships = ["starter"]
+	equipped_ship_id = "starter"
 	for data: SpellData in SPELL_DEFINITIONS:
 		EventBus.spell_charges_changed.emit(data.spell_id, 0)
 	if coins == STARTING_COINS:
 		EventBus.coins_changed.emit(coins)
 	else:
 		coins = STARTING_COINS
+	EventBus.ship_equipped.emit("starter")
 	return OK
 
 
@@ -416,6 +593,11 @@ func _write_save(
 	saved_level_stars: Dictionary,
 	saved_level_best_scores: Dictionary,
 	saved_settings: Dictionary,
+	saved_career_stats: Dictionary,
+	saved_unlocked_achievements: Array,
+	saved_claimed_achievements: Array,
+	saved_unlocked_ships: Array,
+	saved_equipped_ship_id: String,
 ) -> Error:
 	var file: FileAccess = FileAccess.open(TEMP_SAVE_PATH, FileAccess.WRITE)
 	if file == null:
@@ -431,6 +613,11 @@ func _write_save(
 		"level_stars": saved_level_stars,
 		"level_best_scores": saved_level_best_scores,
 		"settings": saved_settings,
+		"career_stats": saved_career_stats,
+		"unlocked_achievements": saved_unlocked_achievements,
+		"claimed_achievements": saved_claimed_achievements,
+		"unlocked_ships": saved_unlocked_ships,
+		"equipped_ship_id": saved_equipped_ship_id,
 	}
 	var written: bool = file.store_string(JSON.stringify(data))
 	file.close()
@@ -461,6 +648,11 @@ func load_game() -> Error:
 	var saved_level_stars: Variant = data.get("level_stars", {})
 	var saved_level_best_scores: Variant = data.get("level_best_scores", {})
 	var saved_settings: Variant = data.get("settings", {})
+	var saved_career_stats: Variant = data.get("career_stats", DEFAULT_CAREER_STATS)
+	var saved_unlocked_achievements: Variant = data.get("unlocked_achievements", [])
+	var saved_claimed_achievements: Variant = data.get("claimed_achievements", [])
+	var saved_unlocked_ships: Variant = data.get("unlocked_ships", ["starter"])
+	var saved_equipped_ship_id: Variant = data.get("equipped_ship_id", "starter")
 	if not _is_saved_integer(saved_coins, 0) or not _is_saved_integer(saved_level, 1):
 		return ERR_INVALID_DATA
 	if not saved_upgrades is Dictionary or not _is_saved_integer(saved_highest_unlocked, 0) or not saved_completed_levels is Array:
@@ -468,6 +660,8 @@ func load_game() -> Error:
 	if not saved_spell_charges is Dictionary:
 		return ERR_INVALID_DATA
 	if not saved_level_stars is Dictionary or not saved_level_best_scores is Dictionary or not saved_settings is Dictionary:
+		return ERR_INVALID_DATA
+	if not saved_career_stats is Dictionary or not saved_unlocked_achievements is Array or not saved_claimed_achievements is Array or not saved_unlocked_ships is Array or not saved_equipped_ship_id is String:
 		return ERR_INVALID_DATA
 
 	var next_current_level: int = clampi(int(saved_level), STARTING_LEVEL, LEVELS.size())
@@ -521,6 +715,37 @@ func load_game() -> Error:
 		"drag_sensitivity": _loaded_setting_float(raw_settings, "drag_sensitivity", DEFAULT_DRAG_SENSITIVITY, MIN_DRAG_SENSITIVITY, MAX_DRAG_SENSITIVITY),
 		"tutorial_seen": raw_settings.get("tutorial_seen", false) if raw_settings.get("tutorial_seen", false) is bool else false,
 	}
+	var next_career_stats: Dictionary = DEFAULT_CAREER_STATS.duplicate()
+	var raw_career_stats: Dictionary = saved_career_stats as Dictionary
+	for stat_id: String in DEFAULT_CAREER_STATS:
+		var raw_stat: Variant = raw_career_stats.get(stat_id, 0)
+		if not _is_saved_integer(raw_stat, 0):
+			return ERR_INVALID_DATA
+		next_career_stats[stat_id] = int(raw_stat)
+	var next_unlocked_achievements: Array[String] = []
+	for entry: Variant in saved_unlocked_achievements as Array:
+		if not entry is String:
+			return ERR_INVALID_DATA
+		var achievement_id: String = str(entry)
+		if _get_achievement_definition(achievement_id) != null and not next_unlocked_achievements.has(achievement_id):
+			next_unlocked_achievements.append(achievement_id)
+	var next_claimed_achievements: Array[String] = []
+	for entry: Variant in saved_claimed_achievements as Array:
+		if not entry is String:
+			return ERR_INVALID_DATA
+		var achievement_id: String = str(entry)
+		if next_unlocked_achievements.has(achievement_id) and not next_claimed_achievements.has(achievement_id):
+			next_claimed_achievements.append(achievement_id)
+	var next_unlocked_ships: Array[String] = ["starter"]
+	for entry: Variant in saved_unlocked_ships as Array:
+		if not entry is String:
+			return ERR_INVALID_DATA
+		var ship_id: String = str(entry)
+		if get_ship_data(ship_id) != null and not next_unlocked_ships.has(ship_id):
+			next_unlocked_ships.append(ship_id)
+	var next_equipped_ship_id: String = str(saved_equipped_ship_id)
+	if not next_unlocked_ships.has(next_equipped_ship_id):
+		next_equipped_ship_id = "starter"
 
 	current_level = next_current_level
 	highest_unlocked_level = next_highest_unlocked
@@ -530,9 +755,15 @@ func load_game() -> Error:
 	level_stars = next_level_stars
 	level_best_scores = next_level_best_scores
 	settings = next_settings
+	career_stats = next_career_stats
+	unlocked_achievements = next_unlocked_achievements
+	claimed_achievements = next_claimed_achievements
+	unlocked_ships = next_unlocked_ships
+	equipped_ship_id = next_equipped_ship_id
 	for spell_data: SpellData in SPELL_DEFINITIONS:
 		EventBus.spell_charges_changed.emit(spell_data.spell_id, get_spell_charges(spell_data.spell_id))
 	coins = int(saved_coins)
+	_evaluate_achievements(false)
 	return OK
 
 
@@ -558,6 +789,82 @@ func _on_level_completed(level_number: int) -> void:
 	var result: Error = advance_level()
 	if result != OK:
 		push_warning("Could not save %s (%s)." % [SAVE_PATH, error_string(result)])
+	else:
+		_evaluate_achievements()
+		var save_result: Error = save_game()
+		if save_result != OK:
+			push_warning("Could not save %s (%s)." % [SAVE_PATH, error_string(save_result)])
+
+
+func _get_achievement_definition(achievement_id: String) -> AchievementData:
+	for data: AchievementData in ACHIEVEMENT_DEFINITIONS:
+		if data.id == achievement_id:
+			return data
+	return null
+
+
+func _evaluate_achievements(emit_unlock_events: bool = true) -> void:
+	for data: AchievementData in ACHIEVEMENT_DEFINITIONS:
+		if unlocked_achievements.has(data.id) or get_achievement_progress(data) < data.target_value:
+			continue
+		unlocked_achievements.append(data.id)
+		if emit_unlock_events:
+			EventBus.achievement_unlocked.emit(data)
+
+
+func _increment_career_stat(stat_id: String, amount: int = 1) -> void:
+	career_stats[stat_id] = _get_career_stat(stat_id) + amount
+
+
+func _on_enemy_killed(enemy_data: EnemyData, _world_position: Vector2) -> void:
+	if enemy_data is BossData:
+		var boss_data: BossData = enemy_data as BossData
+		if boss_data.boss_archetype == BossData.BossArchetype.CRUISER:
+			_increment_career_stat("boss_1_defeated")
+		else:
+			_increment_career_stat("boss_2_defeated")
+	_evaluate_achievements()
+
+
+func _on_meteor_destroyed(_world_position: Vector2, _tint: Color) -> void:
+	if Engine.get_physics_frames() == _last_player_hit_frame:
+		return
+	_increment_career_stat("meteors_destroyed")
+	_evaluate_achievements()
+
+
+func _on_mine_popped(_world_position: Vector2, _tint: Color) -> void:
+	_increment_career_stat("mines_destroyed")
+	_evaluate_achievements()
+
+
+func _on_spell_cast(_spell_id: String) -> void:
+	_increment_career_stat("spells_cast")
+	_evaluate_achievements()
+
+
+func _on_score_changed(_score: int, combo: int, _multiplier: int) -> void:
+	if combo > _get_career_stat("best_combo"):
+		career_stats["best_combo"] = combo
+		_evaluate_achievements()
+
+
+func _on_run_summary_ready(summary: Dictionary) -> void:
+	var won_value: Variant = summary.get("won", false)
+	var damage_value: Variant = summary.get("damage_taken", 0)
+	var max_combo_value: Variant = summary.get("max_combo", 0)
+	if won_value is bool and bool(won_value) and _is_saved_integer(damage_value, 0) and int(damage_value) == 0:
+		_increment_career_stat("zero_damage_clears")
+	if _is_saved_integer(max_combo_value, 0):
+		career_stats["best_combo"] = maxi(_get_career_stat("best_combo"), int(max_combo_value))
+	_evaluate_achievements()
+	var result: Error = save_game()
+	if result != OK:
+		push_warning("Could not save %s (%s)." % [SAVE_PATH, error_string(result)])
+
+
+func _on_player_hit(_damage: float) -> void:
+	_last_player_hit_frame = Engine.get_physics_frames()
 
 
 func _on_player_died() -> void:

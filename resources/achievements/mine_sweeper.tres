@@ -1,0 +1,12 @@
+[gd_resource type="Resource" script_class="AchievementData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://resources/achievement_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "mine_sweeper"
+display_name = "Mine Sweeper"
+description = "Destroy 8 floating Milk Mines."
+metric = 4
+target_value = 8
+reward_coins = 45

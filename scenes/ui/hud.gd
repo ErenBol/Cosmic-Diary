@@ -28,6 +28,9 @@ var _time_slow_remaining: float = 0.0
 var _weapon_remaining: float = 0.0
 var _banner_tween: Tween
 var _tutorial_tween: Tween
+var _toast_tween: Tween
+var _toast_queue: Array[AchievementData] = []
+var _toast_showing: bool = false
 var _run_active: bool = true
 var _spell_cooldowns: Dictionary[String, float] = {}
 var _spell_buttons: Dictionary[String, Button] = {}
@@ -74,6 +77,9 @@ var _last_summary: Dictionary = {}
 @onready var _pause_button: Button = $TopBar/Content/Right/PauseButton
 @onready var _mute_button: Button = $TopBar/Content/Right/MuteButton
 @onready var _banner: Label = $Announcement
+@onready var _achievement_toast: PanelContainer = $AchievementToast
+@onready var _toast_title: Label = $AchievementToast/Margin/Row/Text/Title
+@onready var _toast_subtitle: Label = $AchievementToast/Margin/Row/Text/Subtitle
 @onready var _pause_overlay: ColorRect = $PauseOverlay
 @onready var _resume_button: Button = $PauseOverlay/Center/Panel/Buttons/Resume
 @onready var _pause_settings_button: Button = $PauseOverlay/Center/Panel/Buttons/Settings
@@ -101,6 +107,7 @@ func _ready() -> void:
 	EventBus.player_died.connect(_on_player_died)
 	EventBus.spell_charges_changed.connect(_on_spell_charges_changed)
 	EventBus.spell_cast.connect(_on_spell_cast)
+	EventBus.achievement_unlocked.connect(_on_achievement_unlocked)
 	_continue_run_button.pressed.connect(_on_continue_run_pressed)
 	_shop_button.pressed.connect(_on_shop_pressed)
 	_level_select_button.pressed.connect(_on_level_select_pressed)
@@ -140,6 +147,9 @@ func _apply_safe_area() -> void:
 
 	_banner.offset_top = TOP_BAR_HEIGHT + 32.0 + safe.y
 	_banner.offset_bottom = TOP_BAR_HEIGHT + 64.0 + safe.y
+
+	_achievement_toast.offset_top = TOP_BAR_HEIGHT + 8.0 + safe.y
+	_achievement_toast.offset_bottom = TOP_BAR_HEIGHT + 66.0 + safe.y
 
 	_spell_bar.offset_right = -18.0 - safe.z
 	_spell_bar.offset_left = -18.0 - SPELL_BAR_WIDTH - safe.z
@@ -517,3 +527,32 @@ func _show_announcement(message: String) -> void:
 	_banner_tween.tween_interval(1.05)
 	_banner_tween.tween_property(_banner, "modulate:a", 0.0, 0.25)
 	_banner_tween.tween_callback(_banner.hide)
+
+
+func _on_achievement_unlocked(data: AchievementData) -> void:
+	if data == null:
+		return
+	_toast_queue.append(data)
+	if not _toast_showing:
+		_show_next_toast()
+
+
+func _show_next_toast() -> void:
+	if _toast_queue.is_empty():
+		_toast_showing = false
+		_achievement_toast.hide()
+		return
+	_toast_showing = true
+	var data: AchievementData = _toast_queue.pop_front()
+	_toast_title.text = "MEDAL UNLOCKED!"
+	_toast_subtitle.text = "%s  •  Claim in Hangar" % data.display_name
+	_achievement_toast.modulate.a = 0.0
+	_achievement_toast.show()
+	AudioManager.play_sfx("powerup", 0.04)
+	if _toast_tween != null:
+		_toast_tween.kill()
+	_toast_tween = create_tween()
+	_toast_tween.tween_property(_achievement_toast, "modulate:a", 1.0, 0.2)
+	_toast_tween.tween_interval(2.2)
+	_toast_tween.tween_property(_achievement_toast, "modulate:a", 0.0, 0.3)
+	_toast_tween.tween_callback(_show_next_toast)

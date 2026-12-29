@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="ShipData" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://resources/ship_data.gd" id="1"]
+[ext_resource type="Texture2D" path="res://assets/sprites/characters/ship_valkyrie.png" id="2"]
+
+[resource]
+script = ExtResource("1")
+ship_id = "valkyrie"
+display_name = "Nova Valkyrie"
+perk_summary = "+15% Damage, +10% Score, +1 Free Nova each run."
+sprite_texture = ExtResource("2")
+unlock_cost = 260
+unlock_stars = 14
+damage_mult = 1.15
+score_mult = 1.1
+starting_free_spell_id = "nova_bomb"
+accent_color = Color(1, 0.361, 0.467, 1)

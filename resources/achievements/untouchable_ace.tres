@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="AchievementData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://resources/achievement_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "untouchable_ace"
+display_name = "Untouchable Ace"
+description = "Clear any level without taking HP damage."
+metric = 2
+target_value = 1
+reward_coins = 60
+reward_spell_id = "nova_bomb"
+reward_spell_count = 1

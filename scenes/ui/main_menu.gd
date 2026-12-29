@@ -3,6 +3,7 @@ extends Node2D
 const LEVEL_SELECT_PATH: String = "res://scenes/ui/level_select.tscn"
 const MAIN_MENU_SHIP_BOB: float = 12.0
 const MAIN_MENU_BOB_SECONDS: float = 2.4
+const PREVIEW_TARGET_WIDTH: float = 188.0
 
 var _bob_tween: Tween
 
@@ -11,18 +12,25 @@ var _bob_tween: Tween
 @onready var _panel_margin: MarginContainer = $UI/Panel/Margin
 @onready var _play_button: Button = $UI/Panel/Margin/Content/Play
 @onready var _shop_button: Button = $UI/Panel/Margin/Content/Shop
+@onready var _hangar_button: Button = $UI/Panel/Margin/Content/Hangar
 @onready var _audio_button: Button = $UI/Panel/Margin/Content/BottomButtons/Audio
 @onready var _settings_button: Button = $UI/Panel/Margin/Content/BottomButtons/Settings
 @onready var _upgrade_shop: UpgradeShop = $UpgradeShop
 @onready var _settings_overlay: SettingsOverlay = $SettingsOverlay
+@onready var _hangar_overlay: HangarOverlay = $HangarOverlay
 
 
 func _ready() -> void:
 	_play_button.pressed.connect(_open_level_select)
 	_shop_button.pressed.connect(_open_shop)
+	_hangar_button.pressed.connect(_open_hangar)
 	_audio_button.pressed.connect(_toggle_audio)
 	_settings_button.pressed.connect(_open_settings)
+	EventBus.ship_equipped.connect(_on_ship_equipped)
+	EventBus.achievement_claimed.connect(_on_achievement_changed)
 	_refresh_audio_button()
+	_refresh_ship_preview()
+	_refresh_hangar_badge()
 	get_viewport().size_changed.connect(_apply_safe_area)
 	_apply_safe_area()
 
@@ -31,6 +39,8 @@ func _notification(what: int) -> void:
 	if what == NOTIFICATION_WM_GO_BACK_REQUEST:
 		if _settings_overlay.visible:
 			_settings_overlay.close_overlay()
+		elif _hangar_overlay.visible:
+			_hangar_overlay.close_overlay()
 		elif _upgrade_shop.visible:
 			_upgrade_shop.close_overlay()
 		else:
@@ -41,6 +51,9 @@ func _unhandled_input(event: InputEvent) -> void:
 	if event.is_action_pressed(&"ui_cancel"):
 		if _settings_overlay.visible:
 			_settings_overlay.close_overlay()
+			get_viewport().set_input_as_handled()
+		elif _hangar_overlay.visible:
+			_hangar_overlay.close_overlay()
 			get_viewport().set_input_as_handled()
 		elif _upgrade_shop.visible:
 			_upgrade_shop.close_overlay()
@@ -53,9 +66,9 @@ func _apply_safe_area() -> void:
 	var y_shift: float = (safe.y - safe.w) * 0.5
 	_panel.offset_left = 0.0
 	_panel.offset_right = -safe.z
-	_panel.offset_top = -236.0 + y_shift
-	_panel.offset_bottom = 236.0 + y_shift
-	UISafeArea.apply_to_margin_container(_panel_margin, Vector4(38.0, 34.0, 38.0, 34.0), get_viewport())
+	_panel.offset_top = -256.0 + y_shift
+	_panel.offset_bottom = 256.0 + y_shift
+	UISafeArea.apply_to_margin_container(_panel_margin, Vector4(36.0, 28.0, 36.0, 28.0), get_viewport())
 
 	var preview_x: float = maxf(safe.x + 120.0, viewport_size.x * 0.22)
 	var preview_y: float = viewport_size.y * 0.5
@@ -83,6 +96,34 @@ func _open_shop() -> void:
 func _open_settings() -> void:
 	AudioManager.play_sfx("ui_click")
 	_settings_overlay.open()
+
+
+func _open_hangar() -> void:
+	AudioManager.play_sfx("ui_click")
+	_hangar_overlay.open()
+
+
+func _on_ship_equipped(_ship_id: String) -> void:
+	_refresh_ship_preview()
+
+
+func _on_achievement_changed(_achievement_id: String) -> void:
+	_refresh_hangar_badge()
+
+
+func _refresh_ship_preview() -> void:
+	var ship: ShipData = GameState.get_equipped_ship()
+	if ship == null or ship.sprite_texture == null:
+		return
+	_player_preview.texture = ship.sprite_texture
+	var tex_width: float = ship.sprite_texture.get_size().x
+	if tex_width > 0.0:
+		_player_preview.scale = Vector2.ONE * (PREVIEW_TARGET_WIDTH / tex_width)
+
+
+func _refresh_hangar_badge() -> void:
+	var unclaimed: int = GameState.get_unclaimed_achievement_count()
+	_hangar_button.text = "HANGAR & MEDALS (%d)" % unclaimed if unclaimed > 0 else "HANGAR & MEDALS"
 
 
 func _toggle_audio() -> void:

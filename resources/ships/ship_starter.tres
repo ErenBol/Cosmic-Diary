@@ -1,0 +1,12 @@
+[gd_resource type="Resource" script_class="ShipData" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://resources/ship_data.gd" id="1"]
+[ext_resource type="Texture2D" path="res://assets/sprites/characters/player_ship.png" id="2"]
+
+[resource]
+script = ExtResource("1")
+ship_id = "starter"
+display_name = "Dairy Shuttle"
+perk_summary = "Balanced starfighter. Reliable across every sector."
+sprite_texture = ExtResource("2")
+accent_color = Color(0.18, 0.769, 0.714, 1)

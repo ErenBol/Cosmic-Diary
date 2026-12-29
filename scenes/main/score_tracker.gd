@@ -75,7 +75,9 @@ func _award_score(base_score: int, world_position: Vector2) -> void:
 	_max_combo = maxi(_max_combo, _combo)
 	_combo_timer = COMBO_WINDOW_SECONDS
 	_multiplier = 1 if _combo < 3 else (2 if _combo < 6 else (3 if _combo < 10 else (4 if _combo < 15 else 5)))
-	_score += base_score * _multiplier
+	var ship: ShipData = GameState.get_equipped_ship()
+	var score_mult: float = ship.score_mult if ship != null else 1.0
+	_score += int(roundf(float(base_score * _multiplier) * score_mult))
 	EventBus.score_changed.emit(_score, _combo, _multiplier)
 	if _multiplier > previous_multiplier:
 		EventBus.callout_requested.emit(world_position + Vector2(0.0, -28.0), "COMBO x%d!" % _multiplier, Color("#FFD166"))

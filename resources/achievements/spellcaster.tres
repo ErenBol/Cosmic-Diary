@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="AchievementData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://resources/achievement_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "spellcaster"
+display_name = "Spellcaster"
+description = "Cast 5 active spells in combat."
+metric = 5
+target_value = 5
+reward_coins = 50
+reward_spell_id = "emp_zap"
+reward_spell_count = 1

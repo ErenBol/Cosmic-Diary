@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="ShipData" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://resources/ship_data.gd" id="1"]
+[ext_resource type="Texture2D" path="res://assets/sprites/characters/ship_interceptor.png" id="2"]
+
+[resource]
+script = ExtResource("1")
+ship_id = "interceptor"
+display_name = "Cream Interceptor"
+perk_summary = "+18% Fire Rate, +15% Agility, -1 Max HP."
+sprite_texture = ExtResource("2")
+unlock_cost = 120
+unlock_stars = 6
+max_hp_mod = -1
+fire_rate_mult = 1.18
+drag_agility_mult = 1.15
+accent_color = Color(0.376, 0.647, 0.98, 1)

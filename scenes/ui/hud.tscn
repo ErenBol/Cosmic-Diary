@@ -1,4 +1,4 @@
-[gd_scene load_steps=18 format=3]
+[gd_scene load_steps=19 format=3]
 
 [ext_resource type="Script" path="res://scenes/ui/hud.gd" id="1_hud"]
 [ext_resource type="Theme" path="res://scenes/ui/overlay_theme.tres" id="2_theme"]
@@ -10,6 +10,7 @@
 [ext_resource type="Texture2D" path="res://assets/sprites/ui/icon_star.svg" id="8_star"]
 [ext_resource type="Texture2D" path="res://assets/sprites/ui/icon_settings.svg" id="9_settings"]
 [ext_resource type="PackedScene" path="res://scenes/ui/settings_overlay.tscn" id="10_settings_overlay"]
+[ext_resource type="Texture2D" path="res://assets/sprites/ui/icon_medal.svg" id="11_medal"]
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_boss_track"]
 bg_color = Color(0.102, 0.125, 0.22, 1)
@@ -201,6 +202,61 @@ theme_override_colors/font_outline_color = Color(0.045, 0.062, 0.09, 1)
 theme_override_constants/outline_size = 5
 theme_override_font_sizes/font_size = 20
 horizontal_alignment = 1
+
+[node name="AchievementToast" type="PanelContainer" parent="."]
+visible = false
+anchor_left = 0.5
+anchor_right = 0.5
+offset_left = -210.0
+offset_top = 64.0
+offset_right = 210.0
+offset_bottom = 122.0
+grow_horizontal = 2
+mouse_filter = 2
+theme = ExtResource("2_theme")
+
+[node name="Margin" type="MarginContainer" parent="AchievementToast"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/margin_left = 14
+theme_override_constants/margin_top = 6
+theme_override_constants/margin_right = 14
+theme_override_constants/margin_bottom = 6
+
+[node name="Row" type="HBoxContainer" parent="AchievementToast/Margin"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 12
+
+[node name="Icon" type="TextureRect" parent="AchievementToast/Margin/Row"]
+custom_minimum_size = Vector2(36, 36)
+layout_mode = 2
+size_flags_vertical = 4
+mouse_filter = 2
+texture = ExtResource("11_medal")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="Text" type="VBoxContainer" parent="AchievementToast/Margin/Row"]
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 4
+mouse_filter = 2
+theme_override_constants/separation = 1
+
+[node name="Title" type="Label" parent="AchievementToast/Margin/Row/Text"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_colors/font_color = Color(1, 0.82, 0.42, 1)
+theme_override_font_sizes/font_size = 15
+text = "MEDAL UNLOCKED!"
+
+[node name="Subtitle" type="Label" parent="AchievementToast/Margin/Row/Text"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_colors/font_color = Color(0.95, 0.98, 1, 1)
+theme_override_font_sizes/font_size = 14
+text = "Sharpshooter  •  Claim in Hangar"
 
 [node name="CombatStatus" type="HBoxContainer" parent="."]
 anchor_right = 1.0

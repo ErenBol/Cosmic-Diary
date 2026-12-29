@@ -49,17 +49,22 @@ var _initial_focus_done: bool = false
 @onready var _stars_label: Label = $TopBar/Content/Stars
 @onready var _coins_label: Label = $TopBar/Content/Coins
 @onready var _back_button: Button = $TopBar/Content/Back
+@onready var _hangar_button: Button = $TopBar/Content/Hangar
 @onready var _shop_button: Button = $TopBar/Content/Shop
 @onready var _upgrade_shop: UpgradeShop = $UpgradeShop
+@onready var _hangar_overlay: HangarOverlay = $HangarOverlay
 
 
 func _ready() -> void:
 	_back_button.pressed.connect(_go_back)
+	_hangar_button.pressed.connect(_open_hangar)
 	_shop_button.pressed.connect(_open_shop)
 	_map_viewport.gui_input.connect(_on_map_gui_input)
 	EventBus.coins_changed.connect(_on_coins_changed)
+	EventBus.achievement_claimed.connect(_on_achievement_claimed)
 	_on_coins_changed(GameState.coins)
 	_stars_label.text = "★ %d / %d" % [GameState.get_total_stars(), GameState.get_max_total_stars()]
+	_refresh_hangar_badge()
 	get_viewport().size_changed.connect(_on_viewport_resized)
 	_apply_safe_area()
 	_build_level_map()
@@ -80,10 +85,22 @@ func _process(delta: float) -> void:
 
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_WM_GO_BACK_REQUEST:
-		if _upgrade_shop.visible:
+		if _hangar_overlay.visible:
+			_hangar_overlay.close_overlay()
+		elif _upgrade_shop.visible:
 			_upgrade_shop.close_overlay()
 		else:
 			_go_back()
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	if event.is_action_pressed(&"ui_cancel"):
+		if _hangar_overlay.visible:
+			_hangar_overlay.close_overlay()
+			get_viewport().set_input_as_handled()
+		elif _upgrade_shop.visible:
+			_upgrade_shop.close_overlay()
+			get_viewport().set_input_as_handled()
 
 
 func _on_viewport_resized() -> void:
@@ -384,3 +401,17 @@ func _go_back() -> void:
 func _open_shop() -> void:
 	AudioManager.play_sfx("ui_click")
 	_upgrade_shop.open_menu()
+
+
+func _open_hangar() -> void:
+	AudioManager.play_sfx("ui_click")
+	_hangar_overlay.open()
+
+
+func _on_achievement_claimed(_achievement_id: String) -> void:
+	_refresh_hangar_badge()
+
+
+func _refresh_hangar_badge() -> void:
+	var unclaimed: int = GameState.get_unclaimed_achievement_count()
+	_hangar_button.text = "Hangar (%d)" % unclaimed if unclaimed > 0 else "Hangar"

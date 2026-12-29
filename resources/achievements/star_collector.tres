@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="AchievementData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://resources/achievement_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "star_collector"
+display_name = "Star Collector"
+description = "Earn 9 total stars across sectors."
+metric = 8
+target_value = 9
+reward_coins = 80
+reward_spell_id = "orbital_wingman"
+reward_spell_count = 1

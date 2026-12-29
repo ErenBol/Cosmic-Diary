@@ -1,9 +1,11 @@
-[gd_scene load_steps=5 format=3]
+[gd_scene load_steps=7 format=3]
 
 [ext_resource type="Script" path="res://scenes/ui/level_select.gd" id="1_select"]
 [ext_resource type="Script" path="res://scenes/main/scrolling_background.gd" id="2_background"]
 [ext_resource type="Theme" path="res://scenes/ui/overlay_theme.tres" id="3_theme"]
 [ext_resource type="PackedScene" path="res://scenes/ui/upgrade_shop.tscn" id="4_shop"]
+[ext_resource type="PackedScene" path="res://scenes/ui/hangar_overlay.tscn" id="5_hangar"]
+[ext_resource type="Texture2D" path="res://assets/sprites/ui/icon_medal.svg" id="6_medal"]
 
 [node name="LevelSelect" type="Control"]
 anchors_preset = 15
@@ -66,8 +68,17 @@ horizontal_alignment = 2
 vertical_alignment = 1
 text = "COINS  0"
 
+[node name="Hangar" type="Button" parent="TopBar/Content"]
+custom_minimum_size = Vector2(144, 48)
+layout_mode = 2
+size_flags_vertical = 4
+focus_mode = 0
+icon = ExtResource("6_medal")
+expand_icon = true
+text = "Hangar"
+
 [node name="Shop" type="Button" parent="TopBar/Content"]
-custom_minimum_size = Vector2(124, 48)
+custom_minimum_size = Vector2(114, 48)
 layout_mode = 2
 size_flags_vertical = 4
 focus_mode = 0
@@ -102,3 +113,5 @@ text = "Drag anywhere to explore the star chart. Tap an unlocked planet to launc
 horizontal_alignment = 1
 
 [node name="UpgradeShop" parent="." instance=ExtResource("4_shop")]
+
+[node name="HangarOverlay" parent="." instance=ExtResource("5_hangar")]
