@@ -6,13 +6,13 @@
 [resource]
 script = ExtResource("1_boss")
 id = "boss_sentinel"
-max_hp = 72.0
+max_hp = 135.0
 sprite_texture = ExtResource("2_sprite")
 target_width = 280.0
 speed = 250.0
 can_shoot = true
-fire_interval = 3.5
-projectile_speed = 320.0
+fire_interval = 2.8
+projectile_speed = 350.0
 coin_value = 0
 contact_damage = 1
 color = Color(0.36, 0.42, 0.56, 1)

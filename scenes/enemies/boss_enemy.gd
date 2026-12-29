@@ -4,7 +4,7 @@ extends BaseEnemy
 enum AttackState { PATROL, BEAM_WARNING, BEAM_ACTIVE }
 
 const BASE_ENEMY_SCENE: PackedScene = preload("res://scenes/enemies/base_enemy.tscn")
-const BOSS_SCALE_MULT: float = 1.05
+const BOSS_SCALE_MULT: float = 1.18
 const PHASE_TWO_HEALTH_FRACTION: float = 0.5
 const FIRST_ATTACK_DELAY: float = 0.55
 const BEAM_WARNING_SECONDS: float = 0.85

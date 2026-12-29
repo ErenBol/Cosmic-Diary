@@ -48,6 +48,7 @@ func _ready() -> void:
 	_last_coin_total = GameState.coins
 	_bgm_player.stream = load(BGM_PATH) as AudioStream
 	_bgm_player.finished.connect(_on_bgm_finished)
+	apply_volume_settings()
 	if DisplayServer.get_name() != "headless":
 		_bgm_player.play()
 
@@ -82,15 +83,24 @@ func _exit_tree() -> void:
 func play_sfx(key: String, pitch_jitter: float = 0.08, volume_db: float = 0.0) -> void:
 	if DisplayServer.get_name() == "headless":
 		return
+	var sfx_vol: float = GameState.get_sfx_volume()
+	if sfx_vol <= 0.001:
+		return
 	var stream: AudioStream = _get_stream(key)
 	if stream == null:
 		return
 	var player: AudioStreamPlayer = _get_available_player()
 	player.stream = stream
-	player.volume_db = volume_db
+	player.volume_db = volume_db + linear_to_db(sfx_vol)
 	var jitter: float = clampf(pitch_jitter, 0.0, PITCH_JITTER_MAX)
 	player.pitch_scale = randf_range(1.0 - jitter, 1.0 + jitter)
 	player.play()
+
+
+func apply_volume_settings() -> void:
+	var bgm_vol: float = GameState.get_bgm_volume()
+	if _bgm_player != null:
+		_bgm_player.volume_db = linear_to_db(bgm_vol) if bgm_vol > 0.001 else -80.0
 
 
 func toggle_mute() -> bool:

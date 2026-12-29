@@ -6,9 +6,9 @@
 script = ExtResource("1_upgrade")
 id = "firepower"
 display_name = "Firepower"
-description = "+20% projectile damage per level."
+description = "+14% projectile damage per level."
 base_cost = 25
 cost_step = 20
 max_level = 5
-value_per_level = 0.2
+value_per_level = 0.14
 

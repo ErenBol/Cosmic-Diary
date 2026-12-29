@@ -8,6 +8,7 @@ const DOUBLE_ATTACK_COLOR: Color = Color("#FB923C")
 const NOVA_CORAL_COLOR: Color = Color("#FF5C77")
 const MILK_CORE_COLOR: Color = Color("#FFF7E8")
 const WINGMAN_TEAL_COLOR: Color = Color("#2EC4B6")
+const FLOATING_TEXT_SCRIPT: Script = preload("res://scenes/vfx/floating_text.gd")
 
 var _camera_shake: Tween
 var _ignore_initial_coins_changed: bool = true
@@ -26,6 +27,7 @@ func _ready() -> void:
 	EventBus.spell_cast.connect(_on_spell_cast)
 	EventBus.mine_popped.connect(_on_mine_popped)
 	EventBus.meteor_destroyed.connect(_on_meteor_destroyed)
+	EventBus.callout_requested.connect(_on_callout_requested)
 
 
 func _on_enemy_killed(enemy_data: EnemyData, world_position: Vector2) -> void:
@@ -48,6 +50,7 @@ func _on_powerup_activated(powerup_id: StringName, duration: float) -> void:
 
 func _on_player_hit(_damage: float) -> void:
 	_shake_camera(5.0, 0.15)
+	_vibrate(45)
 
 
 func _on_boss_beam_fired() -> void:
@@ -59,6 +62,8 @@ func _on_boss_defeated(world_position: Vector2) -> void:
 	_emit_burst(world_position + Vector2(16.0, -10.0), Color("#2EC4B6"), 28, PARTICLE_CIRCLE, 55.0, 180.0, 0.9)
 	_emit_burst(world_position + Vector2(-14.0, 12.0), Color("#FF5C77"), 24, PARTICLE_STAR, 65.0, 190.0, 0.8)
 	_shake_camera(10.0, 0.35)
+	_vibrate(110)
+	_spawn_callout(world_position + Vector2(0.0, -34.0), "+12 COINS!", GOLD_COLOR)
 
 
 func _on_nova_bomb_detonated(world_position: Vector2) -> void:
@@ -66,6 +71,7 @@ func _on_nova_bomb_detonated(world_position: Vector2) -> void:
 	_emit_burst(world_position, NOVA_CORAL_COLOR, 26, PARTICLE_STAR, 80.0, 235.0, 0.95)
 	_emit_burst(world_position, GOLD_COLOR, 16, PARTICLE_STAR, 60.0, 180.0, 0.8)
 	_shake_camera(9.0, 0.30)
+	_vibrate(65)
 
 
 func _on_spell_cast(spell_id: String) -> void:
@@ -73,8 +79,27 @@ func _on_spell_cast(spell_id: String) -> void:
 		"emp_zap":
 			_emit_burst(_get_player_position(), TIME_SLOW_COLOR, 18, PARTICLE_STAR, 75.0, 210.0, 0.85)
 			_shake_camera(3.5, 0.16)
+			_vibrate(30)
 		"orbital_wingman":
 			_emit_burst(_get_player_position(), WINGMAN_TEAL_COLOR, 14, PARTICLE_STAR, 45.0, 130.0, 0.7)
+
+
+func _on_callout_requested(world_position: Vector2, text: String, tint: Color) -> void:
+	_spawn_callout(world_position, text, tint)
+
+
+func _spawn_callout(world_position: Vector2, text: String, tint: Color) -> void:
+	var floating_text: FloatingText = FLOATING_TEXT_SCRIPT.new() as FloatingText
+	floating_text.position = to_local(world_position)
+	add_child(floating_text)
+	floating_text.setup(text, tint)
+
+
+func _vibrate(duration_ms: int) -> void:
+	if not GameState.is_haptics_enabled() or DisplayServer.get_name() == "headless":
+		return
+	if OS.get_name() == "Android" or OS.get_name() == "iOS":
+		Input.vibrate_handheld(duration_ms)
 
 
 func _on_mine_popped(world_position: Vector2, tint: Color) -> void:

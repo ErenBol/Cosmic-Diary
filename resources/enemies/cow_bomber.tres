@@ -6,7 +6,7 @@
 [resource]
 script = ExtResource("1_enemy")
 id = "cow_bomber"
-max_hp = 6.0
+max_hp = 12.0
 speed = 148.0
 move_pattern = 1
 behavior_type = 2
@@ -19,4 +19,4 @@ size = 30.0
 sprite_texture = ExtResource("2_sprite")
 target_width = 88.0
 chase_y_speed = 0.0
-mine_drop_interval = 2.0
+mine_drop_interval = 1.75

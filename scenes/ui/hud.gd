@@ -8,6 +8,9 @@ const SPELL_EMPTY_ALPHA: float = 0.35
 const SPELL_COOLDOWN_ALPHA: float = 0.65
 const SPELL_PRIMARY_TEXT: Color = Color("#F8FAFC")
 const SPELL_MUTED_TEXT: Color = Color("#94A3B8")
+const UNEARNED_STAR_TINT: Color = Color(0.24, 0.28, 0.40, 0.65)
+const COMBO_GOLD: Color = Color("#FFD166")
+const COMBO_CORAL: Color = Color("#FF5C77")
 const TOP_BAR_HEIGHT: float = 56.0
 const SPELL_BAR_WIDTH: float = 212.0
 const SPELL_BAR_HEIGHT: float = 64.0
@@ -24,15 +27,19 @@ var _double_attack_remaining: float = 0.0
 var _time_slow_remaining: float = 0.0
 var _weapon_remaining: float = 0.0
 var _banner_tween: Tween
+var _tutorial_tween: Tween
 var _run_active: bool = true
 var _spell_cooldowns: Dictionary[String, float] = {}
 var _spell_buttons: Dictionary[String, Button] = {}
 var _heart_slots: Array[TextureRect] = []
+var _last_summary: Dictionary = {}
 
 @onready var _top_bar: PanelContainer = $TopBar
 @onready var _hearts_container: HBoxContainer = $TopBar/Content/Left/Hearts
 @onready var _health_numeric: Label = $TopBar/Content/Left/HealthNumeric
-@onready var _coin_label: Label = $TopBar/Content/Center/Coins
+@onready var _coin_label: Label = $TopBar/Content/Center/Stats/Coins
+@onready var _score_label: Label = $TopBar/Content/Center/Stats/Score
+@onready var _combo_label: Label = $TopBar/Content/Center/Stats/Combo
 @onready var _wave_label: Label = $TopBar/Content/Right/Wave
 @onready var _status: HBoxContainer = $CombatStatus
 @onready var _shield_label: Label = $CombatStatus/Shield
@@ -42,6 +49,7 @@ var _heart_slots: Array[TextureRect] = []
 @onready var _weapon_swatch: ColorRect = $CombatStatus/Weapon/Swatch
 @onready var _weapon_name_label: Label = $CombatStatus/Weapon/WeaponName
 @onready var _weapon_countdown: Label = $CombatStatus/Weapon/Countdown
+@onready var _tutorial_hint: PanelContainer = $TutorialHint
 @onready var _boss_health: VBoxContainer = $BossHealth
 @onready var _boss_name_label: Label = $BossHealth/BossName
 @onready var _boss_health_bar: ProgressBar = $BossHealth/Bar
@@ -51,23 +59,35 @@ var _heart_slots: Array[TextureRect] = []
 @onready var _wingman_button: Button = $SpellBar/WingmanButton
 @onready var _overlay: ColorRect = $ResultOverlay
 @onready var _result_overlay: ColorRect = $ResultOverlay
-@onready var _result_label: Label = $ResultOverlay/Center/Message/Result
-@onready var _restart_hint: Label = $ResultOverlay/Center/Message/Restart
-@onready var _shop_button: Button = $ResultOverlay/Center/Message/OpenUpgradeShop
-@onready var _level_select_button: Button = $ResultOverlay/Center/Message/LevelSelect
+@onready var _result_label: Label = $ResultOverlay/Center/Card/Margin/Message/Result
+@onready var _result_stars_row: HBoxContainer = $ResultOverlay/Center/Card/Margin/Message/Stars
+@onready var _result_star_1: TextureRect = $ResultOverlay/Center/Card/Margin/Message/Stars/Star1
+@onready var _result_star_2: TextureRect = $ResultOverlay/Center/Card/Margin/Message/Stars/Star2
+@onready var _result_star_3: TextureRect = $ResultOverlay/Center/Card/Margin/Message/Stars/Star3
+@onready var _result_score: Label = $ResultOverlay/Center/Card/Margin/Message/Summary/Score
+@onready var _result_best_badge: Label = $ResultOverlay/Center/Card/Margin/Message/Summary/BestBadge
+@onready var _result_details: Label = $ResultOverlay/Center/Card/Margin/Message/Summary/Details
+@onready var _continue_run_button: Button = $ResultOverlay/Center/Card/Margin/Message/ContinueRun
+@onready var _shop_button: Button = $ResultOverlay/Center/Card/Margin/Message/OpenUpgradeShop
+@onready var _level_select_button: Button = $ResultOverlay/Center/Card/Margin/Message/LevelSelect
+@onready var _restart_hint: Label = $ResultOverlay/Center/Card/Margin/Message/Restart
 @onready var _pause_button: Button = $TopBar/Content/Right/PauseButton
 @onready var _mute_button: Button = $TopBar/Content/Right/MuteButton
 @onready var _banner: Label = $Announcement
 @onready var _pause_overlay: ColorRect = $PauseOverlay
 @onready var _resume_button: Button = $PauseOverlay/Center/Panel/Buttons/Resume
+@onready var _pause_settings_button: Button = $PauseOverlay/Center/Panel/Buttons/Settings
 @onready var _restart_button: Button = $PauseOverlay/Center/Panel/Buttons/Restart
 @onready var _pause_level_select_button: Button = $PauseOverlay/Center/Panel/Buttons/LevelSelect
+@onready var _settings_overlay: SettingsOverlay = $SettingsOverlay
 
 
 func _ready() -> void:
 	set_process(false)
 	EventBus.player_health_changed.connect(_on_health_changed)
 	EventBus.coins_changed.connect(_on_coins_changed)
+	EventBus.score_changed.connect(_on_score_changed)
+	EventBus.run_summary_ready.connect(_on_run_summary_ready)
 	EventBus.wave_started.connect(_on_wave_started)
 	EventBus.wave_cleared.connect(_on_wave_cleared)
 	EventBus.shield_changed.connect(_on_shield_changed)
@@ -81,11 +101,13 @@ func _ready() -> void:
 	EventBus.player_died.connect(_on_player_died)
 	EventBus.spell_charges_changed.connect(_on_spell_charges_changed)
 	EventBus.spell_cast.connect(_on_spell_cast)
+	_continue_run_button.pressed.connect(_on_continue_run_pressed)
 	_shop_button.pressed.connect(_on_shop_pressed)
 	_level_select_button.pressed.connect(_on_level_select_pressed)
 	_pause_button.pressed.connect(_on_pause_pressed)
 	_mute_button.pressed.connect(_on_mute_pressed)
 	_resume_button.pressed.connect(_on_resume_pressed)
+	_pause_settings_button.pressed.connect(_on_pause_settings_pressed)
 	_restart_button.pressed.connect(_restart_level)
 	_pause_level_select_button.pressed.connect(_on_level_select_pressed)
 	_spell_buttons = {
@@ -101,6 +123,7 @@ func _ready() -> void:
 	_refresh_mute_button()
 	get_viewport().size_changed.connect(_apply_safe_area)
 	_apply_safe_area()
+	_maybe_show_tutorial_hint()
 
 
 func _apply_safe_area() -> void:
@@ -125,6 +148,24 @@ func _apply_safe_area() -> void:
 
 	_boss_health.offset_top = -32.0 - safe.w
 	_boss_health.offset_bottom = -5.0 - safe.w
+
+	_tutorial_hint.offset_top = -126.0 - safe.w
+	_tutorial_hint.offset_bottom = -86.0 - safe.w
+
+
+func _maybe_show_tutorial_hint() -> void:
+	if DisplayServer.get_name() == "headless":
+		return
+	if GameState.current_level != 1 or GameState.has_seen_tutorial():
+		return
+	GameState.mark_tutorial_seen()
+	_tutorial_hint.modulate.a = 0.0
+	_tutorial_hint.show()
+	_tutorial_tween = create_tween()
+	_tutorial_tween.tween_property(_tutorial_hint, "modulate:a", 1.0, 0.3)
+	_tutorial_tween.tween_interval(3.6)
+	_tutorial_tween.tween_property(_tutorial_hint, "modulate:a", 0.0, 0.4)
+	_tutorial_tween.tween_callback(_tutorial_hint.hide)
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -187,6 +228,40 @@ func _ensure_heart_slots(count: int) -> void:
 
 func _on_coins_changed(total: int) -> void:
 	_coin_label.text = "COINS  %d" % total
+
+
+func _on_score_changed(score: int, _combo: int, multiplier: int) -> void:
+	_score_label.text = "SCORE  %d" % score
+	_combo_label.visible = multiplier > 1
+	if _combo_label.visible:
+		_combo_label.text = "x%d" % multiplier
+		_combo_label.add_theme_color_override("font_color", COMBO_CORAL if multiplier >= 4 else COMBO_GOLD)
+
+
+func _on_run_summary_ready(summary: Dictionary) -> void:
+	_last_summary = summary
+	_apply_summary_to_card()
+
+
+func _apply_summary_to_card() -> void:
+	if _last_summary.is_empty():
+		return
+	var won: bool = bool(_last_summary.get("won", false))
+	var score: int = int(_last_summary.get("score", 0))
+	var is_new_best: bool = bool(_last_summary.get("is_new_best", false))
+	var max_combo: int = int(_last_summary.get("max_combo", 0))
+	var coins_earned: int = int(_last_summary.get("coins_earned", 0))
+	var stars: int = int(_last_summary.get("stars", 0))
+
+	_result_stars_row.visible = won
+	if won:
+		var star_nodes: Array[TextureRect] = [_result_star_1, _result_star_2, _result_star_3]
+		for index: int in range(star_nodes.size()):
+			star_nodes[index].modulate = Color.WHITE if index < stars else UNEARNED_STAR_TINT
+
+	_result_score.text = "SCORE  %d" % score
+	_result_best_badge.visible = is_new_best and score > 0
+	_result_details.text = "MAX COMBO  %d   •   COINS  +%d" % [max_combo, coins_earned]
 
 
 func _on_wave_started(wave_number: int, wave_count: int) -> void:
@@ -276,13 +351,16 @@ func _on_level_clear_started(_level_number: int) -> void:
 
 func _on_level_completed(level_number: int) -> void:
 	if GameState.is_final_level(level_number):
+		_continue_run_button.text = "Replay"
 		_show_result("VICTORY", "Press R to Replay")
 	else:
+		_continue_run_button.text = "Next Level"
 		_show_result("LEVEL COMPLETE", "Press R for the Next Level")
 
 
 func _on_player_died() -> void:
 	_run_active = false
+	_continue_run_button.text = "Retry Level"
 	_show_result("GAME OVER", "Press R to Retry")
 
 
@@ -293,8 +371,10 @@ func _show_result(message: String, restart_hint: String) -> void:
 	_status.hide()
 	_boss_health.hide()
 	_spell_bar.hide()
+	_tutorial_hint.hide()
 	_result_label.text = message
 	_restart_hint.text = restart_hint
+	_apply_summary_to_card()
 	_overlay.show()
 
 
@@ -359,6 +439,11 @@ func _refresh_spell_button(spell_id: String) -> void:
 		cooldown_label.text = "%.1f" % (ceilf(cooldown_left * TENTHS_PER_SECOND) / TENTHS_PER_SECOND)
 
 
+func _on_continue_run_pressed() -> void:
+	AudioManager.play_sfx("ui_click")
+	EventBus.next_run_requested.emit()
+
+
 func _on_shop_pressed() -> void:
 	AudioManager.play_sfx("ui_click")
 	EventBus.upgrade_shop_requested.emit()
@@ -381,6 +466,9 @@ func _refresh_mute_button() -> void:
 
 
 func toggle_pause() -> void:
+	if _settings_overlay.visible:
+		_settings_overlay.close_overlay()
+		return
 	if _result_overlay.visible:
 		return
 	if _pause_overlay.visible:
@@ -395,12 +483,18 @@ func _on_pause_pressed() -> void:
 	toggle_pause()
 
 
+func _on_pause_settings_pressed() -> void:
+	AudioManager.play_sfx("ui_click")
+	_settings_overlay.open()
+
+
 func _on_resume_pressed() -> void:
 	AudioManager.play_sfx("ui_click")
 	_resume_game()
 
 
 func _resume_game() -> void:
+	_settings_overlay.hide()
 	_pause_overlay.hide()
 	get_tree().paused = false
 

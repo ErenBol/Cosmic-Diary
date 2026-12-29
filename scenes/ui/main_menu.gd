@@ -11,14 +11,17 @@ var _bob_tween: Tween
 @onready var _panel_margin: MarginContainer = $UI/Panel/Margin
 @onready var _play_button: Button = $UI/Panel/Margin/Content/Play
 @onready var _shop_button: Button = $UI/Panel/Margin/Content/Shop
-@onready var _audio_button: Button = $UI/Panel/Margin/Content/Audio
+@onready var _audio_button: Button = $UI/Panel/Margin/Content/BottomButtons/Audio
+@onready var _settings_button: Button = $UI/Panel/Margin/Content/BottomButtons/Settings
 @onready var _upgrade_shop: UpgradeShop = $UpgradeShop
+@onready var _settings_overlay: SettingsOverlay = $SettingsOverlay
 
 
 func _ready() -> void:
 	_play_button.pressed.connect(_open_level_select)
 	_shop_button.pressed.connect(_open_shop)
 	_audio_button.pressed.connect(_toggle_audio)
+	_settings_button.pressed.connect(_open_settings)
 	_refresh_audio_button()
 	get_viewport().size_changed.connect(_apply_safe_area)
 	_apply_safe_area()
@@ -26,10 +29,22 @@ func _ready() -> void:
 
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_WM_GO_BACK_REQUEST:
-		if _upgrade_shop.visible:
+		if _settings_overlay.visible:
+			_settings_overlay.close_overlay()
+		elif _upgrade_shop.visible:
 			_upgrade_shop.close_overlay()
 		else:
 			get_tree().quit()
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	if event.is_action_pressed(&"ui_cancel"):
+		if _settings_overlay.visible:
+			_settings_overlay.close_overlay()
+			get_viewport().set_input_as_handled()
+		elif _upgrade_shop.visible:
+			_upgrade_shop.close_overlay()
+			get_viewport().set_input_as_handled()
 
 
 func _apply_safe_area() -> void:
@@ -63,6 +78,11 @@ func _open_level_select() -> void:
 func _open_shop() -> void:
 	AudioManager.play_sfx("ui_click")
 	_upgrade_shop.open_menu()
+
+
+func _open_settings() -> void:
+	AudioManager.play_sfx("ui_click")
+	_settings_overlay.open()
 
 
 func _toggle_audio() -> void:

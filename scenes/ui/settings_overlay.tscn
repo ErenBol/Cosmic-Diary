@@ -1,0 +1,168 @@
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scenes/ui/settings_overlay.gd" id="1_settings"]
+[ext_resource type="Theme" path="res://scenes/ui/overlay_theme.tres" id="2_theme"]
+
+[node name="SettingsOverlay" type="CanvasLayer"]
+process_mode = 3
+layer = 4
+visible = false
+script = ExtResource("1_settings")
+
+[node name="Backdrop" type="ColorRect" parent="."]
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+color = Color(0.019, 0.026, 0.043, 0.88)
+
+[node name="Panel" type="PanelContainer" parent="Backdrop"]
+layout_mode = 1
+anchor_left = 0.22
+anchor_top = 0.5
+anchor_right = 0.78
+anchor_bottom = 0.5
+offset_top = -246.0
+offset_bottom = 246.0
+grow_horizontal = 2
+theme = ExtResource("2_theme")
+
+[node name="Margin" type="MarginContainer" parent="Backdrop/Panel"]
+layout_mode = 2
+theme_override_constants/margin_left = 28
+theme_override_constants/margin_top = 22
+theme_override_constants/margin_right = 28
+theme_override_constants/margin_bottom = 22
+
+[node name="Content" type="VBoxContainer" parent="Backdrop/Panel/Margin"]
+layout_mode = 2
+theme_override_constants/separation = 16
+
+[node name="Title" type="Label" parent="Backdrop/Panel/Margin/Content"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.95, 0.98, 1, 1)
+theme_override_font_sizes/font_size = 30
+text = "SETTINGS"
+horizontal_alignment = 1
+
+[node name="BgmRow" type="HBoxContainer" parent="Backdrop/Panel/Margin/Content"]
+custom_minimum_size = Vector2(0, 48)
+layout_mode = 2
+theme_override_constants/separation = 14
+
+[node name="Label" type="Label" parent="Backdrop/Panel/Margin/Content/BgmRow"]
+custom_minimum_size = Vector2(168, 0)
+layout_mode = 2
+size_flags_vertical = 4
+theme_override_colors/font_color = Color(0.92, 0.96, 1, 1)
+text = "Music Volume"
+
+[node name="Slider" type="HSlider" parent="Backdrop/Panel/Margin/Content/BgmRow"]
+custom_minimum_size = Vector2(0, 36)
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 4
+focus_mode = 0
+max_value = 1.0
+step = 0.05
+value = 0.85
+
+[node name="Value" type="Label" parent="Backdrop/Panel/Margin/Content/BgmRow"]
+custom_minimum_size = Vector2(64, 0)
+layout_mode = 2
+size_flags_vertical = 4
+theme_override_colors/font_color = Color(0.58, 0.72, 0.88, 1)
+horizontal_alignment = 2
+text = "85%"
+
+[node name="SfxRow" type="HBoxContainer" parent="Backdrop/Panel/Margin/Content"]
+custom_minimum_size = Vector2(0, 48)
+layout_mode = 2
+theme_override_constants/separation = 14
+
+[node name="Label" type="Label" parent="Backdrop/Panel/Margin/Content/SfxRow"]
+custom_minimum_size = Vector2(168, 0)
+layout_mode = 2
+size_flags_vertical = 4
+theme_override_colors/font_color = Color(0.92, 0.96, 1, 1)
+text = "SFX Volume"
+
+[node name="Slider" type="HSlider" parent="Backdrop/Panel/Margin/Content/SfxRow"]
+custom_minimum_size = Vector2(0, 36)
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 4
+focus_mode = 0
+max_value = 1.0
+step = 0.05
+value = 0.9
+
+[node name="Value" type="Label" parent="Backdrop/Panel/Margin/Content/SfxRow"]
+custom_minimum_size = Vector2(64, 0)
+layout_mode = 2
+size_flags_vertical = 4
+theme_override_colors/font_color = Color(0.58, 0.72, 0.88, 1)
+horizontal_alignment = 2
+text = "90%"
+
+[node name="DragRow" type="HBoxContainer" parent="Backdrop/Panel/Margin/Content"]
+custom_minimum_size = Vector2(0, 48)
+layout_mode = 2
+theme_override_constants/separation = 14
+
+[node name="Label" type="Label" parent="Backdrop/Panel/Margin/Content/DragRow"]
+custom_minimum_size = Vector2(168, 0)
+layout_mode = 2
+size_flags_vertical = 4
+theme_override_colors/font_color = Color(0.92, 0.96, 1, 1)
+text = "Drag Speed"
+
+[node name="Slider" type="HSlider" parent="Backdrop/Panel/Margin/Content/DragRow"]
+custom_minimum_size = Vector2(0, 36)
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 4
+focus_mode = 0
+min_value = 0.65
+max_value = 1.65
+step = 0.05
+value = 1.0
+
+[node name="Value" type="Label" parent="Backdrop/Panel/Margin/Content/DragRow"]
+custom_minimum_size = Vector2(64, 0)
+layout_mode = 2
+size_flags_vertical = 4
+theme_override_colors/font_color = Color(0.58, 0.72, 0.88, 1)
+horizontal_alignment = 2
+text = "1.00x"
+
+[node name="HapticsRow" type="HBoxContainer" parent="Backdrop/Panel/Margin/Content"]
+custom_minimum_size = Vector2(0, 50)
+layout_mode = 2
+theme_override_constants/separation = 14
+
+[node name="Label" type="Label" parent="Backdrop/Panel/Margin/Content/HapticsRow"]
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 4
+theme_override_colors/font_color = Color(0.92, 0.96, 1, 1)
+text = "Haptic Feedback"
+
+[node name="Toggle" type="Button" parent="Backdrop/Panel/Margin/Content/HapticsRow"]
+custom_minimum_size = Vector2(132, 48)
+layout_mode = 2
+size_flags_vertical = 4
+focus_mode = 0
+text = "On"
+
+[node name="Spacer" type="Control" parent="Backdrop/Panel/Margin/Content"]
+layout_mode = 2
+size_flags_vertical = 3
+
+[node name="Close" type="Button" parent="Backdrop/Panel/Margin/Content"]
+custom_minimum_size = Vector2(180, 52)
+layout_mode = 2
+size_flags_horizontal = 4
+focus_mode = 0
+text = "Close"

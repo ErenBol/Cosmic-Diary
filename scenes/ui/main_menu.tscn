@@ -1,10 +1,11 @@
-[gd_scene load_steps=6 format=3]
+[gd_scene load_steps=7 format=3]
 
 [ext_resource type="Script" path="res://scenes/ui/main_menu.gd" id="1_menu"]
 [ext_resource type="Script" path="res://scenes/main/scrolling_background.gd" id="2_background"]
 [ext_resource type="Texture2D" path="res://assets/sprites/characters/player_ship.png" id="3_player"]
 [ext_resource type="Theme" path="res://scenes/ui/overlay_theme.tres" id="4_theme"]
 [ext_resource type="PackedScene" path="res://scenes/ui/upgrade_shop.tscn" id="5_shop"]
+[ext_resource type="PackedScene" path="res://scenes/ui/settings_overlay.tscn" id="6_settings"]
 
 [node name="MainMenu" type="Node2D"]
 script = ExtResource("1_menu")
@@ -71,10 +72,24 @@ layout_mode = 2
 focus_mode = 0
 text = "UPGRADE SHOP"
 
-[node name="Audio" type="Button" parent="UI/Panel/Margin/Content"]
+[node name="BottomButtons" type="HBoxContainer" parent="UI/Panel/Margin/Content"]
+layout_mode = 2
+theme_override_constants/separation = 12
+
+[node name="Audio" type="Button" parent="UI/Panel/Margin/Content/BottomButtons"]
 custom_minimum_size = Vector2(0, 48)
 layout_mode = 2
+size_flags_horizontal = 3
 focus_mode = 0
 text = "Audio: On"
 
+[node name="Settings" type="Button" parent="UI/Panel/Margin/Content/BottomButtons"]
+custom_minimum_size = Vector2(0, 48)
+layout_mode = 2
+size_flags_horizontal = 3
+focus_mode = 0
+text = "Settings"
+
 [node name="UpgradeShop" parent="." instance=ExtResource("5_shop")]
+
+[node name="SettingsOverlay" parent="." instance=ExtResource("6_settings")]

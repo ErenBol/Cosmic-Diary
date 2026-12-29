@@ -1,4 +1,4 @@
-[gd_scene load_steps=17 format=3]
+[gd_scene load_steps=18 format=3]
 
 [ext_resource type="Script" path="res://scenes/main/main.gd" id="1_main"]
 [ext_resource type="Script" path="res://scenes/main/scrolling_background.gd" id="2_background"]
@@ -15,6 +15,7 @@
 [ext_resource type="Script" path="res://scenes/main/time_slow_vignette.gd" id="13_time_vignette"]
 [ext_resource type="Shader" path="res://assets/shaders/time_slow_vignette.gdshader" id="14_vignette_shader"]
 [ext_resource type="Script" path="res://scenes/hazards/meteor_spawner.gd" id="15_meteor_spawner"]
+[ext_resource type="Script" path="res://scenes/main/score_tracker.gd" id="16_score_tracker"]
 
 [sub_resource type="ShaderMaterial" id="ShaderMaterial_time_vignette"]
 resource_local_to_scene = true
@@ -86,6 +87,10 @@ bullet_pool = NodePath("../BulletPool")
 [node name="VfxManager" type="Node2D" parent="."]
 process_mode = 3
 script = ExtResource("12_vfx")
+
+[node name="ScoreTracker" type="Node" parent="."]
+process_mode = 1
+script = ExtResource("16_score_tracker")
 
 [node name="WaveSpawner" type="Node2D" parent="." node_paths=PackedStringArray("player", "enemy_bullet_pool", "mines_container")]
 process_mode = 1

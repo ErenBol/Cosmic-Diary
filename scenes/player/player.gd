@@ -82,7 +82,7 @@ func _unhandled_input(event: InputEvent) -> void:
 		return
 	var drag: InputEventScreenDrag = event as InputEventScreenDrag
 	if drag != null and drag.index == _active_touch_index:
-		_move_to(position + drag.relative)
+		_move_to(position + drag.relative * GameState.get_drag_sensitivity())
 
 
 func _physics_process(delta: float) -> void:
@@ -233,12 +233,15 @@ func _apply_powerup(data: PickupData) -> void:
 			if current_hp < max_hp:
 				current_hp += 1
 				EventBus.player_health_changed.emit(current_hp, max_hp)
+				EventBus.callout_requested.emit(global_position + Vector2(0.0, -34.0), "+1 HP", Color("#4ADE80"))
 			else:
 				_has_shield = true
 				EventBus.shield_changed.emit(true)
+				EventBus.callout_requested.emit(global_position + Vector2(0.0, -34.0), "SHIELD!", Color("#4ADE80"))
 		PickupData.PickupType.WEAPON_CRATE:
 			if _weapon_remaining > 0.0 and weapon.id == data.weapon_data.id:
 				GameState.add_coins(REPEAT_CRATE_COIN_BONUS)
+				EventBus.callout_requested.emit(global_position + Vector2(0.0, -34.0), "+5 COINS", Color("#FFD166"))
 			_equip_weapon(data.weapon_data, data.duration * _powerup_duration_mult)
 		PickupData.PickupType.DOUBLE_ATTACK:
 			_double_attack_left = data.duration * _powerup_duration_mult
@@ -248,8 +251,18 @@ func _apply_powerup(data: PickupData) -> void:
 		PickupData.PickupType.SPELL_CHARGE:
 			if GameState.add_spell_charge(data.spell_id, 1):
 				AudioManager.play_sfx("powerup")
+				var spell_label: String = "NOVA +1"
+				match data.spell_id:
+					"emp_zap":
+						spell_label = "EMP +1"
+					"orbital_wingman":
+						spell_label = "WINGMAN +1"
+				var spell_data: SpellData = GameState.get_spell_data(data.spell_id)
+				var callout_color: Color = spell_data.accent_color if spell_data != null else data.color
+				EventBus.callout_requested.emit(global_position + Vector2(0.0, -34.0), spell_label, callout_color)
 			else:
 				GameState.add_coins(FULL_SPELL_COIN_BONUS)
+				EventBus.callout_requested.emit(global_position + Vector2(0.0, -34.0), "+10 COINS", Color("#FFD166"))
 
 
 func _equip_weapon(next_weapon: WeaponData, duration: float) -> void:

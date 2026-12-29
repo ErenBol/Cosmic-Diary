@@ -25,6 +25,7 @@ var _active_wingman: OrbitalWingman
 @onready var _hazards: Node2D = $Hazards
 @onready var _meteor_spawner: MeteorSpawner = $MeteorSpawner
 @onready var _hud: GameHUD = $HUD
+@onready var _score_tracker: ScoreTracker = $ScoreTracker
 
 
 func _ready() -> void:
@@ -85,6 +86,8 @@ func _unhandled_input(event: InputEvent) -> void:
 
 
 func _finish_run() -> void:
+	if not _won:
+		_score_tracker.finalize_run(_level_number - 1, _level_number, false, _player.current_hp, _player.max_hp)
 	_run_finished = true
 	get_tree().paused = true
 
@@ -103,6 +106,7 @@ func _on_level_completed(completed_level: int) -> void:
 	while _coin_pool.has_active_coins() or _has_active_powerups():
 		await get_tree().physics_frame
 	_level_clear_in_progress = false
+	_score_tracker.finalize_run(_level_number - 1, _level_number, true, _player.current_hp, _player.max_hp)
 	_finish_run()
 	EventBus.level_clear_sequence_finished.emit(completed_level)
 

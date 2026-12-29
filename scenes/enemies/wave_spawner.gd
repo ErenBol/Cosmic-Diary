@@ -11,7 +11,7 @@ const TURRET_X_SETBACK: float = 84.0
 const ESCORT_X_SETBACK: float = 36.0
 const ESCORT_WING_OFFSET: float = 0.34
 const REFERENCE_WIDTH: float = 1280.0
-const STANDARD_SCALE_MULT: float = 1.30
+const STANDARD_SCALE_MULT: float = 1.48
 
 @export var level_data: LevelData
 @export var player: Node2D

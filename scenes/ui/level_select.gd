@@ -17,6 +17,7 @@ const SECTOR_TWO_ACCENT: Color = Color("#A78BFA")
 const MUTED_SLATE: Color = Color("#334155")
 const BOSS_CORAL: Color = Color("#FF5C77")
 const LOCKED_PLANET_TINT: Color = Color(0.36, 0.40, 0.54, 0.76)
+const UNEARNED_STAR_TINT: Color = Color(0.24, 0.28, 0.40, 0.65)
 
 const LOCK_ICON: Texture2D = preload("res://assets/sprites/ui/icon_lock.svg")
 const STAR_ICON: Texture2D = preload("res://assets/sprites/ui/icon_star.svg")
@@ -45,6 +46,7 @@ var _initial_focus_done: bool = false
 @onready var _map_viewport: Control = $MapViewport
 @onready var _map_canvas: Control = $MapViewport/MapCanvas
 @onready var _hint_label: Label = $Hint
+@onready var _stars_label: Label = $TopBar/Content/Stars
 @onready var _coins_label: Label = $TopBar/Content/Coins
 @onready var _back_button: Button = $TopBar/Content/Back
 @onready var _shop_button: Button = $TopBar/Content/Shop
@@ -57,6 +59,7 @@ func _ready() -> void:
 	_map_viewport.gui_input.connect(_on_map_gui_input)
 	EventBus.coins_changed.connect(_on_coins_changed)
 	_on_coins_changed(GameState.coins)
+	_stars_label.text = "★ %d / %d" % [GameState.get_total_stars(), GameState.get_max_total_stars()]
 	get_viewport().size_changed.connect(_on_viewport_resized)
 	_apply_safe_area()
 	_build_level_map()
@@ -246,15 +249,6 @@ func _add_planet_node(index: int, center: Vector2) -> void:
 		lock_badge.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 		lock_badge.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		holder.add_child(lock_badge)
-	elif cleared:
-		var star_badge: TextureRect = TextureRect.new()
-		star_badge.texture = STAR_ICON
-		star_badge.size = Vector2(34.0, 34.0)
-		star_badge.position = Vector2(planet_size.x - 32.0, 0.0)
-		star_badge.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-		star_badge.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-		star_badge.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		holder.add_child(star_badge)
 
 	if unlocked and not cleared:
 		var pulse: Tween = holder.create_tween().set_loops()
@@ -262,12 +256,29 @@ func _add_planet_node(index: int, center: Vector2) -> void:
 		pulse.tween_property(holder, "scale", Vector2.ONE, 0.85).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
 
 	var caption: VBoxContainer = VBoxContainer.new()
-	caption.position = Vector2(center.x - 108.0, center.y + planet_dim * 0.5 + 8.0)
-	caption.custom_minimum_size = Vector2(216.0, 44.0)
-	caption.size = Vector2(216.0, 44.0)
-	caption.add_theme_constant_override("separation", 1)
+	caption.position = Vector2(center.x - 108.0, center.y + planet_dim * 0.5 + 6.0)
+	caption.custom_minimum_size = Vector2(216.0, 68.0)
+	caption.size = Vector2(216.0, 68.0)
+	caption.add_theme_constant_override("separation", 2)
 	caption.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_map_canvas.add_child(caption)
+
+	if unlocked:
+		var earned_stars: int = GameState.get_level_stars(index)
+		var star_row: HBoxContainer = HBoxContainer.new()
+		star_row.alignment = BoxContainer.ALIGNMENT_CENTER
+		star_row.add_theme_constant_override("separation", 4)
+		star_row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		for star_idx: int in range(3):
+			var star_icon: TextureRect = TextureRect.new()
+			star_icon.texture = STAR_ICON
+			star_icon.custom_minimum_size = Vector2(22.0, 22.0)
+			star_icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+			star_icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+			star_icon.modulate = Color.WHITE if star_idx < earned_stars else UNEARNED_STAR_TINT
+			star_icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			star_row.add_child(star_icon)
+		caption.add_child(star_row)
 
 	var header_label: Label = Label.new()
 	header_label.text = ("LVL %02d  •  BOSS" % (index + 1)) if boss else ("LVL %02d" % (index + 1))

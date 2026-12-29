@@ -28,7 +28,7 @@ const BULL_CHARGE_JITTER_PX: float = 2.0
 const SNIPER_LASER_BLUE: Color = Color("#60A5FA")
 const SNIPER_LASER_CORAL: Color = Color("#FF5C77")
 const SNIPER_CORAL_FLASH_WINDOW: float = 0.20
-const STANDARD_SCALE_MULT: float = 1.30
+const STANDARD_SCALE_MULT: float = 1.48
 const REFERENCE_WIDTH: float = 1280.0
 
 @export var enemy_data: EnemyData

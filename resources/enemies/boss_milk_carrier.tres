@@ -7,11 +7,11 @@
 [resource]
 script = ExtResource("1_boss")
 id = "boss_milk_carrier"
-max_hp = 120.0
+max_hp = 220.0
 speed = 230.0
 can_shoot = true
-fire_interval = 2.6
-projectile_speed = 335.0
+fire_interval = 2.25
+projectile_speed = 365.0
 coin_value = 0
 contact_damage = 1
 color = Color(0.886, 0.718, 0.294, 1)

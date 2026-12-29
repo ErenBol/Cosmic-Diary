@@ -27,14 +27,14 @@ func _ready() -> void:
 
 func configure(velocity: Vector2, is_milk_block: bool) -> void:
 	_velocity = velocity
-	_spin_speed = randf_range(-1.8, 1.8)
+	_spin_speed = randf_range(-3.0, 3.0)
 	var target_width: float = MILK_BLOCK_WIDTH if is_milk_block else ROCK_WIDTH
 	_sprite.texture = MILK_BLOCK_TEXTURE if is_milk_block else ROCK_TEXTURE
 	var texture_size: Vector2 = _sprite.texture.get_size()
 	_sprite.scale = Vector2.ONE * (target_width / texture_size.x)
 	var circle: CircleShape2D = _collision_shape.shape as CircleShape2D
 	circle.radius = target_width * 0.40
-	_hp = 3.0 if is_milk_block else 2.0
+	_hp = 4.5 if is_milk_block else 3.0
 	_pop_tint = Color("#FFF9F0") if is_milk_block else Color("#FF9F1C")
 
 

@@ -1,4 +1,4 @@
-[gd_scene load_steps=15 format=3]
+[gd_scene load_steps=18 format=3]
 
 [ext_resource type="Script" path="res://scenes/ui/hud.gd" id="1_hud"]
 [ext_resource type="Theme" path="res://scenes/ui/overlay_theme.tres" id="2_theme"]
@@ -7,6 +7,9 @@
 [ext_resource type="Texture2D" path="res://assets/sprites/ui/spell_nova_bomb.svg" id="5_spell_nova"]
 [ext_resource type="Texture2D" path="res://assets/sprites/ui/spell_emp_zap.svg" id="6_spell_emp"]
 [ext_resource type="Texture2D" path="res://assets/sprites/ui/spell_wingman.svg" id="7_spell_wingman"]
+[ext_resource type="Texture2D" path="res://assets/sprites/ui/icon_star.svg" id="8_star"]
+[ext_resource type="Texture2D" path="res://assets/sprites/ui/icon_settings.svg" id="9_settings"]
+[ext_resource type="PackedScene" path="res://scenes/ui/settings_overlay.tscn" id="10_settings_overlay"]
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_boss_track"]
 bg_color = Color(0.102, 0.125, 0.22, 1)
@@ -101,7 +104,7 @@ mouse_filter = 2
 theme_override_constants/separation = 12
 
 [node name="Left" type="HBoxContainer" parent="TopBar/Content"]
-custom_minimum_size = Vector2(280, 0)
+custom_minimum_size = Vector2(260, 0)
 layout_mode = 2
 mouse_filter = 2
 theme_override_constants/separation = 6
@@ -125,16 +128,34 @@ layout_mode = 2
 size_flags_horizontal = 3
 mouse_filter = 2
 
-[node name="Coins" type="Label" parent="TopBar/Content/Center"]
+[node name="Stats" type="HBoxContainer" parent="TopBar/Content/Center"]
 layout_mode = 2
-size_flags_horizontal = 3
+mouse_filter = 2
+theme_override_constants/separation = 18
+
+[node name="Coins" type="Label" parent="TopBar/Content/Center/Stats"]
+layout_mode = 2
 theme_override_colors/font_color = Color(1, 0.82, 0.42, 1)
 theme_override_font_sizes/font_size = 18
 text = "COINS  0"
-horizontal_alignment = 1
+
+[node name="Score" type="Label" parent="TopBar/Content/Center/Stats"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.95, 0.98, 1, 1)
+theme_override_font_sizes/font_size = 18
+text = "SCORE  0"
+
+[node name="Combo" type="Label" parent="TopBar/Content/Center/Stats"]
+visible = false
+layout_mode = 2
+theme_override_colors/font_color = Color(1, 0.82, 0.42, 1)
+theme_override_colors/font_outline_color = Color(0.086, 0.098, 0.173, 1)
+theme_override_constants/outline_size = 4
+theme_override_font_sizes/font_size = 18
+text = "x2"
 
 [node name="Right" type="HBoxContainer" parent="TopBar/Content"]
-custom_minimum_size = Vector2(280, 0)
+custom_minimum_size = Vector2(260, 0)
 layout_mode = 2
 mouse_filter = 2
 theme_override_constants/separation = 10
@@ -237,6 +258,30 @@ layout_mode = 2
 theme_override_colors/font_color = Color(0.78, 0.85, 0.93, 1)
 theme_override_colors/font_outline_color = Color(0.045, 0.062, 0.09, 1)
 theme_override_constants/outline_size = 5
+
+[node name="TutorialHint" type="PanelContainer" parent="."]
+visible = false
+anchor_left = 0.5
+anchor_top = 1.0
+anchor_right = 0.5
+anchor_bottom = 1.0
+offset_left = -250.0
+offset_top = -126.0
+offset_right = 250.0
+offset_bottom = -86.0
+grow_horizontal = 2
+grow_vertical = 0
+mouse_filter = 2
+theme = ExtResource("2_theme")
+
+[node name="Label" type="Label" parent="TutorialHint"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_colors/font_color = Color(0.92, 0.96, 1, 1)
+theme_override_font_sizes/font_size = 16
+text = "Drag anywhere to fly  •  Tap spells bottom-right"
+horizontal_alignment = 1
+vertical_alignment = 1
 
 [node name="SpellBar" type="HBoxContainer" parent="."]
 anchor_left = 1.0
@@ -561,7 +606,7 @@ anchor_right = 1.0
 anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
-mouse_filter = 2
+mouse_filter = 0
 color = Color(0.02, 0.027, 0.042, 0.84)
 
 [node name="Center" type="CenterContainer" parent="ResultOverlay"]
@@ -571,38 +616,107 @@ anchor_right = 1.0
 anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
-mouse_filter = 2
 
-[node name="Message" type="VBoxContainer" parent="ResultOverlay/Center"]
+[node name="Card" type="PanelContainer" parent="ResultOverlay/Center"]
+custom_minimum_size = Vector2(440, 0)
 layout_mode = 2
-mouse_filter = 2
 theme = ExtResource("2_theme")
+
+[node name="Margin" type="MarginContainer" parent="ResultOverlay/Center/Card"]
+layout_mode = 2
+theme_override_constants/margin_left = 28
+theme_override_constants/margin_top = 22
+theme_override_constants/margin_right = 28
+theme_override_constants/margin_bottom = 22
+
+[node name="Message" type="VBoxContainer" parent="ResultOverlay/Center/Card/Margin"]
+layout_mode = 2
 theme_override_constants/separation = 12
 
-[node name="Result" type="Label" parent="ResultOverlay/Center/Message"]
+[node name="Result" type="Label" parent="ResultOverlay/Center/Card/Margin/Message"]
 layout_mode = 2
 theme_override_colors/font_color = Color(0.92, 0.96, 1, 1)
-theme_override_font_sizes/font_size = 48
+theme_override_font_sizes/font_size = 38
 horizontal_alignment = 1
 
-[node name="OpenUpgradeShop" type="Button" parent="ResultOverlay/Center/Message"]
-custom_minimum_size = Vector2(232, 54)
+[node name="Stars" type="HBoxContainer" parent="ResultOverlay/Center/Card/Margin/Message"]
+visible = false
+layout_mode = 2
+alignment = 1
+theme_override_constants/separation = 12
+
+[node name="Star1" type="TextureRect" parent="ResultOverlay/Center/Card/Margin/Message/Stars"]
+custom_minimum_size = Vector2(44, 44)
+layout_mode = 2
+texture = ExtResource("8_star")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="Star2" type="TextureRect" parent="ResultOverlay/Center/Card/Margin/Message/Stars"]
+custom_minimum_size = Vector2(44, 44)
+layout_mode = 2
+texture = ExtResource("8_star")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="Star3" type="TextureRect" parent="ResultOverlay/Center/Card/Margin/Message/Stars"]
+custom_minimum_size = Vector2(44, 44)
+layout_mode = 2
+texture = ExtResource("8_star")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="Summary" type="VBoxContainer" parent="ResultOverlay/Center/Card/Margin/Message"]
+layout_mode = 2
+theme_override_constants/separation = 4
+
+[node name="Score" type="Label" parent="ResultOverlay/Center/Card/Margin/Message/Summary"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.95, 0.98, 1, 1)
+theme_override_font_sizes/font_size = 20
+horizontal_alignment = 1
+text = "SCORE  0"
+
+[node name="BestBadge" type="Label" parent="ResultOverlay/Center/Card/Margin/Message/Summary"]
+visible = false
+layout_mode = 2
+theme_override_colors/font_color = Color(1, 0.82, 0.42, 1)
+theme_override_font_sizes/font_size = 15
+horizontal_alignment = 1
+text = "NEW HIGH SCORE!"
+
+[node name="Details" type="Label" parent="ResultOverlay/Center/Card/Margin/Message/Summary"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.72, 0.82, 0.92, 1)
+theme_override_font_sizes/font_size = 16
+horizontal_alignment = 1
+text = "MAX COMBO 0  •  COINS +0"
+
+[node name="ContinueRun" type="Button" parent="ResultOverlay/Center/Card/Margin/Message"]
+custom_minimum_size = Vector2(260, 50)
+layout_mode = 2
+size_flags_horizontal = 4
+focus_mode = 0
+text = "Next Level"
+
+[node name="OpenUpgradeShop" type="Button" parent="ResultOverlay/Center/Card/Margin/Message"]
+custom_minimum_size = Vector2(260, 50)
 layout_mode = 2
 size_flags_horizontal = 4
 focus_mode = 0
 text = "Open Upgrade Shop"
 
-[node name="LevelSelect" type="Button" parent="ResultOverlay/Center/Message"]
-custom_minimum_size = Vector2(232, 54)
+[node name="LevelSelect" type="Button" parent="ResultOverlay/Center/Card/Margin/Message"]
+custom_minimum_size = Vector2(260, 48)
 layout_mode = 2
 size_flags_horizontal = 4
 focus_mode = 0
 text = "Level Select"
 
-[node name="Restart" type="Label" parent="ResultOverlay/Center/Message"]
+[node name="Restart" type="Label" parent="ResultOverlay/Center/Card/Margin/Message"]
 layout_mode = 2
-theme_override_colors/font_color = Color(0.66, 0.74, 0.84, 1)
-theme_override_font_sizes/font_size = 22
+theme_override_colors/font_color = Color(0.58, 0.67, 0.78, 1)
+theme_override_font_sizes/font_size = 14
 horizontal_alignment = 1
 
 [node name="PauseOverlay" type="ColorRect" parent="."]
@@ -645,6 +759,14 @@ layout_mode = 2
 focus_mode = 0
 text = "Resume"
 
+[node name="Settings" type="Button" parent="PauseOverlay/Center/Panel/Buttons"]
+custom_minimum_size = Vector2(0, 48)
+layout_mode = 2
+focus_mode = 0
+icon = ExtResource("9_settings")
+expand_icon = true
+text = "Settings"
+
 [node name="Restart" type="Button" parent="PauseOverlay/Center/Panel/Buttons"]
 custom_minimum_size = Vector2(0, 48)
 layout_mode = 2
@@ -656,3 +778,5 @@ custom_minimum_size = Vector2(0, 48)
 layout_mode = 2
 focus_mode = 0
 text = "Level Select"
+
+[node name="SettingsOverlay" parent="." instance=ExtResource("10_settings_overlay")]

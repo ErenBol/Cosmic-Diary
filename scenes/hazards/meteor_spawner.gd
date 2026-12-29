@@ -2,7 +2,7 @@ class_name MeteorSpawner
 extends Node2D
 
 const METEOR_SCENE: PackedScene = preload("res://scenes/hazards/meteor.tscn")
-const WARNING_DURATION: float = 0.6
+const WARNING_DURATION: float = 0.5
 const STAGGER_DELAY: float = 0.45
 const TOP_ENTRY_MIN: float = 0.45
 const TOP_ENTRY_MAX: float = 0.95
@@ -81,7 +81,7 @@ func _schedule_warning() -> void:
 	else:
 		entry = Vector2(viewport.end.x - 3.0, viewport.position.y + randf_range(viewport.size.y * RIGHT_ENTRY_MIN, viewport.size.y * RIGHT_ENTRY_MAX))
 		angle = deg_to_rad(randf_range(145.0, 168.0))
-	var speed: float = randf_range(275.0, 340.0) if level_number >= 4 else randf_range(220.0, 265.0)
+	var speed: float = randf_range(420.0, 510.0) if level_number >= 4 else randf_range(330.0, 400.0)
 	_warnings.append({"entry": entry, "velocity": Vector2.from_angle(angle) * speed, "remaining": WARNING_DURATION, "from_top": from_top})
 	queue_redraw()
 
