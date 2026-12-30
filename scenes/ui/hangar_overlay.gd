@@ -39,6 +39,7 @@ func _ready() -> void:
 	EventBus.coins_changed.connect(_on_state_updated)
 	EventBus.ship_equipped.connect(_on_string_state_updated)
 	EventBus.achievement_claimed.connect(_on_string_state_updated)
+	EventBus.debug_state_changed.connect(_on_debug_state_changed)
 	get_viewport().size_changed.connect(_apply_safe_area)
 	_apply_safe_area()
 
@@ -50,6 +51,11 @@ func open(initial_tab: HangarTab = HangarTab.SHIPS) -> void:
 	_set_active_tab(target_tab)
 	_refresh_all()
 	show()
+
+
+func _on_debug_state_changed() -> void:
+	if visible:
+		_refresh_all()
 
 
 func close_overlay() -> void:

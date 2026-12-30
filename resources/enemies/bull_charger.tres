@@ -6,7 +6,7 @@
 [resource]
 script = ExtResource("1_enemy")
 id = "bull_charger"
-max_hp = 14.0
+max_hp = 16.0
 speed = 215.0
 move_pattern = 0
 behavior_type = 1
@@ -19,5 +19,5 @@ size = 34.0
 sprite_texture = ExtResource("2_sprite")
 target_width = 92.0
 chase_y_speed = 0.0
-telegraph_duration = 0.85
-charge_speed = 660.0
+telegraph_duration = 0.75
+charge_speed = 710.0

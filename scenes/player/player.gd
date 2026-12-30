@@ -228,6 +228,8 @@ func _fire() -> void:
 
 
 func _take_damage(damage: int) -> void:
+	if GameState.is_pc_debug_enabled() and GameState.debug_god_mode:
+		return
 	if current_hp <= 0 or damage <= 0 or _level_clear_active or _damage_invuln_left > 0.0:
 		return
 	_last_damage_frame = Engine.get_physics_frames()

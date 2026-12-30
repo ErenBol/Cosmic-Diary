@@ -1,4 +1,4 @@
-[gd_scene load_steps=23 format=3]
+[gd_scene load_steps=24 format=3]
 
 [ext_resource type="Script" path="res://scenes/ui/hud.gd" id="1_hud"]
 [ext_resource type="Theme" path="res://scenes/ui/overlay_theme.tres" id="2_theme"]
@@ -51,6 +51,22 @@ corner_radius_top_left = 6
 corner_radius_top_right = 6
 corner_radius_bottom_right = 6
 corner_radius_bottom_left = 6
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_hard_badge"]
+content_margin_left = 7.0
+content_margin_top = 2.0
+content_margin_right = 7.0
+content_margin_bottom = 2.0
+bg_color = Color(0.32, 0.11, 0.18, 0.94)
+corner_radius_top_left = 6
+corner_radius_top_right = 6
+corner_radius_bottom_right = 6
+corner_radius_bottom_left = 6
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(1, 0.361, 0.467, 1)
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_spell_normal"]
 bg_color = Color(0.102, 0.125, 0.22, 0.92)
@@ -209,11 +225,25 @@ theme_override_styles/background = SubResource("StyleBoxFlat_combo_track")
 theme_override_styles/fill = SubResource("StyleBoxFlat_combo_fill")
 
 [node name="Right" type="HBoxContainer" parent="TopBar/Content"]
-custom_minimum_size = Vector2(260, 0)
+custom_minimum_size = Vector2(280, 0)
 layout_mode = 2
 mouse_filter = 2
 theme_override_constants/separation = 10
 alignment = 2
+
+[node name="HardBadge" type="PanelContainer" parent="TopBar/Content/Right"]
+visible = false
+layout_mode = 2
+size_flags_vertical = 4
+mouse_filter = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_hard_badge")
+
+[node name="Label" type="Label" parent="TopBar/Content/Right/HardBadge"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_colors/font_color = Color(1, 0.82, 0.42, 1)
+theme_override_font_sizes/font_size = 12
+text = "HARD"
 
 [node name="Wave" type="Label" parent="TopBar/Content/Right"]
 layout_mode = 2
@@ -861,28 +891,40 @@ grow_horizontal = 2
 grow_vertical = 2
 
 [node name="Panel" type="PanelContainer" parent="PauseOverlay/Center"]
-custom_minimum_size = Vector2(360, 0)
+custom_minimum_size = Vector2(680, 0)
 layout_mode = 2
 theme = ExtResource("2_theme")
 
-[node name="Buttons" type="VBoxContainer" parent="PauseOverlay/Center/Panel"]
+[node name="Margin" type="MarginContainer" parent="PauseOverlay/Center/Panel"]
+layout_mode = 2
+theme_override_constants/margin_left = 22
+theme_override_constants/margin_top = 20
+theme_override_constants/margin_right = 22
+theme_override_constants/margin_bottom = 20
+
+[node name="Layout" type="HBoxContainer" parent="PauseOverlay/Center/Panel/Margin"]
+layout_mode = 2
+theme_override_constants/separation = 24
+
+[node name="Buttons" type="VBoxContainer" parent="PauseOverlay/Center/Panel/Margin/Layout"]
+custom_minimum_size = Vector2(280, 0)
 layout_mode = 2
 theme_override_constants/separation = 12
 
-[node name="Title" type="Label" parent="PauseOverlay/Center/Panel/Buttons"]
+[node name="Title" type="Label" parent="PauseOverlay/Center/Panel/Margin/Layout/Buttons"]
 layout_mode = 2
 theme_override_colors/font_color = Color(0.92, 0.96, 1, 1)
 theme_override_font_sizes/font_size = 32
 horizontal_alignment = 1
 text = "PAUSED"
 
-[node name="Resume" type="Button" parent="PauseOverlay/Center/Panel/Buttons"]
+[node name="Resume" type="Button" parent="PauseOverlay/Center/Panel/Margin/Layout/Buttons"]
 custom_minimum_size = Vector2(0, 48)
 layout_mode = 2
 focus_mode = 0
 text = "Resume"
 
-[node name="Settings" type="Button" parent="PauseOverlay/Center/Panel/Buttons"]
+[node name="Settings" type="Button" parent="PauseOverlay/Center/Panel/Margin/Layout/Buttons"]
 custom_minimum_size = Vector2(0, 48)
 layout_mode = 2
 focus_mode = 0
@@ -890,17 +932,38 @@ icon = ExtResource("9_settings")
 expand_icon = true
 text = "Settings"
 
-[node name="Restart" type="Button" parent="PauseOverlay/Center/Panel/Buttons"]
+[node name="Restart" type="Button" parent="PauseOverlay/Center/Panel/Margin/Layout/Buttons"]
 custom_minimum_size = Vector2(0, 48)
 layout_mode = 2
 focus_mode = 0
 text = "Restart Level"
 
-[node name="LevelSelect" type="Button" parent="PauseOverlay/Center/Panel/Buttons"]
+[node name="LevelSelect" type="Button" parent="PauseOverlay/Center/Panel/Margin/Layout/Buttons"]
 custom_minimum_size = Vector2(0, 48)
 layout_mode = 2
 focus_mode = 0
 text = "Level Select"
+
+[node name="Divider" type="VSeparator" parent="PauseOverlay/Center/Panel/Margin/Layout"]
+layout_mode = 2
+
+[node name="ActiveDairies" type="VBoxContainer" parent="PauseOverlay/Center/Panel/Margin/Layout"]
+custom_minimum_size = Vector2(330, 0)
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/separation = 10
+
+[node name="Heading" type="Label" parent="PauseOverlay/Center/Panel/Margin/Layout/ActiveDairies"]
+layout_mode = 2
+theme_override_colors/font_color = Color(1, 0.82, 0.42, 1)
+theme_override_font_sizes/font_size = 18
+text = "ACTIVE DAIRIES"
+horizontal_alignment = 1
+
+[node name="ModsList" type="VBoxContainer" parent="PauseOverlay/Center/Panel/Margin/Layout/ActiveDairies"]
+layout_mode = 2
+size_flags_vertical = 3
+theme_override_constants/separation = 8
 
 [node name="DraftOverlay" parent="." instance=ExtResource("12_draft_overlay")]
 

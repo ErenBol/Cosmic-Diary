@@ -19,22 +19,28 @@ const SPELL_DROP_TABLE: Array[PickupData] = [
 ]
 
 var _enemies_remaining: int
+var _wave_guaranteed_drop: bool = false
+var _last_elite_kill_frame: int = -1
 
 
 func _ready() -> void:
 	EventBus.enemy_killed.connect(_on_enemy_killed)
 	EventBus.wave_enemy_count.connect(_on_wave_enemy_count)
+	EventBus.elite_killed.connect(_on_elite_killed)
 
 
 func reset_all() -> void:
 	_enemies_remaining = 0
+	_wave_guaranteed_drop = false
+	_last_elite_kill_frame = -1
 	for child: Node in get_children():
 		if child is PowerupPickup:
 			child.queue_free()
 
 
-func _on_wave_enemy_count(enemy_count: int) -> void:
+func _on_wave_enemy_count(enemy_count: int, guaranteed_drop: bool) -> void:
 	_enemies_remaining = enemy_count
+	_wave_guaranteed_drop = guaranteed_drop
 
 
 func _on_enemy_killed(enemy_data: EnemyData, world_position: Vector2) -> void:
@@ -42,7 +48,9 @@ func _on_enemy_killed(enemy_data: EnemyData, world_position: Vector2) -> void:
 		return
 	var is_final_enemy: bool = _enemies_remaining == 1
 	_enemies_remaining = maxi(_enemies_remaining - 1, 0)
-	if is_final_enemy:
+	if Engine.get_physics_frames() == _last_elite_kill_frame:
+		return
+	if is_final_enemy and _wave_guaranteed_drop:
 		_spawn_pickup.call_deferred(world_position, _roll_from_table(DROP_TABLE))
 		return
 	var roll: float = randf()
@@ -52,6 +60,11 @@ func _on_enemy_killed(enemy_data: EnemyData, world_position: Vector2) -> void:
 		_spawn_pickup.call_deferred(world_position, _roll_from_table(DROP_TABLE))
 	elif enemy_data.coin_value > 0:
 		EventBus.coin_drop_requested.emit(world_position, enemy_data.coin_value)
+
+
+func _on_elite_killed(world_position: Vector2) -> void:
+	_last_elite_kill_frame = Engine.get_physics_frames()
+	_spawn_pickup.call_deferred(world_position, _roll_from_table(DROP_TABLE))
 
 
 func _spawn_pickup(world_position: Vector2, data: PickupData) -> void:

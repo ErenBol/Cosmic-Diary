@@ -3,7 +3,7 @@ extends BaseEnemy
 
 enum AttackState { PATROL, BEAM_WARNING, BEAM_ACTIVE }
 
-const BASE_ENEMY_SCENE: PackedScene = preload("res://scenes/enemies/base_enemy.tscn")
+const BASE_ENEMY_SCENE_PATH: String = "res://scenes/enemies/base_enemy.tscn"
 const BOSS_SCALE_MULT: float = 1.18
 const PHASE_TWO_HEALTH_FRACTION: float = 0.5
 const FIRST_ATTACK_DELAY: float = 0.55
@@ -41,7 +41,7 @@ func _ready() -> void:
 	boss_hull.radius = get_effective_width() * 0.40
 	boss_collision.scale = Vector2(1.0, 0.62) if _is_carrier() else Vector2(1.0, 0.58)
 	_accent.self_modulate = Color.WHITE
-	EventBus.boss_spawned.emit(_boss_data.display_name, _boss_data.max_hp)
+	EventBus.boss_spawned.emit(_boss_data.display_name, _max_hp)
 
 
 func _physics_process(delta: float) -> void:
@@ -53,9 +53,11 @@ func _physics_process(delta: float) -> void:
 		if _emp_tint_remaining == 0.0:
 			_accent.self_modulate = _get_base_accent()
 	var hold_x: float = _get_hold_x()
-	if global_position.x != hold_x:
+	if absf(global_position.x - hold_x) > 0.5:
 		global_position.x = _get_approach_x(hold_x, world_delta)
-		return
+		if absf(global_position.x - hold_x) > 0.5:
+			return
+	global_position.x = hold_x
 
 	if _attack_state == AttackState.PATROL:
 		var phase_delta: float = world_delta * _phase_speed
@@ -76,7 +78,7 @@ func _physics_process(delta: float) -> void:
 	elif _attack_remaining <= 0.0:
 		_beam.clear()
 		_attack_state = AttackState.PATROL
-		_attack_remaining = _boss_data.fire_interval + _pending_emp_delay
+		_attack_remaining = _get_effective_fire_interval(_boss_data.fire_interval) + _pending_emp_delay
 		_pending_emp_delay = 0.0
 
 
@@ -85,9 +87,14 @@ func _patrol(delta: float) -> void:
 	var boss_extent: float = get_effective_width() * 0.5
 	var top: float = bounds.position.y + HUD_MARGIN + boss_extent
 	var bottom: float = bounds.end.y - BOTTOM_MARGIN - boss_extent
+	if top > bottom:
+		var mid: float = (top + bottom) * 0.5
+		top = mid
+		bottom = mid
 	var goal_y: float = bottom if _patrol_down else top
 	global_position.y = move_toward(global_position.y, goal_y, _boss_data.patrol_speed * delta)
-	if global_position.y == goal_y:
+	if absf(global_position.y - goal_y) <= 0.5:
+		global_position.y = goal_y
 		_patrol_down = not _patrol_down
 
 
@@ -98,7 +105,7 @@ func _start_attack() -> void:
 	if not _beam_next:
 		_fire_volley()
 		_beam_next = true
-		_attack_remaining = _boss_data.fire_interval
+		_attack_remaining = _get_effective_fire_interval(_boss_data.fire_interval)
 		return
 
 	var left_x: float = get_viewport_rect().position.x
@@ -126,7 +133,7 @@ func _start_carrier_attack() -> void:
 				_deploy_carrier_minions()
 			else:
 				_fire_carrier_twin_volley()
-	_attack_remaining = _boss_data.fire_interval
+	_attack_remaining = _get_effective_fire_interval(_boss_data.fire_interval)
 
 
 func _fire_volley() -> void:
@@ -136,7 +143,7 @@ func _fire_volley() -> void:
 	var aim_angle: float = _get_clamped_aim_angle(muzzle)
 	for index: int in range(-VOLLEY_WINGS, VOLLEY_WINGS + 1):
 		var shot_angle: float = aim_angle + deg_to_rad(float(index) * _boss_data.volley_step_degrees)
-		var velocity: Vector2 = Vector2.LEFT.rotated(shot_angle) * _boss_data.projectile_speed
+		var velocity: Vector2 = Vector2.LEFT.rotated(shot_angle) * _get_effective_projectile_speed(_boss_data.projectile_speed)
 		enemy_bullet_pool.spawn_bullet(muzzle, velocity)
 
 
@@ -151,7 +158,7 @@ func _fire_carrier_twin_volley() -> void:
 		var aim_angle: float = _get_clamped_aim_angle(muzzle)
 		for index: int in range(-CARRIER_TWIN_WINGS, CARRIER_TWIN_WINGS + 1):
 			var shot_angle: float = aim_angle + deg_to_rad(float(index) * _boss_data.volley_step_degrees)
-			var velocity: Vector2 = Vector2.LEFT.rotated(shot_angle) * _boss_data.projectile_speed
+			var velocity: Vector2 = Vector2.LEFT.rotated(shot_angle) * _get_effective_projectile_speed(_boss_data.projectile_speed)
 			enemy_bullet_pool.spawn_bullet(muzzle, velocity)
 
 
@@ -185,8 +192,11 @@ func _deploy_carrier_minions() -> void:
 	var desired: int = 2 if _is_phase_two() else 1
 	var to_spawn: int = mini(desired, maxi(_boss_data.max_active_minions - active_count, 0))
 	var bounds: Vector2 = BaseEnemy.get_spawn_y_bounds(get_viewport_rect(), _boss_data.minion_data)
+	var base_enemy_scene: PackedScene = load(BASE_ENEMY_SCENE_PATH) as PackedScene
+	if base_enemy_scene == null:
+		return
 	for index: int in range(to_spawn):
-		var minion: BaseEnemy = BASE_ENEMY_SCENE.instantiate() as BaseEnemy
+		var minion: BaseEnemy = base_enemy_scene.instantiate() as BaseEnemy
 		minion.enemy_data = _boss_data.minion_data
 		minion.player = player
 		minion.enemy_bullet_pool = enemy_bullet_pool
@@ -241,7 +251,7 @@ func get_effective_width() -> float:
 
 
 func _is_phase_two() -> bool:
-	return _boss_data != null and _hp < _boss_data.max_hp * PHASE_TWO_HEALTH_FRACTION
+	return _boss_data != null and _hp < _max_hp * PHASE_TWO_HEALTH_FRACTION
 
 
 func apply_stun(_duration: float) -> void:
@@ -273,6 +283,6 @@ func _on_health_changed() -> void:
 		_phase_speed = _boss_data.phase_two_speed_multiplier
 		if _emp_tint_remaining <= 0.0:
 			_accent.self_modulate = _boss_data.phase_two_accent
-	EventBus.boss_hp_changed.emit(_hp, _boss_data.max_hp)
+	EventBus.boss_hp_changed.emit(_hp, _max_hp)
 	if _hp == 0.0:
 		EventBus.boss_defeated.emit(global_position)

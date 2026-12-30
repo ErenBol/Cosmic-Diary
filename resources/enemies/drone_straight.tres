@@ -6,7 +6,7 @@
 [resource]
 script = ExtResource("1_enemy")
 id = "drone_straight"
-max_hp = 3.5
+max_hp = 4.5
 speed = 235.0
 move_pattern = 0
 coin_value = 1

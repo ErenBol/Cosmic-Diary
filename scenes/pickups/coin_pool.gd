@@ -22,7 +22,7 @@ func _ready() -> void:
 func _on_coin_drop_requested(world_position: Vector2, value: int) -> void:
 	if _available.size() <= BOSS_COIN_COUNT or value <= 0:
 		return
-	_spawn_coin(world_position, value)
+	_spawn_coin(world_position, _get_effective_coin_value(value))
 
 
 func vacuum_active_coins(target: Node2D, speed_multiplier: float) -> void:
@@ -54,7 +54,16 @@ func _on_boss_defeated(world_position: Vector2) -> void:
 	for index: int in range(BOSS_COIN_COUNT):
 		var angle: float = TAU * float(index) / float(BOSS_COIN_COUNT)
 		var offset: Vector2 = Vector2.from_angle(angle) * BOSS_BURST_RADIUS
-		_spawn_coin(world_position + offset, 1)
+		_spawn_coin(world_position + offset, _get_effective_coin_value(1))
+
+
+func _get_effective_coin_value(value: int) -> int:
+	if not GameState.is_hard_mode():
+		return value
+	var effective_value: int = floori(float(value) * 1.5)
+	if value % 2 == 1 and randf() < 0.5:
+		effective_value += 1
+	return effective_value
 
 
 func _spawn_coin(world_position: Vector2, value: int) -> void:

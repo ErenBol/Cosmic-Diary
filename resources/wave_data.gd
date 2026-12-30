@@ -13,6 +13,8 @@ enum FormationType { V_WEDGE, DIAGONAL_CASCADE, SINE_TRAIN, PINCER_SPLIT, ESCORT
 @export_range(0.15, 0.85, 0.01) var center_y_ratio: float = 0.5
 @export_range(1.0, 240.0, 1.0, "or_greater", "suffix:px") var vertical_spacing: float = 72.0
 @export var mirror_vertical: bool = false
+@export var elite_indices: PackedInt32Array = PackedInt32Array()
+@export var guaranteed_drop: bool = false
 
 
 func get_spawn_count() -> int:
@@ -25,3 +27,7 @@ func get_enemy_data(spawn_index: int) -> EnemyData:
 	if spawn_index % 2 == 1 and alternate_enemy_data != null:
 		return alternate_enemy_data
 	return enemy_data
+
+
+func is_elite_index(spawn_index: int) -> bool:
+	return elite_indices.has(spawn_index)

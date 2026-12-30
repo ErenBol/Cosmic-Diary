@@ -6,14 +6,14 @@
 [resource]
 script = ExtResource("1_enemy")
 id = "turret_shooter"
-max_hp = 9.0
+max_hp = 11.0
 speed = 220.0
 move_pattern = 2
 sine_amplitude = 15.0
 sine_frequency = 0.37
 can_shoot = true
-fire_interval = 1.9
-projectile_speed = 240.0
+fire_interval = 1.65
+projectile_speed = 295.0
 hold_x_min = 820.0
 hold_x_max = 1120.0
 coin_value = 3

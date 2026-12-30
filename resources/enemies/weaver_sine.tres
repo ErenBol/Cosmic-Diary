@@ -6,7 +6,7 @@
 [resource]
 script = ExtResource("1_enemy")
 id = "weaver_sine"
-max_hp = 6.5
+max_hp = 8.0
 speed = 180.0
 move_pattern = 1
 sine_amplitude = 64.0

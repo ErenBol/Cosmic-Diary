@@ -7,8 +7,10 @@ const CARRIER_BOSS_BASE_SCORE: int = 2500
 const METEOR_BASE_SCORE: int = 75
 const MINE_BASE_SCORE: int = 75
 const GRAZE_BASE_SCORE: int = 60
+const ELITE_BASE_SCORE: int = 450
 const SCORE_PER_BONUS_COIN: int = 500
 const MAX_SCORE_BONUS_COINS: int = 25
+const HARD_MAX_SCORE_BONUS_COINS: int = 38
 const BOSS_PROGRESS_WEIGHT: float = 1.5
 
 var _score: int = 0
@@ -19,6 +21,7 @@ var _combo_timer: float = 0.0
 var _coins_start: int = 0
 var _damage_taken: int = 0
 var _last_hit_frame: int = -1
+var _last_elite_kill_frame: int = -1
 var _finalized: bool = false
 var _total_wave_weight: float = 0.0
 var _completed_waves: int = 0
@@ -44,6 +47,7 @@ func _ready() -> void:
 	EventBus.boss_spawned.connect(_on_boss_spawned)
 	EventBus.boss_hp_changed.connect(_on_boss_hp_changed)
 	EventBus.player_grazed.connect(_on_player_grazed)
+	EventBus.elite_killed.connect(_on_elite_killed)
 	EventBus.score_changed.emit(0, 0, 1)
 
 
@@ -56,6 +60,7 @@ func reset_for_run(level_data: LevelData) -> void:
 	_coins_start = GameState.coins
 	_damage_taken = 0
 	_last_hit_frame = -1
+	_last_elite_kill_frame = -1
 	_finalized = false
 	_completed_waves = 0
 	_current_wave_enemies = 0
@@ -89,7 +94,7 @@ func _on_wave_started(wave_number: int, _wave_count: int) -> void:
 	_boss_remaining_hp = 0.0
 
 
-func _on_wave_enemy_count(enemy_count: int) -> void:
+func _on_wave_enemy_count(enemy_count: int, _guaranteed_drop: bool) -> void:
 	_current_wave_enemies = enemy_count
 	_current_wave_kills = 0
 
@@ -146,6 +151,8 @@ func _on_enemy_killed(enemy_data: EnemyData, world_position: Vector2) -> void:
 	else:
 		if _current_wave_enemies > 0 and not _boss_spawned and _current_wave_kills < _current_wave_enemies:
 			_current_wave_kills += 1
+		if Engine.get_physics_frames() == _last_elite_kill_frame:
+			return
 		_award_score(maxi(enemy_data.coin_value, 1) * 100, world_position)
 
 
@@ -157,6 +164,11 @@ func _on_meteor_destroyed(world_position: Vector2, _tint: Color) -> void:
 
 func _on_mine_popped(world_position: Vector2, _tint: Color) -> void:
 	_award_score(MINE_BASE_SCORE, world_position)
+
+
+func _on_elite_killed(world_position: Vector2) -> void:
+	_last_elite_kill_frame = Engine.get_physics_frames()
+	_award_score(ELITE_BASE_SCORE, world_position)
 
 
 func _on_player_hit(_damage: float) -> void:
@@ -192,7 +204,8 @@ func _award_score(base_score: int, world_position: Vector2) -> void:
 	_multiplier = 1 if _combo < 3 else (2 if _combo < 6 else (3 if _combo < 10 else (4 if _combo < 15 else 5)))
 	var ship: ShipData = GameState.get_equipped_ship()
 	var score_mult: float = ship.score_mult if ship != null else 1.0
-	_score += int(roundf(float(base_score * _multiplier) * score_mult))
+	var hard_score_mult: float = 1.5 if GameState.is_hard_mode() else 1.0
+	_score += int(roundf(float(base_score * _multiplier) * score_mult * hard_score_mult))
 	EventBus.score_changed.emit(_score, _combo, _multiplier)
 	if _multiplier > previous_multiplier:
 		EventBus.callout_requested.emit(world_position + Vector2(0.0, -28.0), "COMBO x%d!" % _multiplier, Color("#FFD166"))
@@ -209,7 +222,8 @@ func finalize_run(level_index: int, level_number: int, won: bool, current_hp: in
 			stars += 1
 		if _damage_taken == 0 or _max_combo >= 8:
 			stars += 1
-	var score_bonus_coins: int = mini(floori(float(_score) / float(SCORE_PER_BONUS_COIN)), MAX_SCORE_BONUS_COINS) if won else 0
+	var score_coin_cap: int = HARD_MAX_SCORE_BONUS_COINS if GameState.is_hard_mode() else MAX_SCORE_BONUS_COINS
+	var score_bonus_coins: int = mini(floori(float(_score) / float(SCORE_PER_BONUS_COIN)), score_coin_cap) if won else 0
 	if score_bonus_coins > 0:
 		GameState.add_coins(score_bonus_coins)
 	var run_progress: float = 1.0 if won else get_run_progress()

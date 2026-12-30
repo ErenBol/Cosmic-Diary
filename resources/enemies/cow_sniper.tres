@@ -7,13 +7,13 @@
 [resource]
 script = ExtResource("1_enemy")
 id = "cow_sniper"
-max_hp = 10.0
+max_hp = 12.0
 speed = 230.0
 move_pattern = 2
 behavior_type = 3
 can_shoot = true
-fire_interval = 1.25
-projectile_speed = 680.0
+fire_interval = 1.1
+projectile_speed = 740.0
 hold_x_min = 1024.0
 hold_x_max = 1152.0
 coin_value = 3

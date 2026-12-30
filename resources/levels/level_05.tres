@@ -11,33 +11,54 @@
 
 [sub_resource type="Resource" id="Resource_wave_1"]
 script = ExtResource("2_wave")
-roster = Array[ExtResource("3_enemy")]([ExtResource("7_bomber"), ExtResource("4_drone"), ExtResource("4_drone"), ExtResource("7_bomber"), ExtResource("4_drone"), ExtResource("7_bomber"), ExtResource("4_drone")])
-spawn_interval = 0.62
-delay_after_wave = 1.4
+roster = Array[ExtResource("3_enemy")]([ExtResource("7_bomber"), ExtResource("4_drone"), ExtResource("4_drone"), ExtResource("7_bomber"), ExtResource("4_drone"), ExtResource("7_bomber"), ExtResource("4_drone"), ExtResource("7_bomber"), ExtResource("4_drone"), ExtResource("4_drone")])
+spawn_interval = 0.34
+delay_after_wave = 1.05
+formation = 2
 center_y_ratio = 0.48
 vertical_spacing = 82.0
 
 [sub_resource type="Resource" id="Resource_wave_2"]
 script = ExtResource("2_wave")
-roster = Array[ExtResource("3_enemy")]([ExtResource("8_sniper"), ExtResource("5_weaver"), ExtResource("7_bomber"), ExtResource("5_weaver"), ExtResource("8_sniper"), ExtResource("7_bomber"), ExtResource("5_weaver"), ExtResource("8_sniper"), ExtResource("5_weaver")])
-spawn_interval = 0.56
-delay_after_wave = 1.6
+roster = Array[ExtResource("3_enemy")]([ExtResource("8_sniper"), ExtResource("5_weaver"), ExtResource("7_bomber"), ExtResource("5_weaver"), ExtResource("8_sniper"), ExtResource("7_bomber"), ExtResource("5_weaver"), ExtResource("8_sniper"), ExtResource("5_weaver"), ExtResource("7_bomber"), ExtResource("5_weaver"), ExtResource("8_sniper")])
+spawn_interval = 0.38
+delay_after_wave = 1.05
 formation = 3
-center_y_ratio = 0.52
-vertical_spacing = 84.0
-mirror_vertical = true
+center_y_ratio = 0.50
+vertical_spacing = 80.0
+guaranteed_drop = true
 
 [sub_resource type="Resource" id="Resource_wave_3"]
 script = ExtResource("2_wave")
-roster = Array[ExtResource("3_enemy")]([ExtResource("8_sniper"), ExtResource("7_bomber"), ExtResource("4_drone"), ExtResource("8_sniper"), ExtResource("6_bull"), ExtResource("7_bomber"), ExtResource("4_drone"), ExtResource("8_sniper"), ExtResource("7_bomber"), ExtResource("6_bull"), ExtResource("4_drone")])
-spawn_interval = 0.48
-delay_after_wave = 7.5
+roster = Array[ExtResource("3_enemy")]([ExtResource("8_sniper"), ExtResource("7_bomber"), ExtResource("4_drone"), ExtResource("8_sniper"), ExtResource("6_bull"), ExtResource("7_bomber"), ExtResource("4_drone"), ExtResource("8_sniper"), ExtResource("7_bomber"), ExtResource("6_bull"), ExtResource("4_drone"), ExtResource("8_sniper"), ExtResource("7_bomber")])
+spawn_interval = 0.40
+delay_after_wave = 1.05
+formation = 1
+center_y_ratio = 0.50
+vertical_spacing = 82.0
+
+[sub_resource type="Resource" id="Resource_wave_4"]
+script = ExtResource("2_wave")
+roster = Array[ExtResource("3_enemy")]([ExtResource("8_sniper"), ExtResource("7_bomber"), ExtResource("6_bull"), ExtResource("5_weaver"), ExtResource("8_sniper"), ExtResource("7_bomber"), ExtResource("6_bull"), ExtResource("5_weaver"), ExtResource("8_sniper"), ExtResource("7_bomber"), ExtResource("6_bull"), ExtResource("5_weaver"), ExtResource("8_sniper"), ExtResource("7_bomber")])
+spawn_interval = 0.36
+delay_after_wave = 4.00
 formation = 4
-center_y_ratio = 0.49
-vertical_spacing = 96.0
+center_y_ratio = 0.50
+vertical_spacing = 78.0
+guaranteed_drop = true
+
+[sub_resource type="Resource" id="Resource_wave_5"]
+script = ExtResource("2_wave")
+roster = Array[ExtResource("3_enemy")]([ExtResource("8_sniper"), ExtResource("7_bomber"), ExtResource("5_weaver"), ExtResource("4_drone"), ExtResource("7_bomber"), ExtResource("7_bomber"), ExtResource("5_weaver"), ExtResource("4_drone"), ExtResource("8_sniper"), ExtResource("5_weaver"), ExtResource("4_drone"), ExtResource("7_bomber"), ExtResource("5_weaver")])
+spawn_interval = 0.42
+delay_after_wave = 3.00
+formation = 4
+center_y_ratio = 0.50
+vertical_spacing = 78.0
+elite_indices = PackedInt32Array(0, 5)
 
 [resource]
 script = ExtResource("1_level")
 level_number = 5
 display_name = "PASTURE MINEFIELD"
-waves = Array[ExtResource("2_wave")]([SubResource("Resource_wave_1"), SubResource("Resource_wave_2"), SubResource("Resource_wave_3")])
+waves = Array[ExtResource("2_wave")]([SubResource("Resource_wave_1"), SubResource("Resource_wave_2"), SubResource("Resource_wave_3"), SubResource("Resource_wave_4"), SubResource("Resource_wave_5")])

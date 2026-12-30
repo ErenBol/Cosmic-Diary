@@ -46,6 +46,7 @@ var _combo_active: bool = false
 @onready var _combo_box: VBoxContainer = $TopBar/Content/Center/Stats/ComboBox
 @onready var _combo_label: Label = $TopBar/Content/Center/Stats/ComboBox/Combo
 @onready var _combo_bar: ProgressBar = $TopBar/Content/Center/Stats/ComboBox/ComboBar
+@onready var _hard_badge: PanelContainer = $TopBar/Content/Right/HardBadge
 @onready var _wave_label: Label = $TopBar/Content/Right/Wave
 @onready var _status: HBoxContainer = $CombatStatus
 @onready var _shield_label: Label = $CombatStatus/Shield
@@ -88,10 +89,11 @@ var _combo_active: bool = false
 @onready var _toast_title: Label = $AchievementToast/Margin/Row/Text/Title
 @onready var _toast_subtitle: Label = $AchievementToast/Margin/Row/Text/Subtitle
 @onready var _pause_overlay: ColorRect = $PauseOverlay
-@onready var _resume_button: Button = $PauseOverlay/Center/Panel/Buttons/Resume
-@onready var _pause_settings_button: Button = $PauseOverlay/Center/Panel/Buttons/Settings
-@onready var _restart_button: Button = $PauseOverlay/Center/Panel/Buttons/Restart
-@onready var _pause_level_select_button: Button = $PauseOverlay/Center/Panel/Buttons/LevelSelect
+@onready var _resume_button: Button = $PauseOverlay/Center/Panel/Margin/Layout/Buttons/Resume
+@onready var _pause_settings_button: Button = $PauseOverlay/Center/Panel/Margin/Layout/Buttons/Settings
+@onready var _restart_button: Button = $PauseOverlay/Center/Panel/Margin/Layout/Buttons/Restart
+@onready var _pause_level_select_button: Button = $PauseOverlay/Center/Panel/Margin/Layout/Buttons/LevelSelect
+@onready var _pause_mods_list: VBoxContainer = $PauseOverlay/Center/Panel/Margin/Layout/ActiveDairies/ModsList
 @onready var _draft_overlay: DraftOverlay = $DraftOverlay
 @onready var _settings_overlay: SettingsOverlay = $SettingsOverlay
 
@@ -137,6 +139,7 @@ func _ready() -> void:
 		_spell_cooldowns[spell_id] = 0.0
 		_refresh_spell_button(spell_id)
 	_refresh_mute_button()
+	_hard_badge.visible = GameState.is_hard_mode()
 	get_viewport().size_changed.connect(_apply_safe_area)
 	_apply_safe_area()
 	_maybe_show_tutorial_hint()
@@ -318,6 +321,7 @@ func _on_wave_started(wave_number: int, wave_count: int) -> void:
 
 
 func _on_wave_cleared(wave_number: int) -> void:
+	_boss_health.hide()
 	_wave_label.text = "W %d/%d" % [wave_number, _wave_count]
 	_show_announcement("WAVE %d / %d CLEARED" % [wave_number, _wave_count])
 
@@ -444,6 +448,7 @@ func reset_for_run() -> void:
 	_banner.hide()
 	_status.show()
 	_spell_bar.show()
+	_hard_badge.visible = GameState.is_hard_mode()
 	_refresh_timers()
 
 
@@ -543,8 +548,112 @@ func toggle_pause() -> void:
 	if _pause_overlay.visible:
 		_resume_game()
 		return
+	_refresh_pause_dairies()
 	_pause_overlay.show()
 	get_tree().paused = true
+
+
+func _refresh_pause_dairies() -> void:
+	for child: Node in _pause_mods_list.get_children():
+		child.queue_free()
+	var manager: RunModManager = get_tree().get_first_node_in_group(&"run_mod_manager") as RunModManager
+	var mods: Array[RunModData] = []
+	if manager != null:
+		mods = manager.get_active_mods()
+	if mods.is_empty():
+		var empty_panel: PanelContainer = _make_pause_card_panel(Color(0.231, 0.275, 0.459, 0.85), Color(0.086, 0.106, 0.192, 0.82))
+		var empty_label: Label = Label.new()
+		empty_label.text = "No Dairy Drafts equipped yet.\nClear Wave 2 to draft your first modifier!"
+		empty_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		empty_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		empty_label.add_theme_font_size_override("font_size", 14)
+		empty_label.add_theme_color_override("font_color", SPELL_MUTED_TEXT)
+		empty_panel.add_child(empty_label)
+		_pause_mods_list.add_child(empty_panel)
+		return
+
+	for mod_data: RunModData in mods:
+		if mod_data == null:
+			continue
+		var card: PanelContainer = _make_pause_card_panel(mod_data.accent_color, Color(0.086, 0.106, 0.192, 0.92))
+		var row: HBoxContainer = HBoxContainer.new()
+		row.add_theme_constant_override("separation", 10)
+		card.add_child(row)
+
+		var icon: TextureRect = TextureRect.new()
+		icon.custom_minimum_size = Vector2(34.0, 34.0)
+		icon.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		icon.texture = mod_data.icon_texture
+		icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		row.add_child(icon)
+
+		var text_col: VBoxContainer = VBoxContainer.new()
+		text_col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		text_col.add_theme_constant_override("separation", 2)
+		row.add_child(text_col)
+
+		var title_row: HBoxContainer = HBoxContainer.new()
+		title_row.add_theme_constant_override("separation", 6)
+		text_col.add_child(title_row)
+
+		var name_label: Label = Label.new()
+		name_label.text = mod_data.display_name
+		name_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		name_label.add_theme_font_size_override("font_size", 15)
+		name_label.add_theme_color_override("font_color", SPELL_PRIMARY_TEXT)
+		title_row.add_child(name_label)
+
+		var tag_label: Label = Label.new()
+		tag_label.text = mod_data.get_tag_label()
+		tag_label.add_theme_font_size_override("font_size", 11)
+		tag_label.add_theme_color_override("font_color", mod_data.accent_color)
+		title_row.add_child(tag_label)
+
+		var desc_label: Label = Label.new()
+		desc_label.text = mod_data.description
+		desc_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		desc_label.add_theme_font_size_override("font_size", 13)
+		desc_label.add_theme_color_override("font_color", Color("#CBD5E1"))
+		text_col.add_child(desc_label)
+		_pause_mods_list.add_child(card)
+
+	var synergy: Dictionary = manager.get_active_synergy_info() if manager != null else {}
+	if not synergy.is_empty():
+		var synergy_color: Color = synergy.get("color", COMBO_GOLD) as Color
+		var syn_card: PanelContainer = _make_pause_card_panel(synergy_color, Color(synergy_color.r, synergy_color.g, synergy_color.b, 0.16))
+		var syn_col: VBoxContainer = VBoxContainer.new()
+		syn_col.add_theme_constant_override("separation", 2)
+		syn_card.add_child(syn_col)
+
+		var syn_title: Label = Label.new()
+		syn_title.text = "SYNERGY: %s" % str(synergy.get("title", ""))
+		syn_title.add_theme_font_size_override("font_size", 14)
+		syn_title.add_theme_color_override("font_color", COMBO_GOLD)
+		syn_col.add_child(syn_title)
+
+		var syn_desc: Label = Label.new()
+		syn_desc.text = str(synergy.get("description", ""))
+		syn_desc.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		syn_desc.add_theme_font_size_override("font_size", 13)
+		syn_desc.add_theme_color_override("font_color", SPELL_PRIMARY_TEXT)
+		syn_col.add_child(syn_desc)
+		_pause_mods_list.add_child(syn_card)
+
+
+func _make_pause_card_panel(border_color: Color, bg_color: Color) -> PanelContainer:
+	var panel: PanelContainer = PanelContainer.new()
+	var style: StyleBoxFlat = StyleBoxFlat.new()
+	style.bg_color = bg_color
+	style.border_color = border_color
+	style.set_border_width_all(2)
+	style.set_corner_radius_all(10)
+	style.content_margin_left = 10.0
+	style.content_margin_right = 10.0
+	style.content_margin_top = 8.0
+	style.content_margin_bottom = 8.0
+	panel.add_theme_stylebox_override("panel", style)
+	return panel
 
 
 func _on_pause_pressed() -> void:

@@ -71,7 +71,7 @@ func _physics_process(delta: float) -> void:
 	var wave: WaveData = level_data.waves[_wave_index]
 	var spawn_count: int = wave.get_spawn_count()
 	if _spawned_count == 0:
-		EventBus.wave_enemy_count.emit(spawn_count)
+		EventBus.wave_enemy_count.emit(spawn_count, wave.guaranteed_drop)
 		_prepare_formation(wave)
 	if _spawned_count < spawn_count:
 		var batch_end: int = _get_batch_end(wave, spawn_count)
@@ -105,6 +105,24 @@ func _clear_wave(loot_delay: float) -> void:
 	EventBus.wave_cleared.emit(_wave_index + 1)
 
 
+func debug_skip_wave() -> void:
+	if level_data == null or not is_physics_processing() or _wave_cleared:
+		return
+	var wave_count: int = level_data.waves.size() + int(level_data.has_boss)
+	if _wave_index >= wave_count:
+		return
+	for child: Node in get_children():
+		if child is BaseEnemy:
+			child.set_physics_process(false)
+			child.queue_free()
+	if _wave_index < level_data.waves.size():
+		_spawned_count = level_data.waves[_wave_index].get_spawn_count()
+		_clear_wave(0.25)
+	else:
+		_spawned_count = 1
+		_clear_wave(0.35)
+
+
 func _prepare_formation(wave: WaveData) -> void:
 	var viewport: Rect2 = get_viewport_rect()
 	var play_top: float = viewport.position.y + BaseEnemy.HUD_MARGIN
@@ -114,14 +132,16 @@ func _prepare_formation(wave: WaveData) -> void:
 	var turret_count: int = 0
 	for index: int in range(spawn_count):
 		var data: EnemyData = wave.get_enemy_data(index)
-		var data_bounds: Vector2 = BaseEnemy.get_spawn_y_bounds(viewport, data)
+		var elite_scale: float = BaseEnemy.ELITE_SCALE_MULT if wave.is_elite_index(index) else 1.0
+		var data_bounds: Vector2 = BaseEnemy.get_spawn_y_bounds(viewport, data, elite_scale)
 		bounds.x = maxf(bounds.x, data_bounds.x)
 		bounds.y = minf(bounds.y, data_bounds.y)
 		turret_count += int(data.move_pattern == EnemyData.MovePattern.FORMATION_SHOOTER)
 
 	var widest_enemy: float = 0.0
 	for index: int in range(spawn_count):
-		widest_enemy = maxf(widest_enemy, wave.get_enemy_data(index).target_width * STANDARD_SCALE_MULT)
+		var elite_scale: float = BaseEnemy.ELITE_SCALE_MULT if wave.is_elite_index(index) else 1.0
+		widest_enemy = maxf(widest_enemy, wave.get_enemy_data(index).target_width * STANDARD_SCALE_MULT * elite_scale)
 	var spacing: float = maxf(wave.vertical_spacing, widest_enemy * 1.1)
 	var escort_wing_offset: float = maxf(ESCORT_WING_OFFSET, widest_enemy / spacing)
 	var usable_radius: float = (bounds.y - bounds.x) * 0.5
@@ -216,6 +236,8 @@ func _spawn_enemy(wave: WaveData, index: int) -> void:
 	enemy.player = player
 	enemy.enemy_bullet_pool = enemy_bullet_pool
 	enemy.mines_container = mines_container
+	enemy.is_elite = wave.is_elite_index(index)
+	enemy.wave_number = _wave_index + 1
 	enemy.position = to_local(_spawn_positions[index])
 	if (
 		data.move_pattern == EnemyData.MovePattern.FORMATION_SHOOTER
@@ -227,7 +249,7 @@ func _spawn_enemy(wave: WaveData, index: int) -> void:
 			hold_ratio = 0.5
 		var viewport_width: float = get_viewport_rect().size.x
 		var width_scale: float = viewport_width / REFERENCE_WIDTH
-		var effective_width: float = data.target_width * STANDARD_SCALE_MULT
+		var effective_width: float = data.target_width * STANDARD_SCALE_MULT * (BaseEnemy.ELITE_SCALE_MULT if enemy.is_elite else 1.0)
 		var min_x: float = get_viewport_rect().position.x + viewport_width * 0.55
 		var max_x: float = maxf(min_x, get_viewport_rect().end.x - effective_width * 0.65)
 		var scaled_hold_x: float = lerpf(data.hold_x_min, data.hold_x_max, hold_ratio) * width_scale

@@ -79,18 +79,56 @@ func _notification(what: int) -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
-	if OS.is_debug_build() and event.is_action_pressed(&"debug_reset_save"):
-		var result: Error = GameState.reset_save()
-		if result != OK:
-			push_error("Could not reset the save (%s)." % error_string(result))
+	if GameState.is_pc_debug_enabled():
+		if event.is_action_pressed(&"debug_reset_save"):
+			var result: Error = GameState.reset_save()
+			if result != OK:
+				push_error("Could not reset the save (%s)." % error_string(result))
+				return
+			_restart_run()
 			return
-		_restart_run()
-	elif OS.is_debug_build() and event.is_action_pressed(&"debug_boss_level"):
-		var target_boss_level: int = GameState.LEVELS.size() if GameState.current_level == DEBUG_PRIMARY_BOSS_LEVEL else DEBUG_PRIMARY_BOSS_LEVEL
-		GameState.current_level = target_boss_level
-		GameState.add_coins(DEBUG_BOSS_COINS)
-		_restart_run()
-	elif event.is_action_pressed(&"ui_cancel"):
+		if event.is_action_pressed(&"debug_boss_level"):
+			var target_boss_level: int = GameState.LEVELS.size() if GameState.current_level == DEBUG_PRIMARY_BOSS_LEVEL else DEBUG_PRIMARY_BOSS_LEVEL
+			GameState.current_level = target_boss_level
+			GameState.add_coins(DEBUG_BOSS_COINS)
+			_restart_run()
+			return
+		var key_event: InputEventKey = event as InputEventKey
+		if key_event != null and key_event.pressed and not key_event.echo:
+			match key_event.physical_keycode:
+				KEY_F1:
+					GameState.debug_god_mode = not GameState.debug_god_mode
+					var status_text: String = "DEV: GOD MODE ON" if GameState.debug_god_mode else "DEV: GOD MODE OFF"
+					if is_instance_valid(_player):
+						EventBus.callout_requested.emit(_player.global_position + Vector2(0.0, -44.0), status_text, Color("#4ADE80") if GameState.debug_god_mode else Color("#FF5C77"))
+					print("[%s]" % status_text)
+					get_viewport().set_input_as_handled()
+					return
+				KEY_F4:
+					if not _run_finished and not _level_clear_in_progress and not get_tree().paused:
+						_enemy_bullet_pool.reset_all()
+						_clear_active_mines()
+						_wave_spawner.debug_skip_wave()
+						EventBus.callout_requested.emit(_player.global_position + Vector2(0.0, -44.0), "DEV: SKIP WAVE", Color("#60A5FA"))
+						get_viewport().set_input_as_handled()
+					return
+				KEY_F5:
+					if not _run_finished and not _level_clear_in_progress and not get_tree().paused and is_instance_valid(_run_mod_manager):
+						if _run_mod_manager.request_draft():
+							get_tree().paused = true
+						get_viewport().set_input_as_handled()
+					return
+				KEY_F6:
+					if not _run_finished and not _level_clear_in_progress and not get_tree().paused:
+						_wave_spawner.set_physics_process(false)
+						for child: Node in _wave_spawner.get_children():
+							child.queue_free()
+						_enemy_bullet_pool.reset_all()
+						_clear_active_mines()
+						EventBus.level_completed.emit(_level_number)
+						get_viewport().set_input_as_handled()
+					return
+	if event.is_action_pressed(&"ui_cancel"):
 		if _run_mod_manager != null and _run_mod_manager.is_draft_open():
 			get_viewport().set_input_as_handled()
 		elif _upgrade_shop.visible:
@@ -204,9 +242,12 @@ func _on_spell_cast(spell_id: String) -> void:
 
 
 func _on_wave_cleared(wave_number: int) -> void:
-	if wave_number <= 2 and wave_number < _wave_spawner.level_data.waves.size() + int(_wave_spawner.level_data.has_boss) and is_instance_valid(_run_mod_manager):
-		if _run_mod_manager.request_draft():
-			get_tree().paused = true
+	var total_waves: int = _wave_spawner.level_data.waves.size() + int(_wave_spawner.level_data.has_boss)
+	var should_draft: bool = wave_number == 2
+	if _level_number != 1:
+		should_draft = (wave_number == 2 or wave_number == 4) and wave_number < total_waves
+	if should_draft and is_instance_valid(_run_mod_manager) and _run_mod_manager.request_draft():
+		get_tree().paused = true
 
 
 func _on_run_mod_selected(_mod_data: RunModData) -> void:

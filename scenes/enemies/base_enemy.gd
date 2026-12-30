@@ -30,6 +30,16 @@ const SNIPER_LASER_CORAL: Color = Color("#FF5C77")
 const SNIPER_CORAL_FLASH_WINDOW: float = 0.20
 const STANDARD_SCALE_MULT: float = 1.48
 const REFERENCE_WIDTH: float = 1280.0
+const ELITE_SCALE_MULT: float = 1.28
+const ELITE_HP_MULT: float = 2.6
+const ELITE_FIRE_INTERVAL_MULT: float = 0.78
+const ELITE_TINT: Color = Color(1.18, 0.96, 0.72, 1.0)
+const HARD_HP_MULT: float = 1.45
+const HARD_BULLET_SPEED_MULT: float = 1.18
+const HARD_FIRE_INTERVAL_MULT: float = 0.85
+const ELITE_HP_TRACK: Color = Color("#16192C")
+const ELITE_HP_FILL_START: Color = Color("#FFD166")
+const ELITE_HP_FILL_END: Color = Color("#FF5C77")
 
 @export var enemy_data: EnemyData
 
@@ -37,8 +47,11 @@ var player: Node2D
 var enemy_bullet_pool: EnemyBulletPool
 var mines_container: Node2D
 var formation_hold_x: float = INF
+var is_elite: bool = false
+var wave_number: int = 1
 
 var _hp: float
+var _max_hp: float = 1.0
 var _spawn_y: float
 var _elapsed: float
 var _hit_flash: Tween
@@ -56,7 +69,8 @@ var _behavior_timer: float = 0.0
 
 
 func _ready() -> void:
-	_hp = enemy_data.max_hp
+	_max_hp = enemy_data.max_hp * (ELITE_HP_MULT if is_elite else 1.0) * (HARD_HP_MULT if GameState.is_hard_mode() else 1.0)
+	_hp = _max_hp
 	_spawn_y = global_position.y
 	add_to_group(&"enemies")
 	if _uses_hold_column():
@@ -67,7 +81,7 @@ func _ready() -> void:
 	var texture_size: Vector2 = _visual.texture.get_size()
 	var visual_scale: float = get_effective_width() / texture_size.x
 	_visual.scale = Vector2.ONE * visual_scale
-	_visual.self_modulate = Color.WHITE
+	_visual.self_modulate = _get_idle_tint()
 	var hull: CircleShape2D = _hitbox.shape as CircleShape2D
 	hull.radius = get_effective_width() * 0.41
 
@@ -85,7 +99,7 @@ func _physics_process(delta: float) -> void:
 			)
 			return
 		_visual.position = Vector2.ZERO
-		_visual.self_modulate = Color.WHITE
+		_visual.self_modulate = _get_idle_tint()
 		queue_redraw()
 	_visual_elapsed += world_delta
 
@@ -116,10 +130,10 @@ func _process_standard_enemy(world_delta: float) -> void:
 	_apply_enemy_separation(world_delta, movement_y)
 
 	if formation_shooter:
-		if next_x == _hold_x and enemy_data.can_shoot:
+		if absf(next_x - _hold_x) <= 0.5 and enemy_data.can_shoot:
 			_fire_when_ready(world_delta)
 	elif next_x < get_viewport_rect().position.x - ENTRY_OFFSET:
-		global_position = get_spawn_position(get_viewport_rect(), enemy_data, player)
+		global_position = get_spawn_position(get_viewport_rect(), enemy_data, player, ELITE_SCALE_MULT if is_elite else 1.0)
 		_spawn_y = global_position.y
 		_elapsed = 0.0
 
@@ -156,9 +170,10 @@ func _process_bull_charger(world_delta: float) -> void:
 				randf_range(-1.0, 1.0),
 				randf_range(-BULL_CHARGE_JITTER_PX, BULL_CHARGE_JITTER_PX),
 			)
-			global_position.x -= enemy_data.charge_speed * world_delta
+			var charge_multiplier: float = (1.15 if is_elite else 1.0) * (1.10 if GameState.is_hard_mode() else 1.0)
+			global_position.x -= enemy_data.charge_speed * charge_multiplier * world_delta
 			if global_position.x < viewport.position.x - ENTRY_OFFSET:
-				global_position = get_spawn_position(viewport, enemy_data, player)
+				global_position = get_spawn_position(viewport, enemy_data, player, ELITE_SCALE_MULT if is_elite else 1.0)
 				_spawn_y = global_position.y
 				formation_hold_x = INF
 				_pick_hold_x()
@@ -176,7 +191,7 @@ func _process_milk_bomber(world_delta: float) -> void:
 
 	var viewport: Rect2 = get_viewport_rect()
 	if global_position.x < viewport.position.x - ENTRY_OFFSET:
-		global_position = get_spawn_position(viewport, enemy_data, player)
+		global_position = get_spawn_position(viewport, enemy_data, player, ELITE_SCALE_MULT if is_elite else 1.0)
 		_spawn_y = global_position.y
 		_elapsed = 0.0
 		return
@@ -218,7 +233,7 @@ func _process_sniper_cow(world_delta: float) -> void:
 			if _behavior_timer <= 0.0:
 				_fire_sniper_rail()
 				_sniper_state = SniperState.COOLDOWN
-				_behavior_timer = maxf(enemy_data.fire_interval, 0.5)
+				_behavior_timer = maxf(_get_effective_fire_interval(enemy_data.fire_interval), 0.5)
 				queue_redraw()
 		SniperState.COOLDOWN:
 			_apply_idle_motion()
@@ -256,13 +271,25 @@ func _pick_hold_x() -> void:
 
 
 func get_effective_width() -> float:
-	return enemy_data.target_width * STANDARD_SCALE_MULT
+	return enemy_data.target_width * STANDARD_SCALE_MULT * (ELITE_SCALE_MULT if is_elite else 1.0)
+
+
+func _get_idle_tint() -> Color:
+	return ELITE_TINT if is_elite else Color.WHITE
+
+
+func _get_effective_fire_interval(base_interval: float) -> float:
+	return base_interval * (ELITE_FIRE_INTERVAL_MULT if is_elite else 1.0) * (HARD_FIRE_INTERVAL_MULT if GameState.is_hard_mode() else 1.0)
+
+
+func _get_effective_projectile_speed(base_speed: float) -> float:
+	return base_speed * (HARD_BULLET_SPEED_MULT if GameState.is_hard_mode() else 1.0)
 
 
 func _track_player_y(current_y: float, track_speed: float, world_delta: float) -> float:
 	if not is_instance_valid(player) or player.is_queued_for_deletion():
 		return current_y
-	var bounds: Vector2 = get_spawn_y_bounds(get_viewport_rect(), enemy_data)
+	var bounds: Vector2 = get_spawn_y_bounds(get_viewport_rect(), enemy_data, ELITE_SCALE_MULT if is_elite else 1.0)
 	var target_y: float = clampf(player.global_position.y, bounds.x, bounds.y)
 	return move_toward(current_y, target_y, track_speed * world_delta)
 
@@ -271,24 +298,42 @@ func _drop_milk_mine() -> void:
 	var container: Node2D = mines_container if is_instance_valid(mines_container) else get_parent() as Node2D
 	if container == null:
 		return
-	var mine: MilkMine = MILK_MINE_SCENE.instantiate() as MilkMine
-	mine.player = player
-	mine.enemy_bullet_pool = enemy_bullet_pool
-	var drop_pos: Vector2 = global_position + Vector2(0.0, 20.0)
-	mine.position = container.to_local(drop_pos)
-	container.add_child(mine)
+	var mine_offsets: Array[float] = [0.0]
+	if is_elite:
+		mine_offsets = [-24.0, 24.0]
+	for offset_y: float in mine_offsets:
+		var mine: MilkMine = MILK_MINE_SCENE.instantiate() as MilkMine
+		mine.player = player
+		mine.enemy_bullet_pool = enemy_bullet_pool
+		var drop_pos: Vector2 = global_position + Vector2(0.0, 20.0 + offset_y)
+		mine.position = container.to_local(drop_pos)
+		container.add_child(mine)
 
 
 func _fire_sniper_rail() -> void:
 	if not is_instance_valid(enemy_bullet_pool):
 		return
 	var muzzle: Vector2 = global_position + Vector2.LEFT * (get_effective_width() * 0.45)
-	enemy_bullet_pool.spawn_bullet(muzzle, Vector2.LEFT * enemy_data.projectile_speed, enemy_data.projectile_texture)
+	var angles: Array[float] = [0.0]
+	if is_elite:
+		angles = [-10.0, 0.0, 10.0]
+	for angle: float in angles:
+		var velocity: Vector2 = Vector2.LEFT.rotated(deg_to_rad(angle)) * _get_effective_projectile_speed(enemy_data.projectile_speed)
+		enemy_bullet_pool.spawn_bullet(muzzle, velocity, enemy_data.projectile_texture)
 	AudioManager.play_sfx("shoot", 0.05, -6.0)
 
 
 func _draw() -> void:
-	if _stun_remaining > 0.0 or is_queued_for_deletion() or enemy_data == null:
+	if is_queued_for_deletion() or enemy_data == null:
+		return
+	if is_elite:
+		var hp_ratio: float = clampf(_hp / _max_hp, 0.0, 1.0)
+		var hp_bar_rect: Rect2 = Rect2(-29.0, get_effective_width() * 0.5 + 4.0, 58.0, 5.0)
+		draw_rect(hp_bar_rect, ELITE_HP_TRACK)
+		if hp_ratio > 0.0:
+			var fill_rect: Rect2 = Rect2(hp_bar_rect.position, Vector2(hp_bar_rect.size.x * hp_ratio, hp_bar_rect.size.y))
+			draw_rect(fill_rect, ELITE_HP_FILL_END.lerp(ELITE_HP_FILL_START, hp_ratio))
+	if _stun_remaining > 0.0:
 		return
 	var viewport: Rect2 = get_viewport_rect()
 	var left_local_x: float = viewport.position.x - global_position.x
@@ -320,7 +365,7 @@ func _update_chase_lane(world_delta: float) -> void:
 		return
 	if global_position.x <= player.global_position.x + enemy_data.chase_stop_margin_x:
 		return
-	var bounds: Vector2 = get_spawn_y_bounds(get_viewport_rect(), enemy_data)
+	var bounds: Vector2 = get_spawn_y_bounds(get_viewport_rect(), enemy_data, ELITE_SCALE_MULT if is_elite else 1.0)
 	var target_y: float = clampf(player.global_position.y, bounds.x, bounds.y)
 	_spawn_y = move_toward(_spawn_y, target_y, enemy_data.chase_y_speed * world_delta)
 
@@ -351,7 +396,7 @@ func _apply_enemy_separation(world_delta: float, movement_y: float) -> void:
 		return
 	var maximum_step: float = SEPARATION_SPEED * world_delta
 	var separation_step: Vector2 = (separation_direction * maximum_step).limit_length(maximum_step)
-	var bounds: Vector2 = get_spawn_y_bounds(get_viewport_rect(), enemy_data)
+	var bounds: Vector2 = get_spawn_y_bounds(get_viewport_rect(), enemy_data, ELITE_SCALE_MULT if is_elite else 1.0)
 	_spawn_y = clampf(_spawn_y + separation_step.y, bounds.x, bounds.y)
 	var viewport: Rect2 = get_viewport_rect()
 	var extent: float = get_effective_width() * 0.5
@@ -361,8 +406,8 @@ func _apply_enemy_separation(world_delta: float, movement_y: float) -> void:
 	global_position = Vector2(global_position.x + separation_step.x, actual_y)
 
 
-static func get_spawn_position(viewport_rect: Rect2, data: EnemyData, target: Node2D = null) -> Vector2:
-	var bounds: Vector2 = get_spawn_y_bounds(viewport_rect, data)
+static func get_spawn_position(viewport_rect: Rect2, data: EnemyData, target: Node2D = null, scale_multiplier: float = 1.0) -> Vector2:
+	var bounds: Vector2 = get_spawn_y_bounds(viewport_rect, data, scale_multiplier)
 	var min_y: float = bounds.x
 	var max_y: float = bounds.y
 	if is_instance_valid(target) and not target.is_queued_for_deletion():
@@ -372,8 +417,8 @@ static func get_spawn_position(viewport_rect: Rect2, data: EnemyData, target: No
 	return Vector2(viewport_rect.end.x + ENTRY_OFFSET, randf_range(min_y, max_y))
 
 
-static func get_spawn_y_bounds(viewport_rect: Rect2, data: EnemyData) -> Vector2:
-	var extent: float = data.target_width * STANDARD_SCALE_MULT * 0.5
+static func get_spawn_y_bounds(viewport_rect: Rect2, data: EnemyData, scale_multiplier: float = 1.0) -> Vector2:
+	var extent: float = data.target_width * STANDARD_SCALE_MULT * scale_multiplier * 0.5
 	if data.move_pattern != EnemyData.MovePattern.STRAIGHT:
 		extent += absf(data.sine_amplitude)
 	return Vector2(
@@ -398,8 +443,16 @@ func _fire_when_ready(world_delta: float) -> void:
 		return
 	var muzzle: Vector2 = global_position + Vector2.LEFT * enemy_data.size
 	var direction: Vector2 = muzzle.direction_to(player.global_position)
-	enemy_bullet_pool.spawn_bullet(muzzle, direction * enemy_data.projectile_speed)
-	_seconds_until_shot = enemy_data.fire_interval
+	var speed: float = _get_effective_projectile_speed(enemy_data.projectile_speed)
+	if is_elite:
+		for angle: float in [-14.0, 0.0, 14.0]:
+			enemy_bullet_pool.spawn_bullet(muzzle, direction.rotated(deg_to_rad(angle)) * speed)
+	elif wave_number >= 4 or GameState.is_hard_mode():
+		for angle: float in [-9.0, 9.0]:
+			enemy_bullet_pool.spawn_bullet(muzzle, direction.rotated(deg_to_rad(angle)) * speed)
+	else:
+		enemy_bullet_pool.spawn_bullet(muzzle, direction * speed)
+	_seconds_until_shot = _get_effective_fire_interval(enemy_data.fire_interval)
 
 
 func get_contact_damage() -> int:
@@ -433,7 +486,15 @@ func take_damage(amount: float) -> void:
 	_hit_flash.tween_property(_hit_flash_material, "shader_parameter/flash_amount", 0.0, HIT_FLASH_DURATION)
 	AudioManager.play_sfx("enemy_hit")
 	_hp = maxf(_hp - amount, 0.0)
+	if is_elite:
+		queue_redraw()
 	if _hp == 0.0:
+		if is_elite and not (self is BossEnemy):
+			EventBus.elite_killed.emit(global_position)
+			EventBus.callout_requested.emit(global_position + Vector2(0.0, -34.0), "ELITE DOWN!", Color("#FFD166"))
+			for index: int in range(4):
+				var angle: float = TAU * float(index) / 4.0
+				EventBus.coin_drop_requested.emit(global_position + Vector2.from_angle(angle) * 20.0, 1)
 		set_physics_process(false)
 		queue_free()
 		_on_health_changed()

@@ -36,7 +36,12 @@ func _physics_process(delta: float) -> void:
 	if _spawn_timer <= 0.0:
 		_schedule_warning()
 		_spawn_timer = _get_interval()
-		if level_number >= 4 and randf() < 0.30:
+		var double_chance: float = 0.0
+		if GameState.is_hard_mode() and level_number >= 2:
+			double_chance = 0.42 if level_number >= 4 else 0.22
+		elif level_number >= 4:
+			double_chance = 0.30
+		if randf() < double_chance:
 			_stagger_timer = STAGGER_DELAY
 	if _stagger_timer >= 0.0:
 		_stagger_timer -= world_delta
@@ -90,6 +95,8 @@ func _schedule_warning() -> void:
 		entry = Vector2(viewport.end.x - 3.0, viewport.position.y + randf_range(viewport.size.y * RIGHT_ENTRY_MIN, viewport.size.y * RIGHT_ENTRY_MAX))
 		angle = deg_to_rad(randf_range(145.0, 168.0))
 	var speed: float = randf_range(420.0, 510.0) if level_number >= 4 else randf_range(330.0, 400.0)
+	if GameState.is_hard_mode():
+		speed *= 1.12
 	_warnings.append({"entry": entry, "velocity": Vector2.from_angle(angle) * speed, "remaining": WARNING_DURATION, "from_top": from_top})
 	queue_redraw()
 
@@ -107,13 +114,15 @@ func _spawn_meteor(warning: Dictionary) -> void:
 
 
 func _get_interval() -> float:
+	if GameState.is_hard_mode() and level_number == 1:
+		return randf_range(4.2, 5.6)
 	if level_number >= 4:
-		return randf_range(2.4, 3.6)
-	return randf_range(4.2, 5.8)
+		return randf_range(2.4, 3.6) * (0.78 if GameState.is_hard_mode() else 1.0)
+	return randf_range(4.2, 5.8) * (0.78 if GameState.is_hard_mode() and level_number >= 2 else 1.0)
 
 
 func _configure_level() -> void:
-	if level_number <= 1:
+	if level_number <= 1 and not GameState.is_hard_mode():
 		set_physics_process(false)
 		return
 	_spawn_timer = _get_interval()

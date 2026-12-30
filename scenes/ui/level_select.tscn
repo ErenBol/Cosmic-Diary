@@ -37,11 +37,18 @@ grow_vertical = 2
 theme_override_constants/separation = 16
 
 [node name="Back" type="Button" parent="TopBar/Content"]
-custom_minimum_size = Vector2(116, 48)
+custom_minimum_size = Vector2(108, 48)
 layout_mode = 2
 size_flags_vertical = 4
 focus_mode = 0
 text = "Back"
+
+[node name="Difficulty" type="Button" parent="TopBar/Content"]
+custom_minimum_size = Vector2(142, 48)
+layout_mode = 2
+size_flags_vertical = 4
+focus_mode = 0
+text = "NORMAL"
 
 [node name="Title" type="Label" parent="TopBar/Content"]
 layout_mode = 2
@@ -53,7 +60,7 @@ horizontal_alignment = 1
 vertical_alignment = 1
 
 [node name="Stars" type="Label" parent="TopBar/Content"]
-custom_minimum_size = Vector2(110, 0)
+custom_minimum_size = Vector2(104, 0)
 layout_mode = 2
 theme_override_colors/font_color = Color(1, 0.82, 0.42, 1)
 horizontal_alignment = 2
@@ -61,7 +68,7 @@ vertical_alignment = 1
 text = "★ 0 / 18"
 
 [node name="Coins" type="Label" parent="TopBar/Content"]
-custom_minimum_size = Vector2(142, 0)
+custom_minimum_size = Vector2(132, 0)
 layout_mode = 2
 theme_override_colors/font_color = Color(1, 0.82, 0.42, 1)
 horizontal_alignment = 2
@@ -69,7 +76,7 @@ vertical_alignment = 1
 text = "COINS  0"
 
 [node name="Hangar" type="Button" parent="TopBar/Content"]
-custom_minimum_size = Vector2(144, 48)
+custom_minimum_size = Vector2(136, 48)
 layout_mode = 2
 size_flags_vertical = 4
 focus_mode = 0
@@ -78,7 +85,7 @@ expand_icon = true
 text = "Hangar"
 
 [node name="Shop" type="Button" parent="TopBar/Content"]
-custom_minimum_size = Vector2(114, 48)
+custom_minimum_size = Vector2(106, 48)
 layout_mode = 2
 size_flags_vertical = 4
 focus_mode = 0

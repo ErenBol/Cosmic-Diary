@@ -16,6 +16,10 @@ const TEAL: Color = Color("#2EC4B6")
 const SECTOR_TWO_ACCENT: Color = Color("#A78BFA")
 const MUTED_SLATE: Color = Color("#334155")
 const BOSS_CORAL: Color = Color("#FF5C77")
+const GOLD: Color = Color("#FFD166")
+const HINT_NORMAL_COLOR: Color = Color(0.58, 0.66, 0.78, 1.0)
+const NORMAL_HINT_TEXT: String = "Drag anywhere to explore the star chart. Tap an unlocked planet to launch."
+const HARD_HINT_TEXT: String = "HARD MODE ACTIVE  •  1.45x Enemy HP  •  Faster Hazards  •  1.5x Coins & Score"
 const LOCKED_PLANET_TINT: Color = Color(0.36, 0.40, 0.54, 0.76)
 const UNEARNED_STAR_TINT: Color = Color(0.24, 0.28, 0.40, 0.65)
 
@@ -49,6 +53,7 @@ var _initial_focus_done: bool = false
 @onready var _stars_label: Label = $TopBar/Content/Stars
 @onready var _coins_label: Label = $TopBar/Content/Coins
 @onready var _back_button: Button = $TopBar/Content/Back
+@onready var _difficulty_button: Button = $TopBar/Content/Difficulty
 @onready var _hangar_button: Button = $TopBar/Content/Hangar
 @onready var _shop_button: Button = $TopBar/Content/Shop
 @onready var _upgrade_shop: UpgradeShop = $UpgradeShop
@@ -57,14 +62,17 @@ var _initial_focus_done: bool = false
 
 func _ready() -> void:
 	_back_button.pressed.connect(_go_back)
+	_difficulty_button.pressed.connect(_on_difficulty_pressed)
 	_hangar_button.pressed.connect(_open_hangar)
 	_shop_button.pressed.connect(_open_shop)
 	_map_viewport.gui_input.connect(_on_map_gui_input)
 	EventBus.coins_changed.connect(_on_coins_changed)
 	EventBus.achievement_claimed.connect(_on_achievement_claimed)
+	EventBus.debug_state_changed.connect(_on_debug_state_changed)
 	_on_coins_changed(GameState.coins)
 	_stars_label.text = "★ %d / %d" % [GameState.get_total_stars(), GameState.get_max_total_stars()]
 	_refresh_hangar_badge()
+	_refresh_difficulty_button()
 	get_viewport().size_changed.connect(_on_viewport_resized)
 	_apply_safe_area()
 	_build_level_map()
@@ -412,6 +420,47 @@ func _on_achievement_claimed(_achievement_id: String) -> void:
 	_refresh_hangar_badge()
 
 
+func _on_debug_state_changed() -> void:
+	_build_level_map()
+	_update_scroll_bounds(false)
+	_refresh_hangar_badge()
+
+
 func _refresh_hangar_badge() -> void:
 	var unclaimed: int = GameState.get_unclaimed_achievement_count()
 	_hangar_button.text = "Hangar (%d)" % unclaimed if unclaimed > 0 else "Hangar"
+
+
+func _on_difficulty_pressed() -> void:
+	AudioManager.play_sfx("ui_click")
+	GameState.set_hard_mode(not GameState.is_hard_mode())
+	_refresh_difficulty_button()
+
+
+func _refresh_difficulty_button() -> void:
+	var hard: bool = GameState.is_hard_mode()
+	_difficulty_button.text = "HARD 1.5x" if hard else "NORMAL"
+	var border_color: Color = BOSS_CORAL if hard else TEAL
+	var bg_normal: Color = Color(0.32, 0.11, 0.18, 0.94) if hard else Color(0.10, 0.15, 0.25, 0.92)
+	var bg_hover: Color = Color(0.40, 0.14, 0.22, 0.98) if hard else Color(0.13, 0.20, 0.32, 0.96)
+	var bg_pressed: Color = Color(0.24, 0.08, 0.14, 0.98) if hard else Color(0.08, 0.12, 0.20, 0.98)
+	_difficulty_button.add_theme_stylebox_override("normal", _make_difficulty_style(bg_normal, border_color))
+	_difficulty_button.add_theme_stylebox_override("hover", _make_difficulty_style(bg_hover, border_color.lightened(0.15)))
+	_difficulty_button.add_theme_stylebox_override("pressed", _make_difficulty_style(bg_pressed, border_color))
+	var text_color: Color = GOLD if hard else Color("#F8FAFC")
+	_difficulty_button.add_theme_color_override("font_color", text_color)
+	_difficulty_button.add_theme_color_override("font_hover_color", text_color)
+	_difficulty_button.add_theme_color_override("font_pressed_color", text_color)
+	_hint_label.text = HARD_HINT_TEXT if hard else NORMAL_HINT_TEXT
+	_hint_label.add_theme_color_override("font_color", GOLD if hard else HINT_NORMAL_COLOR)
+
+
+func _make_difficulty_style(bg_color: Color, border_color: Color) -> StyleBoxFlat:
+	var style: StyleBoxFlat = StyleBoxFlat.new()
+	style.bg_color = bg_color
+	style.border_color = border_color
+	style.set_border_width_all(2)
+	style.set_corner_radius_all(10)
+	style.content_margin_left = 10.0
+	style.content_margin_right = 10.0
+	return style

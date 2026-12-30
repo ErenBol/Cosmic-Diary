@@ -42,6 +42,29 @@ func get_active_mods() -> Array[RunModData]:
 	return active_mods.duplicate()
 
 
+func get_active_synergy_info() -> Dictionary:
+	match active_synergy_id:
+		"super_nova_rounds":
+			return {
+				"title": "SUPER NOVA ROUNDS",
+				"description": "Every 5th shot fires a 2.2x piercing mega-bolt!",
+				"color": Color("#FF5C77"),
+			}
+		"fortress_cream":
+			return {
+				"title": "FORTRESS CREAM",
+				"description": "Instant Shield + heals trigger mini Time Slow!",
+				"color": Color("#4ADE80"),
+			}
+		"jackpot_cascade":
+			return {
+				"title": "JACKPOT CASCADE",
+				"description": "20% bonus coin burst on kills + 2x shrapnel!",
+				"color": Color("#FFD166"),
+			}
+	return {}
+
+
 func build_draft_options() -> Array[RunModData]:
 	var available_by_tag: Dictionary[int, Array] = {
 		RunModData.Tag.STRIKE: [],

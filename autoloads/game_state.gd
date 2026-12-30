@@ -8,6 +8,7 @@ const INT64_EXCLUSIVE_MAX: float = 9223372036854775808.0
 const DEFAULT_BGM_VOLUME: float = 0.85
 const DEFAULT_SFX_VOLUME: float = 0.90
 const DEFAULT_HAPTICS_ENABLED: bool = true
+const DEFAULT_HARD_MODE: bool = false
 const DEFAULT_DRAG_SENSITIVITY: float = 1.0
 const MIN_DRAG_SENSITIVITY: float = 0.65
 const MAX_DRAG_SENSITIVITY: float = 1.65
@@ -87,11 +88,13 @@ var unlocked_achievements: Array[String] = []
 var claimed_achievements: Array[String] = []
 var unlocked_ships: Array[String] = ["starter"]
 var equipped_ship_id: String = "starter"
+var debug_god_mode: bool = false
 var _last_player_hit_frame: int = -1
 var settings: Dictionary = {
 	"bgm_volume": DEFAULT_BGM_VOLUME,
 	"sfx_volume": DEFAULT_SFX_VOLUME,
 	"haptics_enabled": DEFAULT_HAPTICS_ENABLED,
+	"hard_mode": DEFAULT_HARD_MODE,
 	"drag_sensitivity": DEFAULT_DRAG_SENSITIVITY,
 	"tutorial_seen": false,
 }
@@ -104,6 +107,7 @@ var current_level_index: int:
 
 
 func _ready() -> void:
+	process_mode = Node.PROCESS_MODE_ALWAYS
 	EventBus.level_completed.connect(_on_level_completed)
 	EventBus.player_died.connect(_on_player_died)
 	EventBus.enemy_killed.connect(_on_enemy_killed)
@@ -121,6 +125,51 @@ func _ready() -> void:
 
 func add_coins(value: int) -> void:
 	coins += value
+
+
+static func is_pc_debug_enabled() -> bool:
+	return OS.is_debug_build() and OS.get_name() != "Android" and OS.get_name() != "iOS"
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	if not is_pc_debug_enabled():
+		return
+	var key_event: InputEventKey = event as InputEventKey
+	if key_event == null or not key_event.pressed or key_event.echo:
+		return
+	match key_event.physical_keycode:
+		KEY_F2:
+			debug_grant_resources()
+			get_viewport().set_input_as_handled()
+		KEY_F3:
+			debug_unlock_all()
+			get_viewport().set_input_as_handled()
+
+
+func debug_grant_resources() -> void:
+	if not is_pc_debug_enabled():
+		return
+	coins += 500
+	for spell_data: SpellData in SPELL_DEFINITIONS:
+		spell_charges[spell_data.spell_id] = spell_data.max_charges
+		EventBus.spell_charges_changed.emit(spell_data.spell_id, spell_data.max_charges)
+	save_game()
+	AudioManager.play_sfx("powerup", 0.04)
+	EventBus.debug_state_changed.emit()
+	print("[DEV] Granted +500 coins and max spells (3/3).")
+
+
+func debug_unlock_all() -> void:
+	if not is_pc_debug_enabled():
+		return
+	highest_unlocked_level = LEVELS.size() - 1
+	for ship_data: ShipData in SHIP_DEFINITIONS:
+		if not unlocked_ships.has(ship_data.ship_id):
+			unlocked_ships.append(ship_data.ship_id)
+	save_game()
+	AudioManager.play_sfx("powerup", 0.04)
+	EventBus.debug_state_changed.emit()
+	print("[DEV] Unlocked all %d levels and all %d ships." % [LEVELS.size(), SHIP_DEFINITIONS.size()])
 
 
 func get_level_data() -> LevelData:
@@ -515,6 +564,16 @@ func is_haptics_enabled() -> bool:
 	return bool(value) if value is bool else DEFAULT_HAPTICS_ENABLED
 
 
+func is_hard_mode() -> bool:
+	var value: Variant = settings.get("hard_mode", DEFAULT_HARD_MODE)
+	return bool(value) if value is bool else DEFAULT_HARD_MODE
+
+
+func set_hard_mode(enabled: bool) -> void:
+	settings["hard_mode"] = enabled
+	_save_settings_with_warning()
+
+
 func get_drag_sensitivity() -> float:
 	return _get_setting_float("drag_sensitivity", DEFAULT_DRAG_SENSITIVITY, MIN_DRAG_SENSITIVITY, MAX_DRAG_SENSITIVITY)
 
@@ -749,6 +808,7 @@ func load_game() -> Error:
 		"bgm_volume": _loaded_setting_float(raw_settings, "bgm_volume", DEFAULT_BGM_VOLUME, 0.0, 1.0),
 		"sfx_volume": _loaded_setting_float(raw_settings, "sfx_volume", DEFAULT_SFX_VOLUME, 0.0, 1.0),
 		"haptics_enabled": raw_settings.get("haptics_enabled", DEFAULT_HAPTICS_ENABLED) if raw_settings.get("haptics_enabled", DEFAULT_HAPTICS_ENABLED) is bool else DEFAULT_HAPTICS_ENABLED,
+		"hard_mode": raw_settings.get("hard_mode", DEFAULT_HARD_MODE) if raw_settings.get("hard_mode", DEFAULT_HARD_MODE) is bool else DEFAULT_HARD_MODE,
 		"drag_sensitivity": _loaded_setting_float(raw_settings, "drag_sensitivity", DEFAULT_DRAG_SENSITIVITY, MIN_DRAG_SENSITIVITY, MAX_DRAG_SENSITIVITY),
 		"tutorial_seen": raw_settings.get("tutorial_seen", false) if raw_settings.get("tutorial_seen", false) is bool else false,
 	}
