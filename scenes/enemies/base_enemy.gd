@@ -48,6 +48,7 @@ var mines_container: Node2D
 var formation_hold_x: float = INF
 var is_elite: bool = false
 var wave_number: int = 1
+var hp_scale_override: float = 1.0
 
 var _hp: float
 var _max_hp: float = 1.0
@@ -70,7 +71,7 @@ var _cryo_direction: float = 1.0
 
 
 func _ready() -> void:
-	_max_hp = maxf(enemy_data.max_hp * (ELITE_HP_MULT if is_elite else 1.0) * GameState.get_enemy_hp_mult(), 1.0)
+	_max_hp = maxf(enemy_data.max_hp * (ELITE_HP_MULT if is_elite else 1.0) * GameState.get_enemy_hp_mult() * hp_scale_override, 1.0)
 	_hp = _max_hp
 	_spawn_y = global_position.y
 	add_to_group(&"enemies")

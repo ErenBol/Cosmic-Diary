@@ -29,6 +29,8 @@ func _ready() -> void:
 	EventBus.meteor_destroyed.connect(_on_meteor_destroyed)
 	EventBus.callout_requested.connect(_on_callout_requested)
 	EventBus.player_grazed.connect(_on_player_grazed)
+	EventBus.jackpot_collected.connect(_on_jackpot_collected)
+	EventBus.overdrive_activated.connect(_on_overdrive_activated)
 
 
 func reset_all() -> void:
@@ -126,6 +128,22 @@ func _on_meteor_destroyed(world_position: Vector2, tint: Color) -> void:
 func _on_player_grazed(world_position: Vector2, _graze_count: int) -> void:
 	_emit_burst(world_position, Color("#60A5FA"), 8, PARTICLE_STAR, 40.0, 105.0, 0.48)
 	_vibrate(15)
+
+
+func _on_jackpot_collected(world_position: Vector2, _bonus_coins: int, _bonus_text: String) -> void:
+	_emit_burst(world_position, GOLD_COLOR, 32, PARTICLE_STAR, 70.0, 210.0, 1.1)
+	_emit_burst(world_position, Color("#4ADE80"), 20, PARTICLE_CIRCLE, 55.0, 170.0, 0.85)
+	_emit_burst(world_position, MILK_CORE_COLOR, 16, PARTICLE_STAR, 50.0, 150.0, 0.8)
+	_shake_camera(5.5, 0.22)
+	_vibrate(55)
+
+
+func _on_overdrive_activated(_duration: float) -> void:
+	var pos: Vector2 = _get_player_position()
+	_emit_burst(pos, GOLD_COLOR, 26, PARTICLE_STAR, 80.0, 230.0, 1.0)
+	_emit_burst(pos, NOVA_CORAL_COLOR, 16, PARTICLE_CIRCLE, 60.0, 180.0, 0.8)
+	_shake_camera(4.5, 0.20)
+	_vibrate(45)
 
 
 func _get_player_position() -> Vector2:

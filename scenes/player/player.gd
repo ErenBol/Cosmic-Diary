@@ -23,6 +23,15 @@ const TARGET_SHIP_WIDTH: float = 88.0
 const GRAZE_SHIELD_INTERVAL: int = 6
 const VAMPIRE_KILL_INTERVAL: int = 8
 const BONUS_COIN_INTERVAL: int = 4
+const ENERGY_MAX: float = 100.0
+const ENERGY_PER_KILL: float = 6.5
+const ENERGY_PER_ELITE: float = 16.0
+const ENERGY_PER_GRAZE: float = 4.5
+const ENERGY_PER_BOSS_HIT: float = 1.0
+const OVERDRIVE_DURATION: float = 6.0
+const OVERDRIVE_WARNING_SECONDS: float = 2.0
+const REPAIR_BULLET_CLEAR_RADIUS: float = 220.0
+const JACKPOT_COIN_BONUS: int = 25
 
 @export var bullet_pool: BulletPool
 @export var run_mod_manager: RunModManager
@@ -60,6 +69,10 @@ var _active_halo_hazards: Dictionary[String, bool] = {}
 var _grazed_keys: Dictionary[String, bool] = {}
 var _grazed_key_order: Array[String] = []
 var _graze_halo: Area2D
+var _energy: float = 0.0
+var _overdrive_remaining: float = 0.0
+var _last_boss_hp: float = -1.0
+var _overdrive_visual_elapsed: float = 0.0
 
 @onready var _sprite: Sprite2D = $Sprite2D
 @onready var _muzzle: Marker2D = $Muzzle
@@ -103,13 +116,16 @@ func _ready() -> void:
 	_magnet.area_entered.connect(_on_magnet_entered)
 	EventBus.run_mod_selected.connect(_on_run_mod_selected)
 	EventBus.run_synergy_unlocked.connect(_on_run_synergy_unlocked)
-	EventBus.enemy_killed.connect(_on_vampire_enemy_killed)
+	EventBus.enemy_killed.connect(_on_enemy_killed_energy_and_vampire)
+	EventBus.elite_killed.connect(_on_elite_killed_energy)
+	EventBus.boss_hp_changed.connect(_on_boss_hp_changed_energy)
 	get_viewport().size_changed.connect(_on_viewport_size_changed)
 	var safe: Vector4 = UISafeArea.get_margins(get_viewport())
 	var viewport_size: Vector2 = get_viewport_rect().size
 	_move_to(Vector2(maxf(RAIL_X, safe.x + 100.0), viewport_size.y * 0.5))
 	_last_physics_y = position.y
 	EventBus.player_health_changed.emit(current_hp, max_hp)
+	EventBus.energy_changed.emit(_energy, ENERGY_MAX)
 	_publish_weapon()
 	if ship != null and ship.starts_with_shield:
 		_grant_shield(true)
@@ -146,6 +162,21 @@ func _physics_process(delta: float) -> void:
 	elif _hit_flash_left <= 0.0:
 		modulate.a = 1.0
 	_double_attack_left = maxf(_double_attack_left - delta, 0.0)
+	if _overdrive_remaining > 0.0 and not _level_clear_active:
+		_overdrive_remaining = maxf(_overdrive_remaining - delta, 0.0)
+		_overdrive_visual_elapsed += delta
+		var warn: bool = _overdrive_remaining <= OVERDRIVE_WARNING_SECONDS
+		if warn:
+			var flicker: bool = int(_overdrive_visual_elapsed * 14.0) % 2 == 0
+			_sprite.self_modulate = Color(1.3, 0.72, 0.68, 1.0) if flicker else Color(1.25, 1.08, 0.58, 1.0)
+		else:
+			_sprite.self_modulate = Color(1.28, 1.12, 0.62, 1.0)
+		queue_redraw()
+		if _overdrive_remaining <= 0.0:
+			_sprite.self_modulate = Color.WHITE
+			queue_redraw()
+			EventBus.overdrive_ended.emit()
+			EventBus.callout_requested.emit(global_position + Vector2(0.0, -34.0), "SUPER END", Color("#94A3B8"))
 	if _has_shield and not _level_clear_active:
 		_shield_remaining = maxf(_shield_remaining - delta, 0.0)
 		if _shield_bubble != null:
@@ -182,6 +213,8 @@ func _physics_process(delta: float) -> void:
 		if _has_mod("combo_overclock") and score_tracker != null and score_tracker.get_multiplier() >= 3:
 			fire_rate *= 1.28
 		if _double_attack_left > 0.0:
+			fire_rate *= 2.0
+		if _overdrive_remaining > 0.0:
 			fire_rate *= 2.0
 		_seconds_until_shot = maxf(_seconds_until_shot + 1.0 / fire_rate, 0.0)
 
@@ -226,8 +259,10 @@ func _fire() -> void:
 	_shot_counter += 1
 	var bounces: int = 1 if _has_mod("ricochet_milk") else 0
 	var overclock_active: bool = _has_mod("combo_overclock") and score_tracker != null and score_tracker.get_multiplier() >= 3
-	var damage: float = weapon.damage * _damage_mult * (1.40 if _has_mod("glass_cannon") else 1.0)
+	var overdrive_active: bool = _overdrive_remaining > 0.0
+	var damage: float = weapon.damage * _damage_mult * (1.40 if _has_mod("glass_cannon") else 1.0) * (1.35 if overdrive_active else 1.0)
 	var spread: float = deg_to_rad(weapon.spread_angle)
+	var bullet_tint: Color = Color("#FFD166") if overdrive_active else (Color("#FFE082") if overclock_active else Color.WHITE)
 	for index: int in range(count):
 		var origin: Vector2 = _muzzle.global_position
 		var angle: float = 0.0
@@ -236,7 +271,7 @@ func _fire() -> void:
 			origin.y += lerpf(-weapon.muzzle_vertical_offset, weapon.muzzle_vertical_offset, fraction)
 			angle = lerpf(-spread * 0.5, spread * 0.5, fraction)
 		var velocity: Vector2 = Vector2.RIGHT.rotated(angle) * weapon.projectile_speed
-		bullet_pool.spawn_bullet(origin, velocity, damage, weapon, bounces, 0, Color("#FFE082") if overclock_active else Color.WHITE)
+		bullet_pool.spawn_bullet(origin, velocity, damage, weapon, bounces, 0, bullet_tint)
 	if _has_synergy("super_nova_rounds") and _shot_counter % 5 == 0:
 		bullet_pool.spawn_bullet(_muzzle.global_position, Vector2.RIGHT * weapon.projectile_speed, damage * 2.2, weapon, bounces, 2, Color("#FFD166"))
 
@@ -244,7 +279,7 @@ func _fire() -> void:
 func _take_damage(damage: int) -> void:
 	if GameState.is_pc_debug_enabled() and GameState.debug_god_mode:
 		return
-	if current_hp <= 0 or damage <= 0 or _level_clear_active or _damage_invuln_left > 0.0:
+	if current_hp <= 0 or damage <= 0 or _level_clear_active or _damage_invuln_left > 0.0 or _overdrive_remaining > 0.0:
 		return
 	_last_damage_frame = Engine.get_physics_frames()
 	_hit_flash_left = HIT_FLASH_SECONDS
@@ -355,6 +390,16 @@ func _apply_powerup(data: PickupData) -> void:
 			else:
 				GameState.add_coins(FULL_SPELL_COIN_BONUS)
 				EventBus.callout_requested.emit(global_position + Vector2(0.0, -34.0), "+10 COINS", Color("#FFD166"))
+		PickupData.PickupType.JACKPOT_CHEST:
+			GameState.add_coins(JACKPOT_COIN_BONUS)
+			_grant_shield(false)
+			var bonus_text: String = _grant_random_jackpot_spell()
+			TimeManager.trigger_time_slow(0.55, 0.55)
+			AudioManager.play_sfx("powerup", 0.04)
+			EventBus.jackpot_collected.emit(global_position, JACKPOT_COIN_BONUS, bonus_text)
+			EventBus.callout_requested.emit(global_position + Vector2(0.0, -40.0), "JACKPOT! +%d" % JACKPOT_COIN_BONUS, Color("#FFD166"))
+			if not bonus_text.is_empty():
+				EventBus.callout_requested.emit(global_position + Vector2(0.0, -64.0), bonus_text, Color("#4ADE80"))
 
 
 func _equip_weapon(next_weapon: WeaponData, duration: float) -> void:
@@ -398,6 +443,10 @@ func reset_for_run(grant_starting_spell: bool = false) -> void:
 	_shot_counter = 0
 	_coin_pickup_count = 0
 	_last_damage_frame = -1
+	_energy = 0.0
+	_overdrive_remaining = 0.0
+	_last_boss_hp = -1.0
+	_overdrive_visual_elapsed = 0.0
 	_active_halo_hazards.clear()
 	_grazed_keys.clear()
 	_grazed_key_order.clear()
@@ -407,11 +456,14 @@ func reset_for_run(grant_starting_spell: bool = false) -> void:
 		_flyout_tween.kill()
 	_sprite.rotation_degrees = 0.0
 	_sprite.position = Vector2.ZERO
+	_sprite.self_modulate = Color.WHITE
 	modulate.a = 1.0
+	queue_redraw()
 	_seconds_until_shot = 0.0
 	_move_to(Vector2(maxf(RAIL_X, UISafeArea.get_margins(get_viewport()).x + 100.0), get_viewport_rect().size.y * 0.5))
 	_last_physics_y = position.y
 	EventBus.player_health_changed.emit(current_hp, max_hp)
+	EventBus.energy_changed.emit(_energy, ENERGY_MAX)
 	if ship != null and ship.starts_with_shield:
 		_grant_shield(true)
 	else:
@@ -472,13 +524,18 @@ func _on_graze_halo_exited(area: Area2D) -> void:
 	if not is_instance_valid(area) or area.is_queued_for_deletion() or not area.is_physics_processing():
 		return
 	_graze_count += 1
+	_add_energy(ENERGY_PER_GRAZE)
 	EventBus.player_grazed.emit(global_position, _graze_count)
 	EventBus.callout_requested.emit(global_position + Vector2(0.0, -30.0), "GRAZE!", Color("#60A5FA"))
 	if _has_mod("graze_shield") and _graze_count % GRAZE_SHIELD_INTERVAL == 0:
 		_graze_shield_zap()
 
 
-func _on_vampire_enemy_killed(_enemy_data: EnemyData, _world_position: Vector2) -> void:
+func _on_enemy_killed_energy_and_vampire(enemy_data: EnemyData, _world_position: Vector2) -> void:
+	if enemy_data is BossData:
+		_last_boss_hp = -1.0
+	else:
+		_add_energy(ENERGY_PER_KILL)
 	if not _has_mod("vampire_cream"):
 		return
 	_vampire_kills += 1
@@ -493,6 +550,93 @@ func _on_vampire_enemy_killed(_enemy_data: EnemyData, _world_position: Vector2) 
 		EventBus.callout_requested.emit(global_position + Vector2(0.0, -34.0), "SHIELD!", Color("#4ADE80"))
 	if _has_synergy("fortress_cream"):
 		_apply_fortress_bonus()
+
+
+func _on_elite_killed_energy(_world_position: Vector2) -> void:
+	_add_energy(ENERGY_PER_ELITE)
+
+
+func _on_boss_hp_changed_energy(current_boss_hp: float, _max_boss_hp: float) -> void:
+	if _last_boss_hp > 0.0 and current_boss_hp < _last_boss_hp and current_boss_hp > 0.0:
+		_add_energy(ENERGY_PER_BOSS_HIT)
+	_last_boss_hp = current_boss_hp
+
+
+func _add_energy(amount: float) -> void:
+	if amount <= 0.0 or _overdrive_remaining > 0.0 or current_hp <= 0 or _level_clear_active:
+		return
+	var next_energy: float = minf(_energy + amount, ENERGY_MAX)
+	if not is_equal_approx(next_energy, _energy):
+		_energy = next_energy
+		EventBus.energy_changed.emit(_energy, ENERGY_MAX)
+
+
+func is_energy_ready() -> bool:
+	return _energy >= ENERGY_MAX and _overdrive_remaining <= 0.0 and current_hp > 0 and not _level_clear_active
+
+
+func trigger_energy_repair() -> bool:
+	if not is_energy_ready():
+		return false
+	_energy = 0.0
+	EventBus.energy_changed.emit(_energy, ENERGY_MAX)
+	_erase_enemy_bullets(REPAIR_BULLET_CLEAR_RADIUS)
+	if current_hp < max_hp:
+		current_hp += 1
+		EventBus.player_health_changed.emit(current_hp, max_hp)
+		EventBus.callout_requested.emit(global_position + Vector2(0.0, -36.0), "REPAIR +1 HP!", Color("#4ADE80"))
+	else:
+		_grant_shield(false)
+		EventBus.callout_requested.emit(global_position + Vector2(0.0, -36.0), "REPAIR SHIELD!", Color("#4ADE80"))
+	AudioManager.play_sfx("powerup", 0.05)
+	return true
+
+
+func trigger_energy_overdrive() -> bool:
+	if not is_energy_ready():
+		return false
+	_energy = 0.0
+	EventBus.energy_changed.emit(_energy, ENERGY_MAX)
+	_overdrive_remaining = OVERDRIVE_DURATION
+	_overdrive_visual_elapsed = 0.0
+	_erase_enemy_bullets(160.0)
+	AudioManager.play_sfx("powerup", 0.06)
+	EventBus.overdrive_activated.emit(OVERDRIVE_DURATION)
+	EventBus.callout_requested.emit(global_position + Vector2(0.0, -40.0), "SUPER MODE!", Color("#FFD166"))
+	queue_redraw()
+	return true
+
+
+func _grant_random_jackpot_spell() -> String:
+	var candidates: Array[SpellData] = []
+	for spell_data: SpellData in GameState.SPELL_DEFINITIONS:
+		if GameState.get_spell_charges(spell_data.spell_id) < spell_data.max_charges:
+			candidates.append(spell_data)
+	if candidates.is_empty():
+		GameState.add_coins(FULL_SPELL_COIN_BONUS)
+		return "+10 BONUS & SHIELD!"
+	candidates.shuffle()
+	var chosen: SpellData = candidates[0]
+	GameState.add_spell_charge(chosen.spell_id, 1)
+	match chosen.spell_id:
+		"emp_zap":
+			return "EMP +1 & SHIELD!"
+		"orbital_wingman":
+			return "WINGMAN +1 & SHIELD!"
+		_:
+			return "NOVA +1 & SHIELD!"
+
+
+func _draw() -> void:
+	if _overdrive_remaining <= 0.0:
+		return
+	var pulse: float = 0.5 + 0.5 * sin(_overdrive_visual_elapsed * TAU * 4.5)
+	var warn: bool = _overdrive_remaining <= OVERDRIVE_WARNING_SECONDS
+	var ring_color: Color = Color(1.0, 0.36, 0.46, 0.45 + pulse * 0.35) if warn else Color(1.0, 0.82, 0.42, 0.45 + pulse * 0.35)
+	var fill_color: Color = ring_color
+	fill_color.a *= 0.22
+	draw_circle(Vector2(14.0, 0.0), 50.0 + pulse * 5.0, fill_color)
+	draw_arc(Vector2(14.0, 0.0), 50.0 + pulse * 5.0, 0.0, TAU, 32, ring_color, 3.0, true)
 
 
 func _on_run_mod_selected(mod_data: RunModData) -> void:

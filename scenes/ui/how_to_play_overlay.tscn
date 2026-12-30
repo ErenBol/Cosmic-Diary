@@ -107,8 +107,7 @@ text = "Controls & Spells"
 layout_mode = 2
 theme_override_colors/font_color = Color(0.82, 0.87, 0.94, 1)
 theme_override_font_sizes/font_size = 15
-text = "Drag anywhere to steer; ship auto-fires.
-Tap bottom-right spells when charged."
+text = "Drag to steer; ship auto-fires. Charge the bottom-left bar to Heal or trigger Super-Mode."
 autowrap_mode = 3
 
 [node name="GrazeCard" type="PanelContainer" parent="Backdrop/Panel/Margin/Content/Grid"]
@@ -221,7 +220,7 @@ layout_mode = 2
 theme_override_colors/font_color = Color(0.82, 0.87, 0.94, 1)
 theme_override_font_sizes/font_size = 15
 text = "Earn stars to unlock ships free in Hangar.
-Switch EASY / NORMAL / HARD on the map."
+Clear Level 3 to unlock Endless bounty runs."
 autowrap_mode = 3
 
 [node name="Close" type="Button" parent="Backdrop/Panel/Margin/Content"]

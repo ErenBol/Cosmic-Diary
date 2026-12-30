@@ -77,6 +77,60 @@ func reset_for_run(level_data: LevelData) -> void:
 	EventBus.score_changed.emit(0, 0, 1)
 
 
+func reset_for_endless() -> void:
+	_score = 0
+	_combo = 0
+	_max_combo = 0
+	_multiplier = 1
+	_combo_timer = 0.0
+	_coins_start = GameState.coins
+	_damage_taken = 0
+	_last_hit_frame = -1
+	_last_elite_kill_frame = -1
+	_finalized = false
+	_completed_waves = 0
+	_current_wave_enemies = 0
+	_current_wave_kills = 0
+	_boss_spawned = false
+	_boss_hp_ratio = 1.0
+	_boss_remaining_hp = 0.0
+	_graze_count = 0
+	_wave_count = 0
+	_total_wave_weight = 0.0
+	_current_wave_number = 1
+	EventBus.score_changed.emit(0, 0, 1)
+
+
+func finalize_endless_run(wave_reached: int, sector_reached: int, extracted: bool) -> Dictionary:
+	if _finalized:
+		return {}
+	_finalized = true
+	var record: Dictionary = GameState.finish_endless_run(wave_reached, sector_reached, _score, extracted)
+	var summary: Dictionary = {
+		"endless": true,
+		"won": extracted,
+		"level_number": 0,
+		"wave_reached": wave_reached,
+		"sector_reached": sector_reached,
+		"score": _score,
+		"best_score": int(record.get("best_score", _score)),
+		"best_wave": int(record.get("best_wave", wave_reached)),
+		"is_new_best": bool(record.get("is_new_best_score", false)),
+		"is_new_best_wave": bool(record.get("is_new_best_wave", false)),
+		"max_combo": _max_combo,
+		"coins_earned": int(record.get("banked_coins", 0)),
+		"unbanked_base": int(record.get("unbanked_base", 0)),
+		"endless_multiplier": float(record.get("multiplier", 1.0)),
+		"stars": 0,
+		"damage_taken": _damage_taken,
+		"run_progress": 1.0 if extracted else 0.0,
+		"progress_detail": "WAVE %d  •  SECTOR %d" % [wave_reached, sector_reached],
+		"graze_count": _graze_count,
+	}
+	EventBus.run_summary_ready.emit(summary)
+	return summary
+
+
 func _process(delta: float) -> void:
 	if _combo <= 0:
 		return

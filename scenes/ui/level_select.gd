@@ -59,6 +59,7 @@ var _initial_focus_done: bool = false
 @onready var _coins_label: Label = $TopBar/Content/CoinBox/Value
 @onready var _back_button: Button = $TopBar/Content/Back
 @onready var _difficulty_button: Button = $TopBar/Content/Difficulty
+@onready var _endless_button: Button = $TopBar/Content/Endless
 @onready var _hangar_button: Button = $TopBar/Content/Hangar
 @onready var _shop_button: Button = $TopBar/Content/Shop
 @onready var _upgrade_shop: UpgradeShop = $UpgradeShop
@@ -68,6 +69,7 @@ var _initial_focus_done: bool = false
 func _ready() -> void:
 	_back_button.pressed.connect(_go_back)
 	_difficulty_button.pressed.connect(_on_difficulty_pressed)
+	_endless_button.pressed.connect(_on_endless_pressed)
 	_stars_button.pressed.connect(_open_medals)
 	_hangar_button.pressed.connect(_open_hangar)
 	_shop_button.pressed.connect(_open_shop)
@@ -79,6 +81,7 @@ func _ready() -> void:
 	_stars_button.text = "★ %d / %d" % [GameState.get_total_stars(), GameState.get_max_total_stars()]
 	_style_stars_button()
 	_refresh_hangar_badge()
+	_refresh_endless_button()
 	_refresh_difficulty_button(false)
 	get_viewport().size_changed.connect(_on_viewport_resized)
 	_apply_safe_area()
@@ -479,6 +482,36 @@ func _on_debug_state_changed() -> void:
 	_build_level_map()
 	_update_scroll_bounds(false)
 	_refresh_hangar_badge()
+	_refresh_endless_button()
+
+
+func _on_endless_pressed() -> void:
+	if not GameState.is_endless_unlocked():
+		AudioManager.play_sfx("ui_denied", 0.04, -3.0)
+		return
+	AudioManager.play_sfx("ui_click")
+	GameState.start_endless_mode()
+
+
+func _refresh_endless_button() -> void:
+	var unlocked: bool = GameState.is_endless_unlocked()
+	_endless_button.text = "Endless" if unlocked else "Endless 🔒"
+	_endless_button.tooltip_text = (
+		"Best: Wave %d" % GameState.endless_best_wave
+		if unlocked and GameState.endless_best_wave > 0
+		else ("Risk your bounty pot across endless sectors!" if unlocked else "Clear Level 3 to unlock Endless Mode")
+	)
+	var border_color: Color = SECTOR_TWO_ACCENT if unlocked else MUTED_SLATE
+	var bg_normal: Color = Color(0.18, 0.12, 0.30, 0.94) if unlocked else Color(0.09, 0.11, 0.18, 0.72)
+	var bg_hover: Color = Color(0.24, 0.16, 0.38, 0.98) if unlocked else bg_normal
+	var bg_pressed: Color = Color(0.14, 0.09, 0.24, 0.98) if unlocked else bg_normal
+	_endless_button.add_theme_stylebox_override("normal", _make_difficulty_style(bg_normal, border_color))
+	_endless_button.add_theme_stylebox_override("hover", _make_difficulty_style(bg_hover, border_color.lightened(0.15)))
+	_endless_button.add_theme_stylebox_override("pressed", _make_difficulty_style(bg_pressed, border_color))
+	var text_color: Color = GOLD if unlocked else Color("#64748B")
+	_endless_button.add_theme_color_override("font_color", text_color)
+	_endless_button.add_theme_color_override("font_hover_color", text_color)
+	_endless_button.add_theme_color_override("font_pressed_color", text_color)
 
 
 func _refresh_hangar_badge() -> void:

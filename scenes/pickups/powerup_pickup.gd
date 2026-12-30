@@ -11,8 +11,10 @@ const IDLE_TILT_DEGREES: float = 4.0
 const IDLE_BOB_FREQUENCY: float = 0.8
 const STANDARD_ICON_SIZE: float = 36.0
 const SPELL_ICON_SIZE: float = 42.0
+const JACKPOT_ICON_SIZE: float = 46.0
 const SPELL_PULSE_AMPLITUDE: float = 0.08
 const SPELL_PULSE_FREQUENCY: float = 2.2
+const JACKPOT_GLOW_COLOR: Color = Color(1.0, 0.82, 0.42, 0.34)
 
 @export var pickup_data: PickupData
 
@@ -32,7 +34,11 @@ func _ready() -> void:
 	_visual.texture = pickup_data.icon_texture
 	_visual.self_modulate = Color.WHITE
 	var icon_size: Vector2 = _visual.texture.get_size()
-	var target_size: float = SPELL_ICON_SIZE if pickup_data.pickup_type == PickupData.PickupType.SPELL_CHARGE else STANDARD_ICON_SIZE
+	var target_size: float = STANDARD_ICON_SIZE
+	if pickup_data.pickup_type == PickupData.PickupType.JACKPOT_CHEST:
+		target_size = JACKPOT_ICON_SIZE
+	elif pickup_data.pickup_type == PickupData.PickupType.SPELL_CHARGE:
+		target_size = SPELL_ICON_SIZE
 	_base_scale = Vector2.ONE * (target_size / maxf(icon_size.x, icon_size.y))
 	_visual.scale = _base_scale
 
@@ -64,7 +70,11 @@ func _physics_process(delta: float) -> void:
 	var idle_phase: float = _idle_elapsed * TAU * IDLE_BOB_FREQUENCY
 	_visual.position.y = sin(idle_phase) * IDLE_BOB_HEIGHT
 	_visual.rotation_degrees = sin(idle_phase) * IDLE_TILT_DEGREES
-	if pickup_data != null and pickup_data.pickup_type == PickupData.PickupType.SPELL_CHARGE:
+	if pickup_data != null and pickup_data.pickup_type == PickupData.PickupType.JACKPOT_CHEST:
+		var pulse: float = 1.0 + sin(_idle_elapsed * TAU * 3.0) * 0.12
+		_visual.scale = _base_scale * pulse
+		queue_redraw()
+	elif pickup_data != null and pickup_data.pickup_type == PickupData.PickupType.SPELL_CHARGE:
 		var pulse: float = 1.0 + sin(_idle_elapsed * TAU * SPELL_PULSE_FREQUENCY) * SPELL_PULSE_AMPLITUDE
 		_visual.scale = _base_scale * pulse
 	if is_instance_valid(_target):
@@ -78,3 +88,13 @@ func _physics_process(delta: float) -> void:
 		global_position.x -= DRIFT_SPEED * world_delta
 	if global_position.x + EXIT_MARGIN < get_viewport_rect().position.x:
 		queue_free()
+
+
+func _draw() -> void:
+	if pickup_data == null or pickup_data.pickup_type != PickupData.PickupType.JACKPOT_CHEST:
+		return
+	var pulse: float = 0.5 + 0.5 * sin(_idle_elapsed * TAU * 3.0)
+	var outer: Color = JACKPOT_GLOW_COLOR
+	outer.a = 0.18 + pulse * 0.18
+	draw_circle(Vector2.ZERO, 30.0 + pulse * 5.0, outer)
+	draw_arc(Vector2.ZERO, 26.0 + pulse * 3.0, 0.0, TAU, 24, Color(1.0, 0.92, 0.62, 0.55), 2.0, true)

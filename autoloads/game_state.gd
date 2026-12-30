@@ -16,6 +16,9 @@ const DEFAULT_DRAG_SENSITIVITY: float = 1.0
 const MIN_DRAG_SENSITIVITY: float = 0.65
 const MAX_DRAG_SENSITIVITY: float = 1.65
 const FULL_SPELL_COIN_BONUS: int = 10
+const JACKPOT_DROP_CHANCE: float = 0.05
+const JACKPOT_PITY_LIMIT: int = 19
+const ENDLESS_SALVAGE_RATIO: float = 0.25
 const LEVELS: Array[LevelData] = [
 	preload("res://resources/levels/level_01.tres"),
 	preload("res://resources/levels/level_02.tres"),
@@ -104,6 +107,15 @@ var unlocked_achievements: Array[String] = []
 var claimed_achievements: Array[String] = []
 var unlocked_ships: Array[String] = ["starter"]
 var equipped_ship_id: String = "starter"
+var jackpot_pity: int = 0
+var endless_best_wave: int = 0
+var endless_best_sector: int = 0
+var endless_best_score: int = 0
+var endless_mode_active: bool = false
+var endless_pot_collecting: bool = false
+var endless_unbanked_coins: int = 0
+var endless_pot_multiplier: float = 1.0
+var endless_sector: int = 1
 var debug_god_mode: bool = false
 var _last_player_hit_frame: int = -1
 var settings: Dictionary = {
@@ -141,6 +153,12 @@ func _ready() -> void:
 
 
 func add_coins(value: int) -> void:
+	if value <= 0:
+		return
+	if endless_mode_active and endless_pot_collecting:
+		endless_unbanked_coins += value
+		EventBus.endless_pot_changed.emit(endless_unbanked_coins, endless_pot_multiplier, endless_sector)
+		return
 	coins += value
 
 
@@ -208,6 +226,8 @@ func is_boss_level(index: int) -> bool:
 func start_level(index: int) -> void:
 	if not is_level_unlocked(index):
 		return
+	endless_mode_active = false
+	endless_pot_collecting = false
 	var next_level: int = index + STARTING_LEVEL
 	var result: Error = _write_save(coins, next_level, upgrades, highest_unlocked_level, completed_levels, spell_charges, level_stars, level_best_scores, level_best_progress, settings, career_stats, unlocked_achievements, claimed_achievements, unlocked_ships, equipped_ship_id)
 	if result != OK:
@@ -220,6 +240,115 @@ func start_level(index: int) -> void:
 	var transition_result: Error = tree.change_scene_to_file("res://scenes/main/main.tscn")
 	if transition_result != OK:
 		push_error("Could not start level %d (%s)." % [next_level, error_string(transition_result)])
+
+
+func is_endless_unlocked() -> bool:
+	return is_level_completed(2) or highest_unlocked_level >= 3
+
+
+func start_endless_mode() -> void:
+	if not is_endless_unlocked():
+		return
+	endless_mode_active = true
+	reset_endless_pot()
+	var tree: SceneTree = get_tree()
+	tree.paused = false
+	TimeManager.trigger_time_slow(1.0, 0.0)
+	var transition_result: Error = tree.change_scene_to_file("res://scenes/main/main.tscn")
+	if transition_result != OK:
+		endless_mode_active = false
+		endless_pot_collecting = false
+		push_error("Could not start endless mode (%s)." % error_string(transition_result))
+
+
+func reset_endless_pot() -> void:
+	endless_unbanked_coins = 0
+	endless_pot_multiplier = 1.0
+	endless_sector = 1
+	endless_pot_collecting = endless_mode_active
+	EventBus.endless_pot_changed.emit(endless_unbanked_coins, endless_pot_multiplier, endless_sector)
+
+
+func advance_endless_sector() -> void:
+	endless_sector += 1
+	endless_pot_multiplier = 1.0 + float(endless_sector - 1) * 0.5
+	EventBus.endless_pot_changed.emit(endless_unbanked_coins, endless_pot_multiplier, endless_sector)
+
+
+func get_endless_banked_preview() -> int:
+	return int(roundf(float(endless_unbanked_coins) * endless_pot_multiplier))
+
+
+func get_endless_next_multiplier() -> float:
+	return 1.0 + float(endless_sector) * 0.5
+
+
+func roll_jackpot_pickup() -> bool:
+	var hit: bool = jackpot_pity >= JACKPOT_PITY_LIMIT or randf() < JACKPOT_DROP_CHANCE
+	if hit:
+		jackpot_pity = 0
+	else:
+		jackpot_pity += 1
+	var result: Error = save_game()
+	if result != OK:
+		push_warning("Could not save %s (%s)." % [SAVE_PATH, error_string(result)])
+	return hit
+
+
+func finish_endless_run(wave_reached: int, sector_reached: int, score: int, extracted: bool) -> Dictionary:
+	endless_pot_collecting = false
+	var base_pot: int = maxi(endless_unbanked_coins, 0)
+	var payout: int = get_endless_banked_preview() if extracted else floori(float(base_pot) * ENDLESS_SALVAGE_RATIO)
+	var clamped_wave: int = maxi(wave_reached, 1)
+	var clamped_sector: int = maxi(sector_reached, 1)
+	var clamped_score: int = maxi(score, 0)
+	var next_coins: int = coins + payout
+	var next_best_wave: int = maxi(endless_best_wave, clamped_wave)
+	var next_best_sector: int = maxi(endless_best_sector, clamped_sector)
+	var next_best_score: int = maxi(endless_best_score, clamped_score)
+	var is_new_best_score: bool = clamped_score > endless_best_score
+	var is_new_best_wave: bool = clamped_wave > endless_best_wave
+	var extra_meta: Dictionary = {
+		"jackpot_pity": jackpot_pity,
+		"endless_best_wave": next_best_wave,
+		"endless_best_sector": next_best_sector,
+		"endless_best_score": next_best_score,
+	}
+	var result: Error = _write_save(
+		next_coins,
+		current_level,
+		upgrades,
+		highest_unlocked_level,
+		completed_levels,
+		spell_charges,
+		level_stars,
+		level_best_scores,
+		level_best_progress,
+		settings,
+		career_stats,
+		unlocked_achievements,
+		claimed_achievements,
+		unlocked_ships,
+		equipped_ship_id,
+		extra_meta,
+	)
+	if result == OK:
+		endless_best_wave = next_best_wave
+		endless_best_sector = next_best_sector
+		endless_best_score = next_best_score
+		coins = next_coins
+	else:
+		push_warning("Could not save %s (%s)." % [SAVE_PATH, error_string(result)])
+	return {
+		"banked_coins": payout if result == OK else 0,
+		"unbanked_base": base_pot,
+		"multiplier": endless_pot_multiplier,
+		"best_wave": endless_best_wave,
+		"best_sector": endless_best_sector,
+		"best_score": endless_best_score,
+		"is_new_best_score": is_new_best_score and result == OK,
+		"is_new_best_wave": is_new_best_wave and result == OK,
+	}
 
 
 func has_next_level(level_number: int) -> bool:
@@ -731,7 +860,13 @@ func reset_save() -> Error:
 	var empty_spell_charges: Dictionary = {}
 	var reset_settings: Dictionary = settings.duplicate()
 	reset_settings["tutorial_seen"] = false
-	var result: Error = _write_save(STARTING_COINS, STARTING_LEVEL, empty_upgrades, 0, empty_completed_levels, empty_spell_charges, {}, {}, {}, reset_settings, DEFAULT_CAREER_STATS, [], [], ["starter"], "starter")
+	var reset_meta: Dictionary = {
+		"jackpot_pity": 0,
+		"endless_best_wave": 0,
+		"endless_best_sector": 0,
+		"endless_best_score": 0,
+	}
+	var result: Error = _write_save(STARTING_COINS, STARTING_LEVEL, empty_upgrades, 0, empty_completed_levels, empty_spell_charges, {}, {}, {}, reset_settings, DEFAULT_CAREER_STATS, [], [], ["starter"], "starter", reset_meta)
 	if result != OK:
 		return result
 
@@ -749,6 +884,15 @@ func reset_save() -> Error:
 	claimed_achievements.clear()
 	unlocked_ships = ["starter"]
 	equipped_ship_id = "starter"
+	jackpot_pity = 0
+	endless_best_wave = 0
+	endless_best_sector = 0
+	endless_best_score = 0
+	endless_mode_active = false
+	endless_pot_collecting = false
+	endless_unbanked_coins = 0
+	endless_pot_multiplier = 1.0
+	endless_sector = 1
 	for data: SpellData in SPELL_DEFINITIONS:
 		EventBus.spell_charges_changed.emit(data.spell_id, 0)
 	if coins == STARTING_COINS:
@@ -775,6 +919,7 @@ func _write_save(
 	saved_claimed_achievements: Array,
 	saved_unlocked_ships: Array,
 	saved_equipped_ship_id: String,
+	extra_meta: Dictionary = {},
 ) -> Error:
 	var file: FileAccess = FileAccess.open(TEMP_SAVE_PATH, FileAccess.WRITE)
 	if file == null:
@@ -796,6 +941,10 @@ func _write_save(
 		"claimed_achievements": saved_claimed_achievements,
 		"unlocked_ships": saved_unlocked_ships,
 		"equipped_ship_id": saved_equipped_ship_id,
+		"jackpot_pity": int(extra_meta.get("jackpot_pity", jackpot_pity)),
+		"endless_best_wave": int(extra_meta.get("endless_best_wave", endless_best_wave)),
+		"endless_best_sector": int(extra_meta.get("endless_best_sector", endless_best_sector)),
+		"endless_best_score": int(extra_meta.get("endless_best_score", endless_best_score)),
 	}
 	var written: bool = file.store_string(JSON.stringify(data))
 	file.close()
@@ -832,6 +981,10 @@ func load_game() -> Error:
 	var saved_claimed_achievements: Variant = data.get("claimed_achievements", [])
 	var saved_unlocked_ships: Variant = data.get("unlocked_ships", ["starter"])
 	var saved_equipped_ship_id: Variant = data.get("equipped_ship_id", "starter")
+	var saved_jackpot_pity: Variant = data.get("jackpot_pity", 0)
+	var saved_endless_best_wave: Variant = data.get("endless_best_wave", 0)
+	var saved_endless_best_sector: Variant = data.get("endless_best_sector", 0)
+	var saved_endless_best_score: Variant = data.get("endless_best_score", 0)
 	if not _is_saved_integer(saved_coins, 0) or not _is_saved_integer(saved_level, 1):
 		return ERR_INVALID_DATA
 	if not saved_upgrades is Dictionary or not _is_saved_integer(saved_highest_unlocked, 0) or not saved_completed_levels is Array:
@@ -959,6 +1112,10 @@ func load_game() -> Error:
 	claimed_achievements = next_claimed_achievements
 	unlocked_ships = next_unlocked_ships
 	equipped_ship_id = next_equipped_ship_id
+	jackpot_pity = clampi(int(saved_jackpot_pity), 0, JACKPOT_PITY_LIMIT) if _is_saved_integer(saved_jackpot_pity, 0) else 0
+	endless_best_wave = int(saved_endless_best_wave) if _is_saved_integer(saved_endless_best_wave, 0) else 0
+	endless_best_sector = int(saved_endless_best_sector) if _is_saved_integer(saved_endless_best_sector, 0) else 0
+	endless_best_score = int(saved_endless_best_score) if _is_saved_integer(saved_endless_best_score, 0) else 0
 	for spell_data: SpellData in SPELL_DEFINITIONS:
 		EventBus.spell_charges_changed.emit(spell_data.spell_id, get_spell_charges(spell_data.spell_id))
 	coins = int(saved_coins)

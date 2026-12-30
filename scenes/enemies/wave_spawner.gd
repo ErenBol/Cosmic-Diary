@@ -5,6 +5,29 @@ const ENEMY_SCENE: PackedScene = preload("res://scenes/enemies/base_enemy.tscn")
 const BOSS_SCENE: PackedScene = preload("res://scenes/enemies/boss_enemy.tscn")
 const BOSS_LOOT_DELAY: float = 1.5
 const FINAL_WAVE_CLEAR_DELAY: float = 1.1
+const ENDLESS_BREATHER_DELAY: float = 2.5
+const ENDLESS_WAVES_PER_SECTOR: int = 5
+const ENDLESS_ENEMIES_TIER1: Array[EnemyData] = [
+	preload("res://resources/enemies/drone_straight.tres"),
+	preload("res://resources/enemies/weaver_sine.tres"),
+	preload("res://resources/enemies/turret_shooter.tres"),
+]
+const ENDLESS_ENEMIES_TIER2: Array[EnemyData] = [
+	preload("res://resources/enemies/bull_charger.tres"),
+	preload("res://resources/enemies/cow_bomber.tres"),
+	preload("res://resources/enemies/cow_sniper.tres"),
+]
+const ENDLESS_ENEMIES_TIER3: Array[EnemyData] = [
+	preload("res://resources/enemies/cow_splitter.tres"),
+	preload("res://resources/enemies/cow_paladin.tres"),
+	preload("res://resources/enemies/cow_cryo.tres"),
+]
+const ENDLESS_BOSSES: Array[BossData] = [
+	preload("res://resources/enemies/boss_sentinel.tres"),
+	preload("res://resources/enemies/boss_milk_carrier.tres"),
+	preload("res://resources/enemies/boss_cheddar_dreadnought.tres"),
+	preload("res://resources/enemies/boss_cryo_sovereign.tres"),
+]
 const WEDGE_X_SETBACK: float = 48.0
 const PINCER_X_SETBACK: float = 28.0
 const MIN_SAFE_LANE: float = 45.0
@@ -24,10 +47,15 @@ var _spawned_count: int
 var _seconds_remaining: float
 var _wave_cleared: bool
 var _spawn_positions: Array[Vector2] = []
+var endless_mode: bool = false
+var _endless_sector: int = 1
+var _endless_total_wave: int = 0
+var _endless_waiting_decision: bool = false
+var _endless_current_wave: WaveData
 
 
 func _ready() -> void:
-	if level_data == null or level_data.waves.is_empty():
+	if not endless_mode and (level_data == null or level_data.waves.is_empty()):
 		push_error("WaveSpawner needs a level with at least one wave.")
 		set_physics_process(false)
 
@@ -35,6 +63,9 @@ func _ready() -> void:
 func reset_for_level(next_level_data: LevelData) -> void:
 	for child: Node in get_children():
 		child.queue_free()
+	endless_mode = false
+	_endless_waiting_decision = false
+	_endless_current_wave = null
 	level_data = next_level_data
 	_spawn_positions.clear()
 	_wave_index = 0
@@ -44,12 +75,55 @@ func reset_for_level(next_level_data: LevelData) -> void:
 	set_physics_process(true)
 
 
+func start_endless() -> void:
+	for child: Node in get_children():
+		child.queue_free()
+	endless_mode = true
+	_endless_sector = 1
+	_endless_total_wave = 0
+	_endless_waiting_decision = false
+	_endless_current_wave = null
+	_spawn_positions.clear()
+	_wave_index = 0
+	_spawned_count = 0
+	_seconds_remaining = 0.6
+	_wave_cleared = false
+	set_physics_process(true)
+
+
+func continue_endless_next_sector() -> void:
+	if not endless_mode:
+		return
+	_endless_sector += 1
+	_endless_waiting_decision = false
+	_endless_current_wave = null
+	_wave_index = 0
+	_spawned_count = 0
+	_wave_cleared = false
+	_seconds_remaining = ENDLESS_BREATHER_DELAY
+	set_physics_process(true)
+
+
+func get_endless_wave_reached() -> int:
+	return maxi(_endless_total_wave, 1)
+
+
+func get_endless_sector() -> int:
+	return _endless_sector
+
+
 func _physics_process(delta: float) -> void:
 	var world_delta: float = TimeManager.get_world_delta(delta)
 	if world_delta <= 0.0:
 		return
+	if endless_mode and _endless_waiting_decision:
+		return
 	_seconds_remaining = maxf(_seconds_remaining - world_delta, 0.0)
 	if _seconds_remaining > 0.0:
+		return
+
+	if endless_mode:
+		_process_endless(world_delta)
 		return
 
 	var wave_count: int = level_data.waves.size() + int(level_data.has_boss)
@@ -85,6 +159,109 @@ func _physics_process(delta: float) -> void:
 		_clear_wave(wave.delay_after_wave)
 
 
+func _process_endless(_world_delta: float) -> void:
+	if _wave_cleared:
+		_wave_index += 1
+		if _wave_index >= ENDLESS_WAVES_PER_SECTOR:
+			_endless_waiting_decision = true
+			set_physics_process(false)
+			EventBus.endless_checkpoint_reached.emit(
+				_endless_sector,
+				GameState.endless_unbanked_coins,
+				GameState.endless_pot_multiplier,
+				GameState.get_endless_next_multiplier(),
+			)
+			return
+		_spawned_count = 0
+		_wave_cleared = false
+		_endless_current_wave = null
+
+	if _spawned_count == 0:
+		_endless_total_wave += 1
+		EventBus.wave_started.emit(_endless_total_wave, 0)
+
+	if _wave_index == ENDLESS_WAVES_PER_SECTOR - 1:
+		_process_endless_boss_wave()
+		return
+
+	if _endless_current_wave == null:
+		_endless_current_wave = _build_endless_wave(_endless_sector, _wave_index)
+	var wave: WaveData = _endless_current_wave
+	var spawn_count: int = wave.get_spawn_count()
+	if _spawned_count == 0:
+		EventBus.wave_enemy_count.emit(spawn_count, wave.guaranteed_drop)
+		_prepare_formation(wave)
+	if _spawned_count < spawn_count:
+		var batch_end: int = _get_batch_end(wave, spawn_count)
+		for index: int in range(_spawned_count, batch_end):
+			_spawn_enemy(wave, index, 1.0 + float(_endless_sector - 1) * 0.18)
+		_spawned_count = batch_end
+		if _spawned_count < spawn_count:
+			_seconds_remaining = wave.spawn_interval
+	elif get_child_count() == 0:
+		_wave_cleared = true
+		_seconds_remaining = wave.delay_after_wave
+		EventBus.wave_cleared.emit(_endless_total_wave)
+
+
+func _process_endless_boss_wave() -> void:
+	if _spawned_count == 0:
+		var boss_data: BossData = ENDLESS_BOSSES[(_endless_sector - 1) % ENDLESS_BOSSES.size()]
+		var boss: BossEnemy = BOSS_SCENE.instantiate() as BossEnemy
+		boss.enemy_data = boss_data
+		boss.player = player
+		boss.enemy_bullet_pool = enemy_bullet_pool
+		boss.mines_container = mines_container
+		boss.hp_scale_override = 1.0 + float(_endless_sector - 1) * 0.20
+		var viewport: Rect2 = get_viewport_rect()
+		boss.position = to_local(Vector2(viewport.end.x + BaseEnemy.ENTRY_OFFSET, viewport.get_center().y))
+		add_child(boss)
+		_spawned_count = 1
+	elif get_child_count() == 0:
+		_wave_cleared = true
+		_seconds_remaining = BOSS_LOOT_DELAY
+		EventBus.wave_cleared.emit(_endless_total_wave)
+
+
+func _build_endless_wave(sector: int, wave_in_sector: int) -> WaveData:
+	var wave: WaveData = WaveData.new()
+	var pool: Array[EnemyData] = []
+	for item: EnemyData in ENDLESS_ENEMIES_TIER1:
+		pool.append(item)
+	if sector >= 2 or wave_in_sector >= 2:
+		for item: EnemyData in ENDLESS_ENEMIES_TIER2:
+			pool.append(item)
+	if sector >= 3 or (sector == 2 and wave_in_sector >= 2):
+		for item: EnemyData in ENDLESS_ENEMIES_TIER3:
+			pool.append(item)
+
+	var count: int = mini(6 + wave_in_sector * 2 + sector, 13)
+	var roster: Array[EnemyData] = []
+	for _i: int in range(count):
+		roster.append(pool[randi() % pool.size()])
+	wave.enemy_roster = roster
+	wave.enemy_data = roster[0]
+	wave.count = count
+	var formations: Array[WaveData.FormationType] = [
+		WaveData.FormationType.V_WEDGE,
+		WaveData.FormationType.DIAGONAL_CASCADE,
+		WaveData.FormationType.SINE_TRAIN,
+		WaveData.FormationType.PINCER_SPLIT,
+		WaveData.FormationType.ESCORT_COLUMN,
+	]
+	wave.formation = formations[(sector + wave_in_sector) % formations.size()]
+	wave.spawn_interval = maxf(0.45, 0.80 - float(sector - 1) * 0.05)
+	wave.delay_after_wave = 1.6
+	wave.guaranteed_drop = (wave_in_sector == 1 or wave_in_sector == 3)
+	var elites: PackedInt32Array = PackedInt32Array()
+	if wave_in_sector >= 2:
+		elites.append(0)
+	if wave_in_sector == 3 and sector >= 2:
+		elites.append(mini(count - 1, 3))
+	wave.elite_indices = elites
+	return wave
+
+
 func _process_boss_wave() -> void:
 	if _spawned_count == 0:
 		var boss: BossEnemy = BOSS_SCENE.instantiate()
@@ -111,7 +288,19 @@ func _clear_wave(loot_delay: float) -> void:
 
 
 func debug_skip_wave() -> void:
-	if level_data == null or not is_physics_processing() or _wave_cleared:
+	if not is_physics_processing() or _wave_cleared:
+		return
+	if endless_mode:
+		for child: Node in get_children():
+			if child is BaseEnemy:
+				child.set_physics_process(false)
+				child.queue_free()
+		_spawned_count = _endless_current_wave.get_spawn_count() if _endless_current_wave != null else 1
+		_wave_cleared = true
+		_seconds_remaining = 0.25
+		EventBus.wave_cleared.emit(maxi(_endless_total_wave, 1))
+		return
+	if level_data == null:
 		return
 	var wave_count: int = level_data.waves.size() + int(level_data.has_boss)
 	if _wave_index >= wave_count:
@@ -234,7 +423,7 @@ func _get_batch_end(wave: WaveData, spawn_count: int) -> int:
 	return mini(batch_end, spawn_count)
 
 
-func _spawn_enemy(wave: WaveData, index: int) -> void:
+func _spawn_enemy(wave: WaveData, index: int, hp_scale: float = 1.0) -> void:
 	var data: EnemyData = wave.get_enemy_data(index)
 	var enemy: BaseEnemy = ENEMY_SCENE.instantiate() as BaseEnemy
 	enemy.enemy_data = data
@@ -242,7 +431,8 @@ func _spawn_enemy(wave: WaveData, index: int) -> void:
 	enemy.enemy_bullet_pool = enemy_bullet_pool
 	enemy.mines_container = mines_container
 	enemy.is_elite = wave.is_elite_index(index)
-	enemy.wave_number = _wave_index + 1
+	enemy.wave_number = _endless_total_wave if endless_mode else (_wave_index + 1)
+	enemy.hp_scale_override = hp_scale
 	enemy.position = to_local(_spawn_positions[index])
 	if (
 		data.move_pattern == EnemyData.MovePattern.FORMATION_SHOOTER

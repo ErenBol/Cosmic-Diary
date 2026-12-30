@@ -15,6 +15,8 @@ const COMBO_CORAL: Color = Color("#FF5C77")
 const TOP_BAR_HEIGHT: float = 56.0
 const SPELL_BAR_WIDTH: float = 212.0
 const SPELL_BAR_HEIGHT: float = 64.0
+const ENERGY_PANEL_WIDTH: float = 124.0
+const ENERGY_PANEL_HEIGHT: float = 80.0
 const MAX_HEART_ICONS: int = 8
 const HEART_ICON_SIZE: Vector2 = Vector2(28.0, 28.0)
 
@@ -25,9 +27,12 @@ const AUDIO_OFF_TEXTURE: Texture2D = preload("res://assets/sprites/ui/icon_audio
 
 var _wave_count: int = 0
 var _shield_remaining: float = 0.0
+var _overdrive_remaining: float = 0.0
 var _double_attack_remaining: float = 0.0
 var _time_slow_remaining: float = 0.0
 var _weapon_remaining: float = 0.0
+var _energy_current: float = 0.0
+var _energy_max: float = 100.0
 var _banner_tween: Tween
 var _toast_tween: Tween
 var _toast_queue: Array[AchievementData] = []
@@ -43,6 +48,7 @@ var _combo_active: bool = false
 @onready var _hearts_container: HBoxContainer = $TopBar/Content/Left/Hearts
 @onready var _health_numeric: Label = $TopBar/Content/Left/HealthNumeric
 @onready var _coin_label: Label = $TopBar/Content/Center/Stats/CoinBox/Value
+@onready var _pot_mult_label: Label = $TopBar/Content/Center/Stats/CoinBox/PotMult
 @onready var _score_label: Label = $TopBar/Content/Center/Stats/Score
 @onready var _combo_box: VBoxContainer = $TopBar/Content/Center/Stats/ComboBox
 @onready var _combo_label: Label = $TopBar/Content/Center/Stats/ComboBox/Combo
@@ -52,6 +58,7 @@ var _combo_active: bool = false
 @onready var _wave_label: Label = $TopBar/Content/Right/Wave
 @onready var _status: HBoxContainer = $CombatStatus
 @onready var _shield_label: Label = $CombatStatus/Shield
+@onready var _overdrive_label: Label = $CombatStatus/Overdrive
 @onready var _double_attack_label: Label = $CombatStatus/DoubleAttack
 @onready var _time_slow_label: Label = $CombatStatus/TimeSlow
 @onready var _weapon_display: HBoxContainer = $CombatStatus/Weapon
@@ -61,6 +68,10 @@ var _combo_active: bool = false
 @onready var _boss_health: VBoxContainer = $BossHealth
 @onready var _boss_name_label: Label = $BossHealth/BossName
 @onready var _boss_health_bar: ProgressBar = $BossHealth/Bar
+@onready var _energy_panel: VBoxContainer = $EnergyPanel
+@onready var _energy_bar: ProgressBar = $EnergyPanel/Bar
+@onready var _repair_button: Button = $EnergyPanel/Buttons/RepairButton
+@onready var _overdrive_button: Button = $EnergyPanel/Buttons/OverdriveButton
 @onready var _spell_bar: HBoxContainer = $SpellBar
 @onready var _nova_button: Button = $SpellBar/NovaButton
 @onready var _emp_button: Button = $SpellBar/EmpButton
@@ -100,6 +111,7 @@ var _combo_active: bool = false
 @onready var _draft_overlay: DraftOverlay = $DraftOverlay
 @onready var _settings_overlay: SettingsOverlay = $SettingsOverlay
 @onready var _how_to_play_overlay: HowToPlayOverlay = $HowToPlayOverlay
+@onready var _endless_checkpoint_overlay: EndlessCheckpointOverlay = $EndlessCheckpointOverlay
 
 
 func _ready() -> void:
@@ -123,6 +135,11 @@ func _ready() -> void:
 	EventBus.spell_cast.connect(_on_spell_cast)
 	EventBus.achievement_unlocked.connect(_on_achievement_unlocked)
 	EventBus.run_synergy_unlocked.connect(_on_run_synergy_unlocked)
+	EventBus.energy_changed.connect(_on_energy_changed)
+	EventBus.overdrive_activated.connect(_on_overdrive_activated)
+	EventBus.overdrive_ended.connect(_on_overdrive_ended)
+	EventBus.endless_pot_changed.connect(_on_endless_pot_changed)
+	EventBus.endless_decision_made.connect(_on_endless_decision_made)
 	_continue_run_button.pressed.connect(_on_continue_run_pressed)
 	_shop_button.pressed.connect(_on_shop_pressed)
 	_level_select_button.pressed.connect(_on_level_select_pressed)
@@ -144,6 +161,12 @@ func _ready() -> void:
 		AudioManager.bind_disabled_sfx(button)
 		_spell_cooldowns[spell_id] = 0.0
 		_refresh_spell_button(spell_id)
+	_repair_button.pressed.connect(_on_repair_pressed)
+	_overdrive_button.pressed.connect(_on_overdrive_pressed)
+	AudioManager.bind_disabled_sfx(_repair_button)
+	AudioManager.bind_disabled_sfx(_overdrive_button)
+	_refresh_energy_ui()
+	_refresh_coin_display()
 	_refresh_mute_button()
 	_refresh_difficulty_badge()
 	get_viewport().size_changed.connect(_apply_safe_area)
@@ -168,6 +191,11 @@ func _apply_safe_area() -> void:
 	_achievement_toast.offset_top = TOP_BAR_HEIGHT + 8.0 + safe.y
 	_achievement_toast.offset_bottom = TOP_BAR_HEIGHT + 66.0 + safe.y
 
+	_energy_panel.offset_left = 18.0 + safe.x
+	_energy_panel.offset_right = 18.0 + ENERGY_PANEL_WIDTH + safe.x
+	_energy_panel.offset_top = -(14.0 + ENERGY_PANEL_HEIGHT) - safe.w
+	_energy_panel.offset_bottom = -14.0 - safe.w
+
 	_spell_bar.offset_right = -18.0 - safe.z
 	_spell_bar.offset_left = -18.0 - SPELL_BAR_WIDTH - safe.z
 	_spell_bar.offset_top = -(14.0 + SPELL_BAR_HEIGHT) - safe.w
@@ -189,12 +217,22 @@ func _unhandled_input(event: InputEvent) -> void:
 	elif event.is_action_pressed(&"spell_3"):
 		_try_cast_spell("orbital_wingman")
 		get_viewport().set_input_as_handled()
+	else:
+		var key_event: InputEventKey = event as InputEventKey
+		if key_event != null and key_event.pressed and not key_event.echo:
+			if key_event.physical_keycode == KEY_Q:
+				_on_repair_pressed()
+				get_viewport().set_input_as_handled()
+			elif key_event.physical_keycode == KEY_E:
+				_on_overdrive_pressed()
+				get_viewport().set_input_as_handled()
 
 
 func _process(delta: float) -> void:
 	if get_tree().paused:
 		return
 	_shield_remaining = maxf(_shield_remaining - delta, 0.0)
+	_overdrive_remaining = maxf(_overdrive_remaining - delta, 0.0)
 	_double_attack_remaining = maxf(_double_attack_remaining - delta, 0.0)
 	_time_slow_remaining = maxf(_time_slow_remaining - delta, 0.0)
 	_weapon_remaining = maxf(_weapon_remaining - delta, 0.0)
@@ -241,7 +279,25 @@ func _ensure_heart_slots(count: int) -> void:
 
 
 func _on_coins_changed(total: int) -> void:
+	if GameState.endless_mode_active:
+		_refresh_coin_display()
+		return
+	_pot_mult_label.hide()
 	_coin_label.text = str(total)
+
+
+func _on_endless_pot_changed(_unbanked: int, _mult: float, _sector: int) -> void:
+	_refresh_coin_display()
+
+
+func _refresh_coin_display() -> void:
+	if GameState.endless_mode_active:
+		_coin_label.text = str(GameState.endless_unbanked_coins)
+		_pot_mult_label.text = "x%.1f" % GameState.endless_pot_multiplier
+		_pot_mult_label.show()
+	else:
+		_pot_mult_label.hide()
+		_coin_label.text = str(GameState.coins)
 
 
 func _on_score_changed(score: int, _combo: int, multiplier: int) -> void:
@@ -279,14 +335,15 @@ func _apply_summary_to_card() -> void:
 	var is_new_best_progress: bool = bool(_last_summary.get("is_new_best_progress", false))
 	var progress_detail: String = str(_last_summary.get("progress_detail", ""))
 
-	_result_stars_row.visible = won
-	if won:
+	var is_endless: bool = bool(_last_summary.get("endless", false))
+	_result_stars_row.visible = won and not is_endless
+	if won and not is_endless:
 		var star_nodes: Array[TextureRect] = [_result_star_1, _result_star_2, _result_star_3]
 		for index: int in range(star_nodes.size()):
 			star_nodes[index].modulate = Color.WHITE if index < stars else UNEARNED_STAR_TINT
 
-	_progress_box.visible = not won
-	if not won:
+	_progress_box.visible = (not won) and (not is_endless)
+	if not won and not is_endless:
 		_progress_title.text = "SO CLOSE!" if run_progress >= 0.70 else "RUN PROGRESS"
 		_progress_new_best.visible = is_new_best_progress and run_progress > 0.05
 		_progress_bar.set_value_no_signal(run_progress)
@@ -297,13 +354,25 @@ func _apply_summary_to_card() -> void:
 		_progress_detail.text = progress_detail
 
 	_result_score.text = "SCORE  %d" % score
-	_result_best_badge.visible = is_new_best and score > 0
+	if is_endless:
+		var wave_reached: int = int(_last_summary.get("wave_reached", 1))
+		var best_wave: int = int(_last_summary.get("best_wave", wave_reached))
+		_result_best_badge.text = "WAVE %d  •  BEST W%d" % [wave_reached, best_wave]
+		_result_best_badge.show()
+	else:
+		_result_best_badge.text = "NEW HIGH SCORE!"
+		_result_best_badge.visible = is_new_best and score > 0
 	_result_combo_detail.text = "MAX COMBO  %d" % max_combo
 	_result_coins_earned.text = "+%d" % coins_earned
 
 
 func _on_wave_started(wave_number: int, wave_count: int) -> void:
 	_wave_count = wave_count
+	if wave_count <= 0:
+		_wave_label.text = "S%d W%d" % [GameState.endless_sector, wave_number]
+		if wave_number % WaveSpawner.ENDLESS_WAVES_PER_SECTOR == 0:
+			_show_announcement("WARNING: BOSS INCOMING")
+		return
 	_wave_label.text = "W %d/%d" % [wave_number, _wave_count]
 	if wave_number == wave_count and GameState.get_level_data().has_boss:
 		_show_announcement("WARNING: BOSS INCOMING")
@@ -311,6 +380,10 @@ func _on_wave_started(wave_number: int, wave_count: int) -> void:
 
 func _on_wave_cleared(wave_number: int) -> void:
 	_boss_health.hide()
+	if _wave_count <= 0:
+		_wave_label.text = "S%d W%d" % [GameState.endless_sector, wave_number]
+		_show_announcement("WAVE %d CLEARED" % wave_number)
+		return
 	_wave_label.text = "W %d/%d" % [wave_number, _wave_count]
 	_show_announcement("WAVE %d / %d CLEARED" % [wave_number, _wave_count])
 
@@ -348,9 +421,12 @@ func _on_powerup_activated(powerup_id: StringName, duration: float) -> void:
 
 
 func _refresh_timers() -> void:
+	_overdrive_label.visible = _overdrive_remaining > 0.0
 	_double_attack_label.visible = _double_attack_remaining > 0.0
 	_time_slow_label.visible = _time_slow_remaining > 0.0
 	_weapon_countdown.visible = _weapon_remaining > 0.0
+	if _overdrive_label.visible:
+		_overdrive_label.text = "SUPER  %s" % _format_time(_overdrive_remaining)
 	if _shield_label.visible:
 		_shield_label.text = ("SHIELD ACTIVE  %s" % _format_time(_shield_remaining)) if _shield_remaining > 0.0 else "SHIELD ACTIVE"
 	if _double_attack_label.visible:
@@ -361,6 +437,7 @@ func _refresh_timers() -> void:
 		_weapon_countdown.text = _format_time(_weapon_remaining)
 	set_process(
 		(_shield_label.visible and _shield_remaining > 0.0)
+		or _overdrive_label.visible
 		or _double_attack_label.visible
 		or _time_slow_label.visible
 		or _weapon_countdown.visible
@@ -393,12 +470,24 @@ func _on_boss_defeated(_world_position: Vector2) -> void:
 
 func _on_level_clear_started(_level_number: int) -> void:
 	_run_active = false
+	_refresh_energy_ui()
 	for spell_id: String in _spell_buttons:
 		_refresh_spell_button(spell_id)
 
 
+func _on_endless_decision_made(bank_and_exit: bool) -> void:
+	if bank_and_exit:
+		_run_active = false
+		_refresh_energy_ui()
+		for spell_id: String in _spell_buttons:
+			_refresh_spell_button(spell_id)
+
+
 func _on_level_completed(level_number: int) -> void:
-	if GameState.has_next_level(level_number):
+	if GameState.endless_mode_active:
+		_continue_run_button.text = "Play Again"
+		_show_result("EXTRACTED!")
+	elif GameState.has_next_level(level_number):
 		_continue_run_button.text = "Next Level"
 		_show_result("LEVEL COMPLETE")
 	else:
@@ -408,6 +497,10 @@ func _on_level_completed(level_number: int) -> void:
 
 func _on_player_died() -> void:
 	_run_active = false
+	if GameState.endless_mode_active:
+		_continue_run_button.text = "Play Again"
+		_show_result("RUN ENDED")
+		return
 	_continue_run_button.text = "Retry Level"
 	_show_result("GAME OVER")
 
@@ -418,6 +511,7 @@ func _show_result(message: String) -> void:
 	set_process(false)
 	_status.hide()
 	_boss_health.hide()
+	_energy_panel.hide()
 	_spell_bar.hide()
 	_result_label.text = message
 	_apply_summary_to_card()
@@ -427,9 +521,11 @@ func _show_result(message: String) -> void:
 func reset_for_run() -> void:
 	_run_active = true
 	_shield_remaining = 0.0
+	_overdrive_remaining = 0.0
 	_double_attack_remaining = 0.0
 	_time_slow_remaining = 0.0
 	_weapon_remaining = 0.0
+	_energy_current = 0.0
 	_combo_active = false
 	_combo_box.hide()
 	_last_summary.clear()
@@ -441,6 +537,7 @@ func reset_for_run() -> void:
 	_pause_overlay.hide()
 	_settings_overlay.hide()
 	_how_to_play_overlay.hide()
+	_endless_checkpoint_overlay.hide()
 	_draft_overlay.reset_for_run()
 	_boss_health.hide()
 	if _banner_tween != null and _banner_tween.is_running():
@@ -452,9 +549,62 @@ func reset_for_run() -> void:
 	_toast_showing = false
 	_achievement_toast.hide()
 	_status.show()
+	_energy_panel.show()
 	_spell_bar.show()
+	_refresh_energy_ui()
+	_refresh_coin_display()
 	_refresh_difficulty_badge()
 	_refresh_timers()
+
+
+func _on_energy_changed(current: float, max_value: float) -> void:
+	_energy_current = current
+	_energy_max = maxf(max_value, 1.0)
+	_refresh_energy_ui()
+
+
+func _on_overdrive_activated(duration: float) -> void:
+	_overdrive_remaining = duration
+	_refresh_energy_ui()
+	_refresh_timers()
+
+
+func _on_overdrive_ended() -> void:
+	_overdrive_remaining = 0.0
+	_refresh_energy_ui()
+	_refresh_timers()
+
+
+func _refresh_energy_ui() -> void:
+	_energy_bar.max_value = _energy_max
+	_energy_bar.set_value_no_signal(_energy_current)
+	var ready: bool = _run_active and not get_tree().paused and _energy_current >= _energy_max and _overdrive_remaining <= 0.0
+	_repair_button.disabled = not ready
+	_overdrive_button.disabled = not ready
+	var repair_icon: TextureRect = _repair_button.get_node("Icon") as TextureRect
+	var overdrive_icon: TextureRect = _overdrive_button.get_node("Icon") as TextureRect
+	var icon_tint: Color = Color.WHITE if ready else Color(1.0, 1.0, 1.0, SPELL_EMPTY_ALPHA)
+	repair_icon.modulate = icon_tint
+	overdrive_icon.modulate = icon_tint
+	var fill_style: StyleBoxFlat = _energy_bar.get_theme_stylebox("fill") as StyleBoxFlat
+	if fill_style != null:
+		fill_style.bg_color = COMBO_GOLD if ready else Color("#2EC4B6")
+
+
+func _on_repair_pressed() -> void:
+	if not _run_active or get_tree().paused:
+		return
+	var player_node: Player = get_tree().get_first_node_in_group(&"player") as Player
+	if player_node != null:
+		player_node.trigger_energy_repair()
+
+
+func _on_overdrive_pressed() -> void:
+	if not _run_active or get_tree().paused:
+		return
+	var player_node: Player = get_tree().get_first_node_in_group(&"player") as Player
+	if player_node != null:
+		player_node.trigger_energy_overdrive()
 
 
 func _refresh_difficulty_badge() -> void:
@@ -577,7 +727,7 @@ func toggle_pause() -> void:
 	if _settings_overlay.visible:
 		_settings_overlay.close_overlay()
 		return
-	if _overlay.visible or _draft_overlay.visible:
+	if _overlay.visible or _draft_overlay.visible or _endless_checkpoint_overlay.visible:
 		return
 	if _pause_overlay.visible:
 		_resume_game()
@@ -585,6 +735,7 @@ func toggle_pause() -> void:
 	_refresh_pause_dairies()
 	_pause_overlay.show()
 	get_tree().paused = true
+	_refresh_energy_ui()
 
 
 func _refresh_pause_dairies() -> void:
@@ -715,6 +866,7 @@ func _resume_game() -> void:
 	_settings_overlay.hide()
 	_pause_overlay.hide()
 	get_tree().paused = false
+	_refresh_energy_ui()
 
 
 func _restart_level() -> void:

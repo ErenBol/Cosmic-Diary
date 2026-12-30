@@ -1,6 +1,7 @@
 extends Node2D
 
 const PICKUP_SCENE: PackedScene = preload("res://scenes/pickups/powerup_pickup.tscn")
+const JACKPOT_PICKUP: PickupData = preload("res://resources/pickups/jackpot_chest.tres")
 const DROP_CHANCE: float = 0.20
 const SPELL_DROP_CHANCE: float = 0.06
 const DROP_TABLE: Array[PickupData] = [
@@ -51,20 +52,27 @@ func _on_enemy_killed(enemy_data: EnemyData, world_position: Vector2) -> void:
 	if Engine.get_physics_frames() == _last_elite_kill_frame:
 		return
 	if is_final_enemy and _wave_guaranteed_drop:
-		_spawn_pickup.call_deferred(world_position, _roll_from_table(DROP_TABLE))
+		_spawn_pickup.call_deferred(world_position, _roll_standard_or_jackpot())
 		return
 	var roll: float = randf()
 	if roll < SPELL_DROP_CHANCE:
-		_spawn_pickup.call_deferred(world_position, _roll_from_table(SPELL_DROP_TABLE))
+		var spell_or_jackpot: PickupData = JACKPOT_PICKUP if GameState.roll_jackpot_pickup() else _roll_from_table(SPELL_DROP_TABLE)
+		_spawn_pickup.call_deferred(world_position, spell_or_jackpot)
 	elif roll < SPELL_DROP_CHANCE + DROP_CHANCE:
-		_spawn_pickup.call_deferred(world_position, _roll_from_table(DROP_TABLE))
+		_spawn_pickup.call_deferred(world_position, _roll_standard_or_jackpot())
 	elif enemy_data.coin_value > 0:
 		EventBus.coin_drop_requested.emit(world_position, enemy_data.coin_value)
 
 
 func _on_elite_killed(world_position: Vector2) -> void:
 	_last_elite_kill_frame = Engine.get_physics_frames()
-	_spawn_pickup.call_deferred(world_position, _roll_from_table(DROP_TABLE))
+	_spawn_pickup.call_deferred(world_position, _roll_standard_or_jackpot())
+
+
+func _roll_standard_or_jackpot() -> PickupData:
+	if GameState.roll_jackpot_pickup():
+		return JACKPOT_PICKUP
+	return _roll_from_table(DROP_TABLE)
 
 
 func _spawn_pickup(world_position: Vector2, data: PickupData) -> void:

@@ -97,6 +97,8 @@ func _draw() -> void:
 
 
 func _get_sector_theme() -> int:
+	if GameState.endless_mode_active:
+		return ((GameState.endless_sector - 1) % 4) + 1
 	var level_data: LevelData = GameState.get_level_data()
 	if level_data != null and level_data.sector_theme > 0:
 		return level_data.sector_theme
