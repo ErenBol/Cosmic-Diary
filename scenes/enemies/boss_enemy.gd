@@ -195,7 +195,7 @@ func _fire_rail_cannons() -> void:
 		var direction: Vector2 = Vector2.LEFT
 		if is_instance_valid(player):
 			direction = shot_origin.direction_to(player.global_position)
-		var speed: float = 680.0 * (HARD_BULLET_SPEED_MULT if GameState.is_hard_mode() else 1.0)
+		var speed: float = _get_effective_projectile_speed(680.0)
 		enemy_bullet_pool.spawn_bullet(shot_origin, direction * speed, _boss_data.projectile_texture)
 
 

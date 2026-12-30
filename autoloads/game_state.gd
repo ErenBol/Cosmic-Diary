@@ -1,5 +1,7 @@
 extends Node
 
+enum Difficulty { EASY, NORMAL, HARD }
+
 const SAVE_PATH: String = "user://save_data.json"
 const TEMP_SAVE_PATH: String = SAVE_PATH + ".tmp"
 const STARTING_COINS: int = 0
@@ -9,6 +11,7 @@ const DEFAULT_BGM_VOLUME: float = 0.85
 const DEFAULT_SFX_VOLUME: float = 0.90
 const DEFAULT_HAPTICS_ENABLED: bool = true
 const DEFAULT_HARD_MODE: bool = false
+const DEFAULT_DIFFICULTY: int = Difficulty.NORMAL
 const DEFAULT_DRAG_SENSITIVITY: float = 1.0
 const MIN_DRAG_SENSITIVITY: float = 0.65
 const MAX_DRAG_SENSITIVITY: float = 1.65
@@ -107,6 +110,7 @@ var settings: Dictionary = {
 	"bgm_volume": DEFAULT_BGM_VOLUME,
 	"sfx_volume": DEFAULT_SFX_VOLUME,
 	"haptics_enabled": DEFAULT_HAPTICS_ENABLED,
+	"difficulty": DEFAULT_DIFFICULTY,
 	"hard_mode": DEFAULT_HARD_MODE,
 	"drag_sensitivity": DEFAULT_DRAG_SENSITIVITY,
 	"tutorial_seen": false,
@@ -587,14 +591,81 @@ func is_haptics_enabled() -> bool:
 	return bool(value) if value is bool else DEFAULT_HAPTICS_ENABLED
 
 
+func get_difficulty() -> Difficulty:
+	var value: Variant = settings.get("difficulty", null)
+	if _is_saved_integer(value, Difficulty.EASY) and int(value) <= Difficulty.HARD:
+		return int(value) as Difficulty
+	return Difficulty.HARD if _is_legacy_hard_mode() else Difficulty.NORMAL
+
+
+func set_difficulty(difficulty: Difficulty) -> void:
+	var clamped: int = clampi(int(difficulty), Difficulty.EASY, Difficulty.HARD)
+	settings["difficulty"] = clamped
+	settings["hard_mode"] = clamped == Difficulty.HARD
+	_save_settings_with_warning()
+
+
+func cycle_difficulty() -> Difficulty:
+	var next_diff: Difficulty = ((int(get_difficulty()) + 1) % 3) as Difficulty
+	set_difficulty(next_diff)
+	return next_diff
+
+
+func is_easy_mode() -> bool:
+	return get_difficulty() == Difficulty.EASY
+
+
 func is_hard_mode() -> bool:
-	var value: Variant = settings.get("hard_mode", DEFAULT_HARD_MODE)
-	return bool(value) if value is bool else DEFAULT_HARD_MODE
+	return get_difficulty() == Difficulty.HARD
 
 
 func set_hard_mode(enabled: bool) -> void:
-	settings["hard_mode"] = enabled
-	_save_settings_with_warning()
+	set_difficulty(Difficulty.HARD if enabled else Difficulty.NORMAL)
+
+
+func get_enemy_hp_mult() -> float:
+	match get_difficulty():
+		Difficulty.EASY:
+			return 0.72
+		Difficulty.HARD:
+			return 1.45
+		_:
+			return 1.0
+
+
+func get_enemy_bullet_speed_mult() -> float:
+	match get_difficulty():
+		Difficulty.EASY:
+			return 0.82
+		Difficulty.HARD:
+			return 1.18
+		_:
+			return 1.0
+
+
+func get_enemy_fire_interval_mult() -> float:
+	match get_difficulty():
+		Difficulty.EASY:
+			return 1.22
+		Difficulty.HARD:
+			return 0.85
+		_:
+			return 1.0
+
+
+func get_score_mult() -> float:
+	match get_difficulty():
+		Difficulty.EASY:
+			return 0.80
+		Difficulty.HARD:
+			return 1.50
+		_:
+			return 1.0
+
+
+func _is_legacy_hard_mode() -> bool:
+	var value: Variant = settings.get("hard_mode", DEFAULT_HARD_MODE)
+	return bool(value) if value is bool else DEFAULT_HARD_MODE
 
 
 func get_drag_sensitivity() -> float:
@@ -827,11 +898,18 @@ func load_game() -> Error:
 			next_level_best_progress[key] = valid_progress
 
 	var raw_settings: Dictionary = saved_settings as Dictionary
+	var loaded_hard: bool = raw_settings.get("hard_mode", DEFAULT_HARD_MODE) if raw_settings.get("hard_mode", DEFAULT_HARD_MODE) is bool else DEFAULT_HARD_MODE
+	var loaded_difficulty: int = Difficulty.HARD if loaded_hard else DEFAULT_DIFFICULTY
+	if raw_settings.has("difficulty"):
+		var raw_diff: Variant = raw_settings.get("difficulty")
+		if _is_saved_integer(raw_diff, Difficulty.EASY) and int(raw_diff) <= Difficulty.HARD:
+			loaded_difficulty = int(raw_diff)
 	var next_settings: Dictionary = {
 		"bgm_volume": _loaded_setting_float(raw_settings, "bgm_volume", DEFAULT_BGM_VOLUME, 0.0, 1.0),
 		"sfx_volume": _loaded_setting_float(raw_settings, "sfx_volume", DEFAULT_SFX_VOLUME, 0.0, 1.0),
 		"haptics_enabled": raw_settings.get("haptics_enabled", DEFAULT_HAPTICS_ENABLED) if raw_settings.get("haptics_enabled", DEFAULT_HAPTICS_ENABLED) is bool else DEFAULT_HAPTICS_ENABLED,
-		"hard_mode": raw_settings.get("hard_mode", DEFAULT_HARD_MODE) if raw_settings.get("hard_mode", DEFAULT_HARD_MODE) is bool else DEFAULT_HARD_MODE,
+		"difficulty": loaded_difficulty,
+		"hard_mode": loaded_difficulty == Difficulty.HARD,
 		"drag_sensitivity": _loaded_setting_float(raw_settings, "drag_sensitivity", DEFAULT_DRAG_SENSITIVITY, MIN_DRAG_SENSITIVITY, MAX_DRAG_SENSITIVITY),
 		"tutorial_seen": raw_settings.get("tutorial_seen", false) if raw_settings.get("tutorial_seen", false) is bool else false,
 	}

@@ -34,9 +34,6 @@ const ELITE_SCALE_MULT: float = 1.28
 const ELITE_HP_MULT: float = 2.6
 const ELITE_FIRE_INTERVAL_MULT: float = 0.78
 const ELITE_TINT: Color = Color(1.18, 0.96, 0.72, 1.0)
-const HARD_HP_MULT: float = 1.45
-const HARD_BULLET_SPEED_MULT: float = 1.18
-const HARD_FIRE_INTERVAL_MULT: float = 0.85
 const ELITE_HP_TRACK: Color = Color("#16192C")
 const ELITE_HP_FILL_START: Color = Color("#FFD166")
 const ELITE_HP_FILL_END: Color = Color("#FF5C77")
@@ -73,7 +70,7 @@ var _cryo_direction: float = 1.0
 
 
 func _ready() -> void:
-	_max_hp = enemy_data.max_hp * (ELITE_HP_MULT if is_elite else 1.0) * (HARD_HP_MULT if GameState.is_hard_mode() else 1.0)
+	_max_hp = maxf(enemy_data.max_hp * (ELITE_HP_MULT if is_elite else 1.0) * GameState.get_enemy_hp_mult(), 1.0)
 	_hp = _max_hp
 	_spawn_y = global_position.y
 	add_to_group(&"enemies")
@@ -244,7 +241,8 @@ func _process_bull_charger(world_delta: float) -> void:
 				randf_range(-1.0, 1.0),
 				randf_range(-BULL_CHARGE_JITTER_PX, BULL_CHARGE_JITTER_PX),
 			)
-			var charge_multiplier: float = (1.15 if is_elite else 1.0) * (1.10 if GameState.is_hard_mode() else 1.0)
+			var difficulty_charge_mult: float = 0.88 if GameState.is_easy_mode() else (1.10 if GameState.is_hard_mode() else 1.0)
+			var charge_multiplier: float = (1.15 if is_elite else 1.0) * difficulty_charge_mult
 			global_position.x -= enemy_data.charge_speed * charge_multiplier * world_delta
 			if global_position.x < viewport.position.x - ENTRY_OFFSET:
 				global_position = get_spawn_position(viewport, enemy_data, player, ELITE_SCALE_MULT if is_elite else 1.0)
@@ -355,11 +353,11 @@ func _get_idle_tint() -> Color:
 
 
 func _get_effective_fire_interval(base_interval: float) -> float:
-	return base_interval * (ELITE_FIRE_INTERVAL_MULT if is_elite else 1.0) * (HARD_FIRE_INTERVAL_MULT if GameState.is_hard_mode() else 1.0)
+	return base_interval * (ELITE_FIRE_INTERVAL_MULT if is_elite else 1.0) * GameState.get_enemy_fire_interval_mult()
 
 
 func _get_effective_projectile_speed(base_speed: float) -> float:
-	return base_speed * (HARD_BULLET_SPEED_MULT if GameState.is_hard_mode() else 1.0)
+	return base_speed * GameState.get_enemy_bullet_speed_mult()
 
 
 func _track_player_y(current_y: float, track_speed: float, world_delta: float) -> float:
@@ -537,7 +535,7 @@ func _fire_when_ready(world_delta: float) -> void:
 	elif is_elite:
 		for angle: float in [-14.0, 0.0, 14.0]:
 			enemy_bullet_pool.spawn_bullet(muzzle, direction.rotated(deg_to_rad(angle)) * speed)
-	elif wave_number >= 4 or GameState.is_hard_mode():
+	elif not GameState.is_easy_mode() and (wave_number >= 4 or GameState.is_hard_mode()):
 		for angle: float in [-9.0, 9.0]:
 			enemy_bullet_pool.spawn_bullet(muzzle, direction.rotated(deg_to_rad(angle)) * speed)
 	else:

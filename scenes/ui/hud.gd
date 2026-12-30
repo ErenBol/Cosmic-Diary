@@ -49,6 +49,7 @@ var _combo_active: bool = false
 @onready var _combo_label: Label = $TopBar/Content/Center/Stats/ComboBox/Combo
 @onready var _combo_bar: ProgressBar = $TopBar/Content/Center/Stats/ComboBox/ComboBar
 @onready var _hard_badge: PanelContainer = $TopBar/Content/Right/HardBadge
+@onready var _hard_badge_label: Label = $TopBar/Content/Right/HardBadge/Label
 @onready var _wave_label: Label = $TopBar/Content/Right/Wave
 @onready var _status: HBoxContainer = $CombatStatus
 @onready var _shield_label: Label = $CombatStatus/Shield
@@ -142,7 +143,7 @@ func _ready() -> void:
 		_spell_cooldowns[spell_id] = 0.0
 		_refresh_spell_button(spell_id)
 	_refresh_mute_button()
-	_hard_badge.visible = GameState.is_hard_mode()
+	_refresh_difficulty_badge()
 	get_viewport().size_changed.connect(_apply_safe_area)
 	_apply_safe_area()
 	_maybe_show_tutorial_hint()
@@ -471,8 +472,34 @@ func reset_for_run() -> void:
 	_tutorial_hint.hide()
 	_status.show()
 	_spell_bar.show()
-	_hard_badge.visible = GameState.is_hard_mode()
+	_refresh_difficulty_badge()
 	_refresh_timers()
+
+
+func _refresh_difficulty_badge() -> void:
+	var difficulty: GameState.Difficulty = GameState.get_difficulty()
+	if difficulty == GameState.Difficulty.NORMAL:
+		_hard_badge.hide()
+		return
+	var style: StyleBoxFlat = StyleBoxFlat.new()
+	style.set_border_width_all(2)
+	style.set_corner_radius_all(8)
+	style.content_margin_left = 8.0
+	style.content_margin_right = 8.0
+	style.content_margin_top = 2.0
+	style.content_margin_bottom = 2.0
+	if difficulty == GameState.Difficulty.EASY:
+		style.bg_color = Color(0.08, 0.25, 0.20, 0.94)
+		style.border_color = Color("#4ADE80")
+		_hard_badge_label.text = "EASY"
+		_hard_badge_label.add_theme_color_override("font_color", Color("#86EFAC"))
+	else:
+		style.bg_color = Color(0.32, 0.11, 0.18, 0.94)
+		style.border_color = Color("#FF5C77")
+		_hard_badge_label.text = "HARD"
+		_hard_badge_label.add_theme_color_override("font_color", COMBO_GOLD)
+	_hard_badge.add_theme_stylebox_override("panel", style)
+	_hard_badge.show()
 
 
 func _try_cast_spell(spell_id: String) -> void:

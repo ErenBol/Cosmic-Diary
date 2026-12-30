@@ -13,11 +13,14 @@ const INERTIA_DECAY: float = 6.5
 const WHEEL_SCROLL_STEP: float = 110.0
 
 const TEAL: Color = Color("#2EC4B6")
+const EASY_MINT: Color = Color("#4ADE80")
+const EASY_SOFT_TEXT: Color = Color("#86EFAC")
 const SECTOR_TWO_ACCENT: Color = Color("#A78BFA")
 const MUTED_SLATE: Color = Color("#334155")
 const BOSS_CORAL: Color = Color("#FF5C77")
 const GOLD: Color = Color("#FFD166")
 const HINT_NORMAL_COLOR: Color = Color(0.58, 0.66, 0.78, 1.0)
+const EASY_HINT_TEXT: String = "EASY MODE ACTIVE  •  +1 Max HP  •  0.72x Enemy HP  •  Calmer Projectiles & Hazards"
 const NORMAL_HINT_TEXT: String = "Drag anywhere to explore the star chart. Tap an unlocked planet to launch."
 const HARD_HINT_TEXT: String = "HARD MODE ACTIVE  •  1.45x Enemy HP  •  Faster Hazards  •  1.5x Coins & Score"
 const LOCKED_PLANET_TINT: Color = Color(0.36, 0.40, 0.54, 0.76)
@@ -167,7 +170,7 @@ func _build_level_map() -> void:
 
 
 func _add_sector_headers() -> void:
-	var hard: bool = GameState.is_hard_mode()
+	var difficulty: GameState.Difficulty = GameState.get_difficulty()
 	var total: int = mini(_planet_centers.size(), GameState.LEVELS.size())
 	var index: int = 0
 	while index < total:
@@ -182,7 +185,11 @@ func _add_sector_headers() -> void:
 			sector_end += 1
 		var center_x: float = (_planet_centers[index].x + _planet_centers[sector_end].x) * 0.5
 		var title: String = first_data.sector_title if not first_data.sector_title.is_empty() else "SECTOR %d" % sector_num
-		var color: Color = (BOSS_CORAL if sector_num % 2 == 1 else GOLD) if hard else first_data.sector_accent
+		var color: Color = first_data.sector_accent
+		if difficulty == GameState.Difficulty.HARD:
+			color = BOSS_CORAL if sector_num % 2 == 1 else GOLD
+		elif difficulty == GameState.Difficulty.EASY:
+			color = EASY_MINT if sector_num % 2 == 1 else TEAL
 		_add_sector_label("SECTOR %d  •  %s" % [sector_num, title.to_upper()], center_x, color)
 		index = sector_end + 1
 
@@ -202,11 +209,15 @@ func _add_sector_label(text: String, center_x: float, color: Color) -> void:
 
 func _add_orbit_segments() -> void:
 	var count: int = _planet_centers.size()
-	var hard: bool = GameState.is_hard_mode()
+	var difficulty: GameState.Difficulty = GameState.get_difficulty()
 	for index: int in range(count - 1):
 		var unlocked_next: bool = GameState.is_level_unlocked(index + 1)
 		var next_level: LevelData = GameState.LEVELS[index + 1]
-		var unlocked_color: Color = BOSS_CORAL if hard else next_level.sector_accent
+		var unlocked_color: Color = next_level.sector_accent
+		if difficulty == GameState.Difficulty.HARD:
+			unlocked_color = BOSS_CORAL
+		elif difficulty == GameState.Difficulty.EASY:
+			unlocked_color = EASY_MINT
 		var base_color: Color = unlocked_color if unlocked_next else MUTED_SLATE
 		var points: PackedVector2Array = PackedVector2Array()
 		var steps: int = 24
@@ -267,7 +278,11 @@ func _add_planet_node(index: int, center: Vector2) -> void:
 		halo_style.set_corner_radius_all(int(halo.size.x * 0.5))
 		halo_style.draw_center = false
 		halo_style.set_border_width_all(3 if boss else 2)
-		var border_col: Color = BOSS_CORAL if (boss or GameState.is_hard_mode()) else level_data.sector_accent
+		var border_col: Color = level_data.sector_accent
+		if boss or GameState.is_hard_mode():
+			border_col = BOSS_CORAL
+		elif GameState.is_easy_mode():
+			border_col = EASY_MINT
 		border_col.a = 0.72 if unlocked else 0.30
 		halo_style.border_color = border_col
 		halo.add_theme_stylebox_override("panel", halo_style)
@@ -465,29 +480,50 @@ func _refresh_hangar_badge() -> void:
 
 
 func _on_difficulty_pressed() -> void:
-	var next_hard: bool = not GameState.is_hard_mode()
-	GameState.set_hard_mode(next_hard)
-	AudioManager.play_sfx("powerup" if next_hard else "ui_click", 0.05)
+	var next_diff: GameState.Difficulty = GameState.cycle_difficulty()
+	AudioManager.play_sfx("powerup" if next_diff == GameState.Difficulty.HARD else "ui_click", 0.05)
 	_refresh_difficulty_button(true)
 
 
 func _refresh_difficulty_button(rebuild_map: bool = false) -> void:
-	var hard: bool = GameState.is_hard_mode()
-	_difficulty_button.text = "HARD 1.5x" if hard else "NORMAL"
-	var border_color: Color = BOSS_CORAL if hard else TEAL
-	var bg_normal: Color = Color(0.32, 0.11, 0.18, 0.94) if hard else Color(0.10, 0.15, 0.25, 0.92)
-	var bg_hover: Color = Color(0.40, 0.14, 0.22, 0.98) if hard else Color(0.13, 0.20, 0.32, 0.96)
-	var bg_pressed: Color = Color(0.24, 0.08, 0.14, 0.98) if hard else Color(0.08, 0.12, 0.20, 0.98)
+	var difficulty: GameState.Difficulty = GameState.get_difficulty()
+	var border_color: Color = TEAL
+	var bg_normal: Color = Color(0.10, 0.15, 0.25, 0.92)
+	var bg_hover: Color = Color(0.13, 0.20, 0.32, 0.96)
+	var bg_pressed: Color = Color(0.08, 0.12, 0.20, 0.98)
+	var text_color: Color = Color("#F8FAFC")
+	var hint_text: String = NORMAL_HINT_TEXT
+	var hint_color: Color = HINT_NORMAL_COLOR
+	match difficulty:
+		GameState.Difficulty.EASY:
+			_difficulty_button.text = "EASY"
+			border_color = EASY_MINT
+			bg_normal = Color(0.08, 0.25, 0.20, 0.94)
+			bg_hover = Color(0.11, 0.32, 0.26, 0.98)
+			bg_pressed = Color(0.06, 0.19, 0.15, 0.98)
+			text_color = EASY_SOFT_TEXT
+			hint_text = EASY_HINT_TEXT
+			hint_color = EASY_SOFT_TEXT
+		GameState.Difficulty.HARD:
+			_difficulty_button.text = "HARD 1.5x"
+			border_color = BOSS_CORAL
+			bg_normal = Color(0.32, 0.11, 0.18, 0.94)
+			bg_hover = Color(0.40, 0.14, 0.22, 0.98)
+			bg_pressed = Color(0.24, 0.08, 0.14, 0.98)
+			text_color = GOLD
+			hint_text = HARD_HINT_TEXT
+			hint_color = GOLD
+		_:
+			_difficulty_button.text = "NORMAL"
 	_difficulty_button.add_theme_stylebox_override("normal", _make_difficulty_style(bg_normal, border_color))
 	_difficulty_button.add_theme_stylebox_override("hover", _make_difficulty_style(bg_hover, border_color.lightened(0.15)))
 	_difficulty_button.add_theme_stylebox_override("pressed", _make_difficulty_style(bg_pressed, border_color))
-	var text_color: Color = GOLD if hard else Color("#F8FAFC")
 	_difficulty_button.add_theme_color_override("font_color", text_color)
 	_difficulty_button.add_theme_color_override("font_hover_color", text_color)
 	_difficulty_button.add_theme_color_override("font_pressed_color", text_color)
-	_hint_label.text = HARD_HINT_TEXT if hard else NORMAL_HINT_TEXT
-	_hint_label.add_theme_color_override("font_color", GOLD if hard else HINT_NORMAL_COLOR)
-	_background.set_hard_mode_visual(hard)
+	_hint_label.text = hint_text
+	_hint_label.add_theme_color_override("font_color", hint_color)
+	_background.set_difficulty_visual(difficulty)
 	if rebuild_map:
 		_build_level_map()
 		_update_scroll_bounds(false)

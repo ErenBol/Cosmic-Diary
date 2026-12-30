@@ -86,7 +86,8 @@ func _ready() -> void:
 		_sprite.texture = ship.sprite_texture
 		if _sprite.texture != null:
 			_sprite.scale = Vector2.ONE * (TARGET_SHIP_WIDTH / _sprite.texture.get_size().x)
-	max_hp = maxi(max_hp + GameState.get_max_hp_bonus() + (ship.max_hp_mod if ship != null else 0), 2)
+	var easy_hp_bonus: int = 1 if GameState.is_easy_mode() else 0
+	max_hp = maxi(max_hp + GameState.get_max_hp_bonus() + (ship.max_hp_mod if ship != null else 0) + easy_hp_bonus, 2)
 	_damage_mult = GameState.get_damage_mult() * (ship.damage_mult if ship != null else 1.0)
 	_fire_rate_mult = GameState.get_fire_rate_mult() * (ship.fire_rate_mult if ship != null else 1.0)
 	_drag_agility_mult = ship.drag_agility_mult if ship != null else 1.0
@@ -373,7 +374,8 @@ func reset_for_run(grant_starting_spell: bool = false) -> void:
 	_sprite.texture = ship.sprite_texture if ship != null else null
 	if _sprite.texture != null:
 		_sprite.scale = Vector2.ONE * (TARGET_SHIP_WIDTH / _sprite.texture.get_size().x)
-	max_hp = maxi(_base_max_hp + GameState.get_max_hp_bonus() + (ship.max_hp_mod if ship != null else 0), 2)
+	var easy_hp_bonus: int = 1 if GameState.is_easy_mode() else 0
+	max_hp = maxi(_base_max_hp + GameState.get_max_hp_bonus() + (ship.max_hp_mod if ship != null else 0) + easy_hp_bonus, 2)
 	_damage_mult = GameState.get_damage_mult() * (ship.damage_mult if ship != null else 1.0)
 	_fire_rate_mult = GameState.get_fire_rate_mult() * (ship.fire_rate_mult if ship != null else 1.0)
 	_drag_agility_mult = ship.drag_agility_mult if ship != null else 1.0

@@ -55,6 +55,7 @@ func _ready() -> void:
 	EventBus.level_select_requested.connect(_open_level_select)
 	EventBus.spell_cast.connect(_on_spell_cast)
 	EventBus.wave_cleared.connect(_on_wave_cleared)
+	EventBus.boss_defeated.connect(_on_boss_defeated)
 	EventBus.run_mod_selected.connect(_on_run_mod_selected)
 	EventBus.instant_retry_requested.connect(reset_run_in_memory)
 	EventBus.coins_changed.emit(GameState.coins)
@@ -265,8 +266,19 @@ func _on_spell_cast(spell_id: String) -> void:
 			_prune_and_sync_wingmen()
 
 
+func _on_boss_defeated(_world_position: Vector2) -> void:
+	_clear_active_hazards()
+	_clear_active_mines()
+	_enemy_bullet_pool.reset_all()
+
+
 func _on_wave_cleared(wave_number: int) -> void:
 	var total_waves: int = _wave_spawner.level_data.waves.size() + int(_wave_spawner.level_data.has_boss)
+	if wave_number >= total_waves:
+		_clear_active_hazards()
+		_clear_active_mines()
+		_enemy_bullet_pool.reset_all()
+		return
 	var should_draft: bool = wave_number == 2
 	if _level_number != 1:
 		should_draft = (wave_number == 2 or wave_number == 4) and wave_number < total_waves

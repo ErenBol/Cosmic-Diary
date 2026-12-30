@@ -25,6 +25,7 @@ var _warnings: Array[Dictionary] = []
 
 func _ready() -> void:
 	EventBus.level_completed.connect(_on_level_completed)
+	EventBus.boss_defeated.connect(_on_boss_defeated)
 	_configure_level()
 
 
@@ -39,6 +40,8 @@ func _physics_process(delta: float) -> void:
 		var double_chance: float = 0.0
 		if GameState.is_hard_mode() and level_number >= 2:
 			double_chance = 0.42 if level_number >= 4 else 0.22
+		elif GameState.is_easy_mode():
+			double_chance = 0.12 if level_number >= 4 else 0.0
 		elif level_number >= 4:
 			double_chance = 0.30
 		if randf() < double_chance:
@@ -83,6 +86,10 @@ func _on_level_completed(_completed_level: int) -> void:
 	stop_and_clear()
 
 
+func _on_boss_defeated(_world_position: Vector2) -> void:
+	stop_and_clear()
+
+
 func _schedule_warning() -> void:
 	var viewport: Rect2 = get_viewport_rect()
 	var from_top: bool = randf() < 0.5
@@ -97,6 +104,8 @@ func _schedule_warning() -> void:
 	var speed: float = randf_range(470.0, 565.0) if level_number >= 10 else (randf_range(450.0, 540.0) if level_number >= 7 else (randf_range(420.0, 510.0) if level_number >= 4 else randf_range(330.0, 400.0)))
 	if GameState.is_hard_mode():
 		speed *= 1.12
+	elif GameState.is_easy_mode():
+		speed *= 0.84
 	_warnings.append({"entry": entry, "velocity": Vector2.from_angle(angle) * speed, "remaining": WARNING_DURATION, "from_top": from_top})
 	queue_redraw()
 
@@ -117,16 +126,26 @@ func _spawn_meteor(warning: Dictionary) -> void:
 func _get_interval() -> float:
 	if GameState.is_hard_mode() and level_number == 1:
 		return randf_range(4.2, 5.6)
+	var base_interval: float
 	if level_number >= 10:
-		return randf_range(1.9, 2.9) * (0.78 if GameState.is_hard_mode() else 1.0)
-	if level_number >= 7:
-		return randf_range(2.1, 3.2) * (0.78 if GameState.is_hard_mode() else 1.0)
-	if level_number >= 4:
-		return randf_range(2.4, 3.6) * (0.78 if GameState.is_hard_mode() else 1.0)
-	return randf_range(4.2, 5.8) * (0.78 if GameState.is_hard_mode() and level_number >= 2 else 1.0)
+		base_interval = randf_range(1.9, 2.9)
+	elif level_number >= 7:
+		base_interval = randf_range(2.1, 3.2)
+	elif level_number >= 4:
+		base_interval = randf_range(2.4, 3.6)
+	else:
+		base_interval = randf_range(4.2, 5.8)
+	if GameState.is_hard_mode():
+		return base_interval * (0.78 if level_number >= 2 else 1.0)
+	if GameState.is_easy_mode():
+		return base_interval * 1.35
+	return base_interval
 
 
 func _configure_level() -> void:
+	if GameState.is_easy_mode() and level_number <= 3:
+		set_physics_process(false)
+		return
 	if level_number <= 1 and not GameState.is_hard_mode():
 		set_physics_process(false)
 		return

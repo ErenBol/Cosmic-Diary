@@ -3,7 +3,8 @@ extends Node2D
 
 const ENEMY_SCENE: PackedScene = preload("res://scenes/enemies/base_enemy.tscn")
 const BOSS_SCENE: PackedScene = preload("res://scenes/enemies/boss_enemy.tscn")
-const BOSS_LOOT_DELAY: float = 7.5
+const BOSS_LOOT_DELAY: float = 1.5
+const FINAL_WAVE_CLEAR_DELAY: float = 1.1
 const WEDGE_X_SETBACK: float = 48.0
 const PINCER_X_SETBACK: float = 28.0
 const MIN_SAFE_LANE: float = 45.0
@@ -101,7 +102,11 @@ func _process_boss_wave() -> void:
 
 func _clear_wave(loot_delay: float) -> void:
 	_wave_cleared = true
-	_seconds_remaining = loot_delay
+	var wave_count: int = level_data.waves.size() + int(level_data.has_boss)
+	if _wave_index + 1 >= wave_count and not level_data.has_boss:
+		_seconds_remaining = minf(loot_delay, FINAL_WAVE_CLEAR_DELAY)
+	else:
+		_seconds_remaining = loot_delay
 	EventBus.wave_cleared.emit(_wave_index + 1)
 
 

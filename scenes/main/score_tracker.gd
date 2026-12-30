@@ -213,8 +213,8 @@ func _award_score(base_score: int, world_position: Vector2) -> void:
 	_multiplier = 1 if _combo < 3 else (2 if _combo < 6 else (3 if _combo < 10 else (4 if _combo < 15 else 5)))
 	var ship: ShipData = GameState.get_equipped_ship()
 	var score_mult: float = ship.score_mult if ship != null else 1.0
-	var hard_score_mult: float = 1.5 if GameState.is_hard_mode() else 1.0
-	_score += int(roundf(float(base_score * _multiplier) * score_mult * hard_score_mult))
+	var difficulty_score_mult: float = GameState.get_score_mult()
+	_score += int(roundf(float(base_score * _multiplier) * score_mult * difficulty_score_mult))
 	EventBus.score_changed.emit(_score, _combo, _multiplier)
 	if _multiplier > previous_multiplier:
 		EventBus.callout_requested.emit(world_position + Vector2(0.0, -28.0), "COMBO x%d!" % _multiplier, Color("#FFD166"))
