@@ -1,4 +1,4 @@
-[gd_resource type="Resource" script_class="LevelData" format=3 uid="uid://d2mekufr6iw23"]
+[gd_resource type="Resource" script_class="LevelData" load_steps=14 format=3 uid="uid://d2mekufr6iw23"]
 
 [ext_resource type="Script" uid="uid://bc0r5d81lb8v0" path="res://resources/level_data.gd" id="1_level"]
 [ext_resource type="Script" uid="uid://02jf2wok5k3b" path="res://resources/wave_data.gd" id="2_wave"]
@@ -8,6 +8,7 @@
 [ext_resource type="Resource" path="res://resources/enemies/turret_shooter.tres" id="6_turret"]
 [ext_resource type="Resource" path="res://resources/enemies/bull_charger.tres" id="7_bull"]
 
+[ext_resource type="Texture2D" path="res://assets/sprites/ui/planet_04.png" id="planet"]
 [sub_resource type="Resource" id="Resource_wave_1"]
 script = ExtResource("2_wave")
 roster = Array[ExtResource("3_enemy")]([ExtResource("4_drone"), ExtResource("7_bull"), ExtResource("4_drone"), ExtResource("4_drone"), ExtResource("7_bull"), ExtResource("4_drone"), ExtResource("4_drone"), ExtResource("7_bull"), ExtResource("4_drone")])
@@ -59,5 +60,9 @@ elite_indices = PackedInt32Array(0, 5)
 [resource]
 script = ExtResource("1_level")
 level_number = 4
+sector_theme = 2
+sector_title = "THE MILKY BELT"
+sector_accent = Color(0.655, 0.545, 0.98, 1)
+planet_texture = ExtResource("planet")
 display_name = "MILKY BELT OUTSKIRTS"
 waves = Array[ExtResource("2_wave")]([SubResource("Resource_wave_1"), SubResource("Resource_wave_2"), SubResource("Resource_wave_3"), SubResource("Resource_wave_4"), SubResource("Resource_wave_5")])

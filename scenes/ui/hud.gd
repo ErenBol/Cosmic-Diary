@@ -413,12 +413,12 @@ func _on_level_clear_started(_level_number: int) -> void:
 
 
 func _on_level_completed(level_number: int) -> void:
-	if GameState.is_final_level(level_number):
-		_continue_run_button.text = "Replay"
-		_show_result("VICTORY")
-	else:
+	if GameState.has_next_level(level_number):
 		_continue_run_button.text = "Next Level"
 		_show_result("LEVEL COMPLETE")
+	else:
+		_continue_run_button.text = "Replay Level"
+		_show_result("SECTOR CLEARED")
 
 
 func _on_player_died() -> void:

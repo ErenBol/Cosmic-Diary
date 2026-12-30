@@ -243,6 +243,8 @@ func _spawn_enemy(wave: WaveData, index: int) -> void:
 		data.move_pattern == EnemyData.MovePattern.FORMATION_SHOOTER
 		or data.behavior_type == EnemyData.BehaviorType.BULL_CHARGER
 		or data.behavior_type == EnemyData.BehaviorType.SNIPER_COW
+		or data.behavior_type == EnemyData.BehaviorType.SHIELD_PALADIN
+		or data.behavior_type == EnemyData.BehaviorType.CRYO_COW
 	):
 		var hold_ratio: float = float(index + 1) / float(_spawn_positions.size() + 1)
 		if wave.formation == WaveData.FormationType.ESCORT_COLUMN:

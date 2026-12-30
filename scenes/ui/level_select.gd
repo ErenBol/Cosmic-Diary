@@ -168,12 +168,23 @@ func _build_level_map() -> void:
 
 func _add_sector_headers() -> void:
 	var hard: bool = GameState.is_hard_mode()
-	if _planet_centers.size() >= 3:
-		var s1_x: float = (_planet_centers[0].x + _planet_centers[2].x) * 0.5
-		_add_sector_label("SECTOR 1  •  DAIRY SPACE", s1_x, BOSS_CORAL if hard else TEAL)
-	if _planet_centers.size() >= 6:
-		var s2_x: float = (_planet_centers[3].x + _planet_centers[5].x) * 0.5
-		_add_sector_label("SECTOR 2  •  THE MILKY BELT", s2_x, GOLD if hard else SECTOR_TWO_ACCENT)
+	var total: int = mini(_planet_centers.size(), GameState.LEVELS.size())
+	var index: int = 0
+	while index < total:
+		var first_data: LevelData = GameState.LEVELS[index]
+		var sector_num: int = first_data.sector_theme if first_data.sector_theme > 0 else ((index / 3) + 1)
+		var sector_end: int = index
+		while sector_end + 1 < total:
+			var next_data: LevelData = GameState.LEVELS[sector_end + 1]
+			var next_sector: int = next_data.sector_theme if next_data.sector_theme > 0 else (((sector_end + 1) / 3) + 1)
+			if next_sector != sector_num:
+				break
+			sector_end += 1
+		var center_x: float = (_planet_centers[index].x + _planet_centers[sector_end].x) * 0.5
+		var title: String = first_data.sector_title if not first_data.sector_title.is_empty() else "SECTOR %d" % sector_num
+		var color: Color = (BOSS_CORAL if sector_num % 2 == 1 else GOLD) if hard else first_data.sector_accent
+		_add_sector_label("SECTOR %d  •  %s" % [sector_num, title.to_upper()], center_x, color)
+		index = sector_end + 1
 
 
 func _add_sector_label(text: String, center_x: float, color: Color) -> void:
@@ -194,8 +205,8 @@ func _add_orbit_segments() -> void:
 	var hard: bool = GameState.is_hard_mode()
 	for index: int in range(count - 1):
 		var unlocked_next: bool = GameState.is_level_unlocked(index + 1)
-		var is_sector_two: bool = index >= 3
-		var unlocked_color: Color = BOSS_CORAL if hard else (SECTOR_TWO_ACCENT if is_sector_two else TEAL)
+		var next_level: LevelData = GameState.LEVELS[index + 1]
+		var unlocked_color: Color = BOSS_CORAL if hard else next_level.sector_accent
 		var base_color: Color = unlocked_color if unlocked_next else MUTED_SLATE
 		var points: PackedVector2Array = PackedVector2Array()
 		var steps: int = 24
@@ -256,7 +267,7 @@ func _add_planet_node(index: int, center: Vector2) -> void:
 		halo_style.set_corner_radius_all(int(halo.size.x * 0.5))
 		halo_style.draw_center = false
 		halo_style.set_border_width_all(3 if boss else 2)
-		var border_col: Color = BOSS_CORAL if (boss or GameState.is_hard_mode()) else TEAL
+		var border_col: Color = BOSS_CORAL if (boss or GameState.is_hard_mode()) else level_data.sector_accent
 		border_col.a = 0.72 if unlocked else 0.30
 		halo_style.border_color = border_col
 		halo.add_theme_stylebox_override("panel", halo_style)
@@ -264,7 +275,7 @@ func _add_planet_node(index: int, center: Vector2) -> void:
 
 	var planet: TextureRect = TextureRect.new()
 	planet.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	planet.texture = PLANET_TEXTURES[index % PLANET_TEXTURES.size()]
+	planet.texture = level_data.planet_texture if level_data.planet_texture != null else PLANET_TEXTURES[index % PLANET_TEXTURES.size()]
 	planet.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	planet.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	planet.modulate = Color.WHITE if unlocked else LOCKED_PLANET_TINT

@@ -1,7 +1,7 @@
 class_name BossEnemy
 extends BaseEnemy
 
-enum AttackState { PATROL, BEAM_WARNING, BEAM_ACTIVE }
+enum AttackState { PATROL, BEAM_WARNING, BEAM_ACTIVE, RAIL_WARNING }
 
 const BASE_ENEMY_SCENE_PATH: String = "res://scenes/enemies/base_enemy.tscn"
 const BOSS_SCALE_MULT: float = 1.18
@@ -15,6 +15,7 @@ const CARRIER_CANNON_SPLIT_Y: float = 24.0
 const CARRIER_MINE_DRIFT_SPEED: float = 115.0
 const MAX_VOLLEY_AIM_DEGREES: float = 25.0
 const EMP_TINT_SECONDS: float = 0.4
+const RAIL_WARNING_SECONDS: float = 0.75
 
 var _boss_data: BossData
 var _patrol_down: bool = true
@@ -25,6 +26,9 @@ var _phase_speed: float = 1.0
 var _pending_emp_delay: float = 0.0
 var _emp_tint_remaining: float = 0.0
 var _carrier_step: int = 0
+var _dread_step: int = 0
+var _sovereign_step: int = 0
+var _spiral_angle: float = 0.0
 var _summoned_minions: Array[BaseEnemy] = []
 
 @onready var _accent: Sprite2D = $Sprite2D
@@ -75,6 +79,12 @@ func _physics_process(delta: float) -> void:
 			_beam.fire()
 			_attack_state = AttackState.BEAM_ACTIVE
 			_attack_remaining = BEAM_ACTIVE_SECONDS
+	elif _attack_state == AttackState.RAIL_WARNING:
+		queue_redraw()
+		if _attack_remaining <= 0.0:
+			_fire_rail_cannons()
+			_attack_state = AttackState.BEAM_ACTIVE
+			_attack_remaining = BEAM_ACTIVE_SECONDS
 	elif _attack_remaining <= 0.0:
 		_beam.clear()
 		_attack_state = AttackState.PATROL
@@ -102,6 +112,12 @@ func _start_attack() -> void:
 	if _is_carrier():
 		_start_carrier_attack()
 		return
+	if _boss_data.boss_archetype == BossData.BossArchetype.DREADNOUGHT:
+		_start_dreadnought_attack()
+		return
+	if _boss_data.boss_archetype == BossData.BossArchetype.SOVEREIGN:
+		_start_sovereign_attack()
+		return
 	if not _beam_next:
 		_fire_volley()
 		_beam_next = true
@@ -115,6 +131,85 @@ func _start_attack() -> void:
 	_attack_state = AttackState.BEAM_WARNING
 	_attack_remaining = BEAM_WARNING_SECONDS
 	_beam_next = false
+
+
+func _start_dreadnought_attack() -> void:
+	var step: int = _dread_step
+	_dread_step = (_dread_step + 1) % 3
+	match step:
+		0:
+			_fire_cheese_spiral()
+			_attack_remaining = _get_effective_fire_interval(_boss_data.fire_interval)
+		1:
+			_attack_state = AttackState.RAIL_WARNING
+			_attack_remaining = RAIL_WARNING_SECONDS
+			queue_redraw()
+		2:
+			if _get_live_minion_count() < _boss_data.max_active_minions:
+				_deploy_carrier_minions()
+			else:
+				_fire_cheese_spiral()
+			_attack_remaining = _get_effective_fire_interval(_boss_data.fire_interval)
+
+
+func _start_sovereign_attack() -> void:
+	var step: int = _sovereign_step
+	_sovereign_step = (_sovereign_step + 1) % 3
+	match step:
+		0:
+			_fire_glacial_fan()
+			_attack_remaining = _get_effective_fire_interval(_boss_data.fire_interval)
+		1:
+			var left_x: float = get_viewport_rect().position.x
+			var length: float = global_position.x - get_effective_width() * 0.48 - left_x
+			_beam.global_position = Vector2(left_x + length * 0.5, global_position.y)
+			_beam.warn(length, _boss_data.beam_width)
+			_attack_state = AttackState.BEAM_WARNING
+			_attack_remaining = BEAM_WARNING_SECONDS
+		2:
+			_launch_carrier_mines()
+			if _get_live_minion_count() < _boss_data.max_active_minions:
+				_deploy_carrier_minions(1)
+			_attack_remaining = _get_effective_fire_interval(_boss_data.fire_interval)
+
+
+func _fire_cheese_spiral() -> void:
+	if not is_instance_valid(enemy_bullet_pool):
+		return
+	var orb_count: int = 10 if _is_phase_two() else 8
+	var muzzle: Vector2 = global_position + Vector2.LEFT * get_effective_width() * 0.42
+	var speed: float = _get_effective_projectile_speed(_boss_data.projectile_speed) * 0.72
+	for index: int in range(orb_count):
+		var angle: float = _spiral_angle + TAU * float(index) / float(orb_count)
+		enemy_bullet_pool.spawn_bullet(muzzle, Vector2.from_angle(angle) * speed)
+	_spiral_angle += 0.38
+
+
+func _fire_rail_cannons() -> void:
+	if not is_instance_valid(enemy_bullet_pool):
+		return
+	var boss_scale: float = get_effective_width() / _boss_data.target_width
+	var muzzle: Vector2 = global_position + _boss_data.cannon_muzzle_offset * boss_scale
+	for offset_y: float in [-62.0, 62.0]:
+		var shot_origin: Vector2 = muzzle + Vector2(0.0, offset_y)
+		var direction: Vector2 = Vector2.LEFT
+		if is_instance_valid(player):
+			direction = shot_origin.direction_to(player.global_position)
+		var speed: float = 680.0 * (HARD_BULLET_SPEED_MULT if GameState.is_hard_mode() else 1.0)
+		enemy_bullet_pool.spawn_bullet(shot_origin, direction * speed, _boss_data.projectile_texture)
+
+
+func _fire_glacial_fan() -> void:
+	if not is_instance_valid(enemy_bullet_pool):
+		return
+	var muzzle: Vector2 = global_position + _boss_data.cannon_muzzle_offset * (get_effective_width() / _boss_data.target_width)
+	var aim_angle: float = _get_clamped_aim_angle(muzzle)
+	var angles: Array[float] = [-22.0, -11.0, 0.0, 11.0, 22.0]
+	if _is_phase_two():
+		angles = [-30.0, -18.0, -6.0, 6.0, 18.0, 30.0]
+	for angle: float in angles:
+		var velocity: Vector2 = Vector2.LEFT.rotated(aim_angle + deg_to_rad(angle)) * _get_effective_projectile_speed(_boss_data.projectile_speed)
+		enemy_bullet_pool.spawn_bullet(muzzle, velocity, _boss_data.projectile_texture)
 
 
 func _start_carrier_attack() -> void:
@@ -184,12 +279,12 @@ func _launch_carrier_mines() -> void:
 		container.add_child(mine)
 
 
-func _deploy_carrier_minions() -> void:
+func _deploy_carrier_minions(desired_override: int = -1) -> void:
 	var spawner_parent: Node2D = get_parent() as Node2D
 	if spawner_parent == null or _boss_data.minion_data == null:
 		return
 	var active_count: int = _get_live_minion_count()
-	var desired: int = 2 if _is_phase_two() else 1
+	var desired: int = desired_override if desired_override > 0 else (2 if _is_phase_two() else 1)
 	var to_spawn: int = mini(desired, maxi(_boss_data.max_active_minions - active_count, 0))
 	var bounds: Vector2 = BaseEnemy.get_spawn_y_bounds(get_viewport_rect(), _boss_data.minion_data)
 	var base_enemy_scene: PackedScene = load(BASE_ENEMY_SCENE_PATH) as PackedScene
@@ -286,3 +381,15 @@ func _on_health_changed() -> void:
 	EventBus.boss_hp_changed.emit(_hp, _max_hp)
 	if _hp == 0.0:
 		EventBus.boss_defeated.emit(global_position)
+
+
+func _draw() -> void:
+	if _attack_state != AttackState.RAIL_WARNING:
+		return
+	var pulse: float = 0.55 + 0.45 * absf(sin(_attack_remaining * TAU * 3.0))
+	var start_x: float = -get_effective_width() * 0.48
+	var end_x: float = get_viewport_rect().position.x - global_position.x
+	var warning_ratio: float = 1.0 - _attack_remaining / RAIL_WARNING_SECONDS
+	var line_color: Color = Color(0.38, 0.78, 1.0, pulse).lerp(Color(1.0, 0.36, 0.43, pulse), warning_ratio)
+	for y: float in [-62.0, 62.0]:
+		draw_line(Vector2(start_x, y), Vector2(end_x, y), line_color, 5.0, true)

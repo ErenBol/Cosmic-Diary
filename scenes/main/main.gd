@@ -90,7 +90,18 @@ func _unhandled_input(event: InputEvent) -> void:
 			_restart_run()
 			return
 		if event.is_action_pressed(&"debug_boss_level"):
-			var target_boss_level: int = GameState.LEVELS.size() if GameState.current_level == DEBUG_PRIMARY_BOSS_LEVEL else DEBUG_PRIMARY_BOSS_LEVEL
+			var boss_levels: Array[int] = []
+			for index: int in range(GameState.LEVELS.size()):
+				if GameState.LEVELS[index].has_boss:
+					boss_levels.append(index + 1)
+			var next_boss_level: int = DEBUG_PRIMARY_BOSS_LEVEL
+			for boss_level: int in boss_levels:
+				if boss_level > GameState.current_level:
+					next_boss_level = boss_level
+					break
+			if next_boss_level == DEBUG_PRIMARY_BOSS_LEVEL and not boss_levels.is_empty():
+				next_boss_level = boss_levels[0]
+			var target_boss_level: int = next_boss_level
 			GameState.current_level = target_boss_level
 			GameState.add_coins(DEBUG_BOSS_COINS)
 			reset_run_in_memory(true)

@@ -1,0 +1,29 @@
+[gd_resource type="Resource" script_class="BossData" load_steps=5 format=3]
+[ext_resource type="Script" path="res://resources/boss_data.gd" id="1"]
+[ext_resource type="Texture2D" path="res://assets/sprites/characters/boss_cheddar_dreadnought.png" id="2"]
+[ext_resource type="Resource" path="res://resources/enemies/cow_splitter.tres" id="3"]
+[ext_resource type="Texture2D" path="res://assets/sprites/projectiles/bullet_sniper_rail.svg" id="4"]
+[resource]
+script = ExtResource("1")
+id = "boss_cheddar_dreadnought"
+max_hp = 340.0
+speed = 230.0
+can_shoot = true
+fire_interval = 1.95
+projectile_speed = 380.0
+coin_value = 20
+contact_damage = 2
+sprite_texture = ExtResource("2")
+target_width = 310.0
+display_name = "CHEDDAR DREADNOUGHT"
+boss_archetype = 2
+patrol_speed = 96.0
+phase_two_speed_multiplier = 1.28
+phase_one_accent = Color(1, 1, 1, 1)
+phase_two_accent = Color(1, 0.80, 0.56, 1)
+volley_step_degrees = 12.0
+spawns_minions = true
+minion_data = ExtResource("3")
+max_active_minions = 3
+cannon_muzzle_offset = Vector2(-140, 0)
+projectile_texture = ExtResource("4")

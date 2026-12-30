@@ -20,6 +20,12 @@ const LEVELS: Array[LevelData] = [
 	preload("res://resources/levels/level_04.tres"),
 	preload("res://resources/levels/level_05.tres"),
 	preload("res://resources/levels/level_06.tres"),
+	preload("res://resources/levels/level_07.tres"),
+	preload("res://resources/levels/level_08.tres"),
+	preload("res://resources/levels/level_09.tres"),
+	preload("res://resources/levels/level_10.tres"),
+	preload("res://resources/levels/level_11.tres"),
+	preload("res://resources/levels/level_12.tres"),
 ]
 const MAX_HP_UPGRADE: UpgradeData = preload("res://resources/upgrades/max_hp.tres")
 const FIREPOWER_UPGRADE: UpgradeData = preload("res://resources/upgrades/firepower.tres")
@@ -58,6 +64,10 @@ const ACHIEVEMENT_DEFINITIONS: Array[AchievementData] = [
 	preload("res://resources/achievements/carrier_admiral.tres"),
 	preload("res://resources/achievements/star_collector.tres"),
 	preload("res://resources/achievements/galactic_legend.tres"),
+	preload("res://resources/achievements/dreadnought_crusher.tres"),
+	preload("res://resources/achievements/sovereign_slayer.tres"),
+	preload("res://resources/achievements/cosmos_master.tres"),
+	preload("res://resources/achievements/overdrive_ace.tres"),
 ]
 const DEFAULT_CAREER_STATS: Dictionary = {
 	"meteors_destroyed": 0,
@@ -65,6 +75,9 @@ const DEFAULT_CAREER_STATS: Dictionary = {
 	"spells_cast": 0,
 	"boss_1_defeated": 0,
 	"boss_2_defeated": 0,
+	"boss_3_defeated": 0,
+	"boss_4_defeated": 0,
+	"hard_mode_clears": 0,
 	"zero_damage_clears": 0,
 	"best_combo": 0,
 }
@@ -205,12 +218,16 @@ func start_level(index: int) -> void:
 		push_error("Could not start level %d (%s)." % [next_level, error_string(transition_result)])
 
 
+func has_next_level(level_number: int) -> bool:
+	return level_number < LEVELS.size()
+
+
 func is_final_level(level_number: int) -> bool:
-	return level_number == LEVELS.size()
+	return not has_next_level(level_number)
 
 
 func advance_level() -> Error:
-	var next_level: int = STARTING_LEVEL if is_final_level(current_level) else current_level + 1
+	var next_level: int = current_level + 1 if has_next_level(current_level) else current_level
 	var finished_index: int = current_level_index
 	var next_highest: int = maxi(highest_unlocked_level, mini(finished_index + 1, LEVELS.size() - 1))
 	var next_completed: Array[int] = completed_levels.duplicate()
@@ -327,6 +344,12 @@ func get_achievement_progress(data: AchievementData) -> int:
 			progress = _get_career_stat("boss_1_defeated")
 		AchievementData.MetricType.BOSS_TWO_DEFEATED:
 			progress = _get_career_stat("boss_2_defeated")
+		AchievementData.MetricType.BOSS_THREE_DEFEATED:
+			progress = _get_career_stat("boss_3_defeated")
+		AchievementData.MetricType.BOSS_FOUR_DEFEATED:
+			progress = _get_career_stat("boss_4_defeated")
+		AchievementData.MetricType.HARD_MODE_CLEAR:
+			progress = _get_career_stat("hard_mode_clears")
 		AchievementData.MetricType.TOTAL_STARS:
 			progress = get_total_stars()
 	return clampi(progress, 0, maxi(data.target_value, 0))
@@ -917,10 +940,15 @@ func _increment_career_stat(stat_id: String, amount: int = 1) -> void:
 func _on_enemy_killed(enemy_data: EnemyData, _world_position: Vector2) -> void:
 	if enemy_data is BossData:
 		var boss_data: BossData = enemy_data as BossData
-		if boss_data.boss_archetype == BossData.BossArchetype.CRUISER:
-			_increment_career_stat("boss_1_defeated")
-		else:
-			_increment_career_stat("boss_2_defeated")
+		match boss_data.boss_archetype:
+			BossData.BossArchetype.CRUISER:
+				_increment_career_stat("boss_1_defeated")
+			BossData.BossArchetype.CARRIER:
+				_increment_career_stat("boss_2_defeated")
+			BossData.BossArchetype.DREADNOUGHT:
+				_increment_career_stat("boss_3_defeated")
+			BossData.BossArchetype.SOVEREIGN:
+				_increment_career_stat("boss_4_defeated")
 	_evaluate_achievements()
 
 
@@ -953,6 +981,8 @@ func _on_run_summary_ready(summary: Dictionary) -> void:
 	var max_combo_value: Variant = summary.get("max_combo", 0)
 	if won_value is bool and bool(won_value) and _is_saved_integer(damage_value, 0) and int(damage_value) == 0:
 		_increment_career_stat("zero_damage_clears")
+	if won_value is bool and bool(won_value) and is_hard_mode():
+		_increment_career_stat("hard_mode_clears")
 	if _is_saved_integer(max_combo_value, 0):
 		career_stats["best_combo"] = maxi(_get_career_stat("best_combo"), int(max_combo_value))
 	_evaluate_achievements()

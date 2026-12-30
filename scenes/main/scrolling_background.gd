@@ -3,6 +3,8 @@ extends Node2D
 
 const BACKGROUND_COLOR: Color = Color("#121629")
 const SECTOR_TWO_BACKGROUND: Color = Color("#17142B")
+const SECTOR_THREE_BACKGROUND: Color = Color("#221626")
+const SECTOR_FOUR_BACKGROUND: Color = Color("#0E1C2D")
 const HARD_MODE_BACKGROUND: Color = Color("#240D1B")
 const STAR_COLOR: Color = Color(0.66, 0.71, 0.88, 0.42)
 const HARD_STAR_COLOR: Color = Color(1.0, 0.72, 0.70, 0.56)
@@ -12,6 +14,8 @@ const NEBULA_TEXTURE: Texture2D = preload("res://assets/sprites/background/nebul
 const RINGED_PLANET: Texture2D = preload("res://assets/sprites/background/planet_ringed.svg")
 const PASTEL_PLANET: Texture2D = preload("res://assets/sprites/background/planet_pastel.svg")
 const ASTEROID_BELT: Texture2D = preload("res://assets/sprites/background/asteroid_belt.svg")
+const CHEDDAR_RING: Texture2D = preload("res://assets/sprites/background/cheddar_ring.svg")
+const ICE_CRYSTALS: Texture2D = preload("res://assets/sprites/background/ice_crystals.svg")
 const DUST_SPACING: float = 37.0
 const STAR_SPACING: float = 137.0
 const PLANET_LOOP_MIN: float = 1800.0
@@ -21,7 +25,7 @@ var _distant_offset: float = 0.0
 var _planet_offset: float = 0.0
 var _asteroid_offset: float = 0.0
 var _dust_offset: float = 0.0
-var _sector_two_theme: bool = false
+var _sector_theme: int = 1
 var _hard_mode_visual: bool = false
 var _hard_pulse_elapsed: float = 0.0
 
@@ -36,10 +40,10 @@ func set_hard_mode_visual(enabled: bool) -> void:
 
 
 func refresh_theme() -> void:
-	var next_sector_two: bool = _is_sector_two()
-	if next_sector_two and not _sector_two_theme:
+	var next_sector: int = _get_sector_theme()
+	if next_sector == 2 and _sector_theme != 2:
 		_asteroid_offset = 0.0
-	_sector_two_theme = next_sector_two
+	_sector_theme = next_sector
 	queue_redraw()
 
 
@@ -59,25 +63,41 @@ func _process(delta: float) -> void:
 
 func _draw() -> void:
 	var viewport_size: Vector2 = get_viewport_rect().size
-	var bg_color: Color = HARD_MODE_BACKGROUND if _hard_mode_visual else (SECTOR_TWO_BACKGROUND if _sector_two_theme else BACKGROUND_COLOR)
+	var sector_color: Color = BACKGROUND_COLOR
+	match _sector_theme:
+		2: sector_color = SECTOR_TWO_BACKGROUND
+		3: sector_color = SECTOR_THREE_BACKGROUND
+		4: sector_color = SECTOR_FOUR_BACKGROUND
+	var bg_color: Color = HARD_MODE_BACKGROUND if _hard_mode_visual else sector_color
 	draw_rect(Rect2(Vector2.ZERO, viewport_size), bg_color)
-	_draw_distant_layer(viewport_size, _sector_two_theme)
+	_draw_distant_layer(viewport_size, _sector_theme)
 	_draw_planet_layer(viewport_size)
-	if _sector_two_theme:
+	if _sector_theme == 2:
 		_draw_asteroid_layer(viewport_size)
+	elif _sector_theme == 3:
+		_draw_sector_feature(viewport_size, CHEDDAR_RING, Color(1.0, 0.66, 0.24, 0.30))
+	elif _sector_theme == 4:
+		_draw_sector_feature(viewport_size, ICE_CRYSTALS, Color(0.35, 0.82, 1.0, 0.25))
 	_draw_dust_layer(viewport_size)
 	if _hard_mode_visual:
 		_draw_hard_mode_vignette(viewport_size)
 
 
-func _is_sector_two() -> bool:
+func _get_sector_theme() -> int:
 	var level_data: LevelData = GameState.get_level_data()
-	return GameState.current_level_index >= 3 or (level_data != null and level_data.sector_theme >= 2)
+	if level_data != null and level_data.sector_theme > 0:
+		return level_data.sector_theme
+	return floori(float(GameState.current_level_index) / 3.0) + 1
 
 
-func _draw_distant_layer(viewport_size: Vector2, sector_two: bool) -> void:
+func _draw_distant_layer(viewport_size: Vector2, sector_theme: int) -> void:
 	var nebula_size: Vector2 = Vector2(420.0, 230.0)
-	var nebula_tint: Color = Color(1.0, 0.28, 0.40, 0.22) if _hard_mode_visual else (Color(0.76, 0.66, 0.96, 0.12) if sector_two else Color(0.72, 0.76, 1.0, 0.11))
+	var sector_tint: Color = Color(0.72, 0.76, 1.0, 0.11)
+	match sector_theme:
+		2: sector_tint = Color(0.76, 0.66, 0.96, 0.12)
+		3: sector_tint = Color(1.0, 0.58, 0.20, 0.16)
+		4: sector_tint = Color(0.34, 0.82, 1.0, 0.15)
+	var nebula_tint: Color = Color(1.0, 0.28, 0.40, 0.22) if _hard_mode_visual else sector_tint
 	var nebula_count: int = ceili(viewport_size.x / 710.0) + 2
 	for index: int in range(nebula_count):
 		var base_x: float = float(index) * 710.0 - _distant_offset * 1.6
@@ -89,6 +109,11 @@ func _draw_distant_layer(viewport_size: Vector2, sector_two: bool) -> void:
 		var x: float = fposmod(float(index) * 83.0 - _distant_offset, viewport_size.x)
 		var y: float = fposmod(float(index) * 127.0 + 31.0, viewport_size.y)
 		draw_circle(Vector2(x, y), 1.5 if _hard_mode_visual else 1.2, star_tint)
+
+
+func _draw_sector_feature(viewport_size: Vector2, texture: Texture2D, tint: Color) -> void:
+	var feature_x: float = fposmod(viewport_size.x + 160.0 - _asteroid_offset * 0.65, viewport_size.x + 420.0) - 240.0
+	draw_texture_rect(texture, Rect2(Vector2(feature_x, viewport_size.y * 0.35), Vector2(240.0, 190.0)), false, tint)
 
 
 func _draw_planet_layer(viewport_size: Vector2) -> void:

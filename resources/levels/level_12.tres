@@ -1,0 +1,60 @@
+[gd_resource type="Resource" script_class="LevelData" load_steps=14 format=3]
+[ext_resource type="Script" path="res://resources/level_data.gd" id="1"]
+[ext_resource type="Script" path="res://resources/wave_data.gd" id="2"]
+[ext_resource type="Script" path="res://resources/enemy_data.gd" id="3"]
+[ext_resource type="Resource" path="res://resources/enemies/cow_cryo.tres" id="4"]
+[ext_resource type="Resource" path="res://resources/enemies/cow_paladin.tres" id="5"]
+[ext_resource type="Resource" path="res://resources/enemies/cow_sniper.tres" id="6"]
+[ext_resource type="Resource" path="res://resources/enemies/cow_splitter.tres" id="7"]
+[ext_resource type="Resource" path="res://resources/enemies/boss_cryo_sovereign.tres" id="8"]
+
+[ext_resource type="Texture2D" path="res://assets/sprites/ui/planet_12.png" id="planet"]
+[sub_resource type="Resource" id="wave_1"]
+script = ExtResource("2")
+roster = Array[ExtResource("3")]([ExtResource("4"), ExtResource("5"), ExtResource("6"), ExtResource("7"), ExtResource("4"), ExtResource("5"), ExtResource("6"), ExtResource("7")])
+spawn_interval = 0.280
+delay_after_wave = 1.05
+formation = 0
+center_y_ratio = 0.5
+vertical_spacing = 78.0
+
+[sub_resource type="Resource" id="wave_2"]
+script = ExtResource("2")
+roster = Array[ExtResource("3")]([ExtResource("5"), ExtResource("6"), ExtResource("7"), ExtResource("4"), ExtResource("5"), ExtResource("6"), ExtResource("7"), ExtResource("4"), ExtResource("5"), ExtResource("6")])
+spawn_interval = 0.315
+delay_after_wave = 1.05
+formation = 1
+center_y_ratio = 0.5
+vertical_spacing = 78.0
+guaranteed_drop = true
+
+[sub_resource type="Resource" id="wave_3"]
+script = ExtResource("2")
+roster = Array[ExtResource("3")]([ExtResource("6"), ExtResource("7"), ExtResource("4"), ExtResource("5"), ExtResource("6"), ExtResource("7"), ExtResource("4"), ExtResource("5"), ExtResource("6"), ExtResource("7"), ExtResource("4"), ExtResource("5")])
+spawn_interval = 0.350
+delay_after_wave = 1.05
+formation = 2
+center_y_ratio = 0.5
+vertical_spacing = 78.0
+
+[sub_resource type="Resource" id="wave_4"]
+script = ExtResource("2")
+roster = Array[ExtResource("3")]([ExtResource("7"), ExtResource("4"), ExtResource("5"), ExtResource("6"), ExtResource("7"), ExtResource("4"), ExtResource("5"), ExtResource("6"), ExtResource("7"), ExtResource("4"), ExtResource("5"), ExtResource("6"), ExtResource("7"), ExtResource("4")])
+spawn_interval = 0.385
+delay_after_wave = 1.60
+formation = 3
+center_y_ratio = 0.5
+vertical_spacing = 78.0
+guaranteed_drop = true
+
+[resource]
+script = ExtResource("1")
+level_number = 12
+display_name = "CRYO SOVEREIGN"
+sector_theme = 4
+sector_title = "THE FROZEN CREAMERY"
+sector_accent = Color(0.22, 0.741, 0.973, 1)
+planet_texture = ExtResource("planet")
+waves = Array[ExtResource("2")]([SubResource("wave_1"), SubResource("wave_2"), SubResource("wave_3"), SubResource("wave_4")])
+has_boss = true
+boss_data = ExtResource("8")

@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="EnemyData" load_steps=3 format=3]
+[ext_resource type="Script" path="res://resources/enemy_data.gd" id="1"]
+[ext_resource type="Texture2D" path="res://assets/sprites/characters/enemy_cow_splitter.png" id="2"]
+[resource]
+script = ExtResource("1")
+id = "cow_splitter"
+max_hp = 13.0
+speed = 165.0
+move_pattern = 1
+behavior_type = 4
+sine_amplitude = 46.0
+sine_frequency = 0.34
+projectile_speed = 180.0
+coin_value = 3
+contact_damage = 1
+color = Color(0.961, 0.62, 0.043, 1)
+sprite_texture = ExtResource("2")
+target_width = 88.0

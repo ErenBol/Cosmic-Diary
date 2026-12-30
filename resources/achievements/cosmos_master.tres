@@ -1,0 +1,10 @@
+[gd_resource type="Resource" script_class="AchievementData" load_steps=2 format=3]
+[ext_resource type="Script" path="res://resources/achievement_data.gd" id="1"]
+[resource]
+script = ExtResource("1")
+id = "cosmos_master"
+display_name = "COSMOS MASTER"
+description = "Earn 27 campaign stars."
+metric = 8
+target_value = 27
+reward_coins = 300

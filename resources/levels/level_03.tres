@@ -1,4 +1,4 @@
-[gd_resource type="Resource" script_class="LevelData" format=3 uid="uid://cdrd5078bwyr"]
+[gd_resource type="Resource" script_class="LevelData" load_steps=13 format=3 uid="uid://cdrd5078bwyr"]
 
 [ext_resource type="Script" uid="uid://bc0r5d81lb8v0" path="res://resources/level_data.gd" id="1_level"]
 [ext_resource type="Script" uid="uid://02jf2wok5k3b" path="res://resources/wave_data.gd" id="2_wave"]
@@ -8,6 +8,7 @@
 [ext_resource type="Resource" path="res://resources/enemies/turret_shooter.tres" id="6_turret"]
 [ext_resource type="Resource" path="res://resources/enemies/boss_sentinel.tres" id="7_boss"]
 
+[ext_resource type="Texture2D" path="res://assets/sprites/ui/planet_03.png" id="planet"]
 [sub_resource type="Resource" id="Resource_wave_1"]
 script = ExtResource("2_wave")
 roster = Array[ExtResource("5_enemy")]([ExtResource("3_drone"), ExtResource("4_weaver"), ExtResource("6_turret"), ExtResource("4_weaver"), ExtResource("6_turret"), ExtResource("3_drone"), ExtResource("4_weaver"), ExtResource("6_turret"), ExtResource("4_weaver"), ExtResource("3_drone")])
@@ -49,6 +50,10 @@ guaranteed_drop = true
 [resource]
 script = ExtResource("1_level")
 level_number = 3
+sector_theme = 1
+sector_title = "DAIRY SPACE"
+sector_accent = Color(0.18, 0.769, 0.714, 1)
+planet_texture = ExtResource("planet")
 display_name = "MEGA UDDER-CRUISER"
 waves = Array[ExtResource("2_wave")]([SubResource("Resource_wave_1"), SubResource("Resource_wave_2"), SubResource("Resource_wave_3"), SubResource("Resource_wave_4")])
 has_boss = true

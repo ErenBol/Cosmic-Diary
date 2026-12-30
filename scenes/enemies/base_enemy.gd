@@ -40,6 +40,8 @@ const HARD_FIRE_INTERVAL_MULT: float = 0.85
 const ELITE_HP_TRACK: Color = Color("#16192C")
 const ELITE_HP_FILL_START: Color = Color("#FFD166")
 const ELITE_HP_FILL_END: Color = Color("#FF5C77")
+const PALADIN_SHIELD_SECONDS: float = 2.4
+const PALADIN_VULNERABLE_SECONDS: float = 2.2
 
 @export var enemy_data: EnemyData
 
@@ -62,6 +64,8 @@ var _stun_remaining: float = 0.0
 var _bull_state: BullState = BullState.ENTERING
 var _sniper_state: SniperState = SniperState.ENTERING
 var _behavior_timer: float = 0.0
+var _paladin_shield_up: bool = true
+var _cryo_direction: float = 1.0
 
 @onready var _visual: Sprite2D = $Sprite2D
 @onready var _hit_flash_material: ShaderMaterial = _visual.material as ShaderMaterial
@@ -77,6 +81,8 @@ func _ready() -> void:
 		_pick_hold_x()
 	if enemy_data.behavior_type == EnemyData.BehaviorType.MILK_BOMBER:
 		_behavior_timer = randf_range(0.75, 1.35)
+	elif enemy_data.behavior_type == EnemyData.BehaviorType.SHIELD_PALADIN:
+		_behavior_timer = PALADIN_SHIELD_SECONDS
 	_visual.texture = enemy_data.sprite_texture
 	var texture_size: Vector2 = _visual.texture.get_size()
 	var visual_scale: float = get_effective_width() / texture_size.x
@@ -110,6 +116,12 @@ func _physics_process(delta: float) -> void:
 			_process_milk_bomber(world_delta)
 		EnemyData.BehaviorType.SNIPER_COW:
 			_process_sniper_cow(world_delta)
+		EnemyData.BehaviorType.SPLITTER_COW:
+			_process_splitter(world_delta)
+		EnemyData.BehaviorType.SHIELD_PALADIN:
+			_process_paladin(world_delta)
+		EnemyData.BehaviorType.CRYO_COW:
+			_process_cryo(world_delta)
 		_:
 			_process_standard_enemy(world_delta)
 
@@ -136,6 +148,68 @@ func _process_standard_enemy(world_delta: float) -> void:
 		global_position = get_spawn_position(get_viewport_rect(), enemy_data, player, ELITE_SCALE_MULT if is_elite else 1.0)
 		_spawn_y = global_position.y
 		_elapsed = 0.0
+
+
+func _process_splitter(world_delta: float) -> void:
+	_process_standard_enemy(world_delta)
+	if _hp <= _max_hp * 0.4:
+		var pulse: float = 0.65 + 0.35 * absf(sin(_visual_elapsed * TAU * 2.0))
+		_visual.self_modulate = Color(1.0, 0.78 + pulse * 0.22, 0.34 + pulse * 0.20, 1.0)
+
+
+func _process_paladin(world_delta: float) -> void:
+	_apply_idle_motion()
+	var next_x: float = _get_approach_x(_hold_x, world_delta)
+	global_position = Vector2(next_x, _spawn_y + sin(_visual_elapsed * 2.2) * 8.0)
+	if absf(next_x - _hold_x) > 0.5:
+		return
+	global_position.x = _hold_x
+	_behavior_timer -= world_delta
+	if _behavior_timer <= 0.0:
+		_paladin_shield_up = not _paladin_shield_up
+		_behavior_timer = PALADIN_SHIELD_SECONDS if _paladin_shield_up else PALADIN_VULNERABLE_SECONDS
+		queue_redraw()
+	if not _paladin_shield_up:
+		_fire_when_ready(world_delta)
+
+
+func _process_cryo(world_delta: float) -> void:
+	_apply_idle_motion()
+	var next_x: float = _get_approach_x(_hold_x, world_delta)
+	var bounds: Rect2 = get_viewport_rect()
+	var margin: float = get_effective_width() * 0.5 + HUD_MARGIN
+	var top: float = bounds.position.y + margin
+	var bottom: float = bounds.end.y - BOTTOM_MARGIN - get_effective_width() * 0.5
+	if bottom < top:
+		top = bounds.get_center().y
+		bottom = top
+	if absf(next_x - _hold_x) <= 0.5:
+		next_x = _hold_x
+		_spawn_y += _cryo_direction * 95.0 * world_delta
+		if _spawn_y <= top or _spawn_y >= bottom:
+			_spawn_y = clampf(_spawn_y, top, bottom)
+			_cryo_direction *= -1.0
+	global_position = Vector2(next_x, _spawn_y)
+	if absf(next_x - _hold_x) <= 0.5:
+		_fire_cryo_fan(world_delta)
+
+
+func _fire_cryo_fan(world_delta: float) -> void:
+	if not is_instance_valid(player) or not is_instance_valid(enemy_bullet_pool):
+		return
+	_seconds_until_shot -= world_delta
+	if _seconds_until_shot > 0.0:
+		return
+	var muzzle: Vector2 = global_position + Vector2.LEFT * enemy_data.target_width * 0.42
+	var direction: Vector2 = muzzle.direction_to(player.global_position)
+	var spread: Array[float] = [-13.0, 0.0, 13.0]
+	if is_elite:
+		spread = [-26.0, -13.0, 0.0, 13.0, 26.0]
+	for angle: float in spread:
+		var velocity: Vector2 = direction.rotated(deg_to_rad(angle)) * _get_effective_projectile_speed(enemy_data.projectile_speed)
+		enemy_bullet_pool.spawn_bullet(muzzle, velocity, enemy_data.projectile_texture)
+	_seconds_until_shot = _get_effective_fire_interval(enemy_data.fire_interval)
+	AudioManager.play_sfx("shoot", 0.05, -6.0)
 
 
 func _process_bull_charger(world_delta: float) -> void:
@@ -255,6 +329,8 @@ func _uses_hold_column() -> bool:
 		enemy_data.move_pattern == EnemyData.MovePattern.FORMATION_SHOOTER
 		or enemy_data.behavior_type == EnemyData.BehaviorType.BULL_CHARGER
 		or enemy_data.behavior_type == EnemyData.BehaviorType.SNIPER_COW
+		or enemy_data.behavior_type == EnemyData.BehaviorType.SHIELD_PALADIN
+		or enemy_data.behavior_type == EnemyData.BehaviorType.CRYO_COW
 	)
 
 
@@ -358,6 +434,14 @@ func _draw() -> void:
 		core_color.a = alpha
 		draw_line(Vector2(start_x, 0.0), Vector2(left_local_x, 0.0), glow_color, 5.5 if is_final_flash else 4.0)
 		draw_line(Vector2(start_x, 0.0), Vector2(left_local_x, 0.0), core_color, 2.6 if is_final_flash else 1.8)
+	if enemy_data.behavior_type == EnemyData.BehaviorType.SHIELD_PALADIN and _paladin_shield_up:
+		var shield_color: Color = Color(1.0, 0.78, 0.28, 0.28 + 0.12 * absf(sin(_visual_elapsed * 3.0)))
+		var shield_points: PackedVector2Array = PackedVector2Array()
+		for index: int in range(9):
+			var angle: float = deg_to_rad(-68.0 + float(index) * 17.0)
+			shield_points.append(Vector2.LEFT * (get_effective_width() * 0.52) + Vector2.from_angle(angle) * 38.0)
+		for index: int in range(shield_points.size() - 1):
+			draw_line(shield_points[index], shield_points[index + 1], shield_color, 7.0, true)
 
 
 func _update_chase_lane(world_delta: float) -> void:
@@ -444,7 +528,13 @@ func _fire_when_ready(world_delta: float) -> void:
 	var muzzle: Vector2 = global_position + Vector2.LEFT * enemy_data.size
 	var direction: Vector2 = muzzle.direction_to(player.global_position)
 	var speed: float = _get_effective_projectile_speed(enemy_data.projectile_speed)
-	if is_elite:
+	if enemy_data.behavior_type == EnemyData.BehaviorType.SHIELD_PALADIN:
+		var burst_angles: Array[float] = [-7.0, 7.0]
+		if is_elite:
+			burst_angles = [-12.0, 0.0, 12.0]
+		for angle: float in burst_angles:
+			enemy_bullet_pool.spawn_bullet(muzzle, direction.rotated(deg_to_rad(angle)) * speed, enemy_data.projectile_texture)
+	elif is_elite:
 		for angle: float in [-14.0, 0.0, 14.0]:
 			enemy_bullet_pool.spawn_bullet(muzzle, direction.rotated(deg_to_rad(angle)) * speed)
 	elif wave_number >= 4 or GameState.is_hard_mode():
@@ -473,6 +563,9 @@ func apply_stun(duration: float) -> void:
 			if _sniper_state == SniperState.LOCKED:
 				_sniper_state = SniperState.TRACKING
 				_behavior_timer = enemy_data.track_duration
+		elif enemy_data.behavior_type == EnemyData.BehaviorType.SHIELD_PALADIN:
+			_paladin_shield_up = false
+			_behavior_timer = PALADIN_VULNERABLE_SECONDS
 	queue_redraw()
 
 
@@ -485,10 +578,23 @@ func take_damage(amount: float) -> void:
 	_hit_flash = create_tween()
 	_hit_flash.tween_property(_hit_flash_material, "shader_parameter/flash_amount", 0.0, HIT_FLASH_DURATION)
 	AudioManager.play_sfx("enemy_hit")
-	_hp = maxf(_hp - amount, 0.0)
+	var applied_damage: float = amount
+	if enemy_data.behavior_type == EnemyData.BehaviorType.SHIELD_PALADIN and _paladin_shield_up:
+		applied_damage = amount * 0.35
+		if amount >= 8.0:
+			_paladin_shield_up = false
+			_behavior_timer = PALADIN_VULNERABLE_SECONDS
+			queue_redraw()
+	_hp = maxf(_hp - applied_damage, 0.0)
 	if is_elite:
 		queue_redraw()
 	if _hp == 0.0:
+		if enemy_data.behavior_type == EnemyData.BehaviorType.SPLITTER_COW and _stun_remaining <= 0.0 and is_instance_valid(enemy_bullet_pool):
+			var orb_count: int = 8 if is_elite else 6
+			var orb_speed: float = _get_effective_projectile_speed(enemy_data.projectile_speed)
+			for index: int in range(orb_count):
+				var angle: float = TAU * float(index) / float(orb_count)
+				enemy_bullet_pool.spawn_bullet(global_position, Vector2.from_angle(angle) * orb_speed)
 		if is_elite and not (self is BossEnemy):
 			EventBus.elite_killed.emit(global_position)
 			EventBus.callout_requested.emit(global_position + Vector2(0.0, -34.0), "ELITE DOWN!", Color("#FFD166"))

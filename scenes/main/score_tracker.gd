@@ -4,6 +4,8 @@ extends Node
 const COMBO_WINDOW_SECONDS: float = 3.5
 const BOSS_BASE_SCORE: int = 1500
 const CARRIER_BOSS_BASE_SCORE: int = 2500
+const DREADNOUGHT_BOSS_BASE_SCORE: int = 3500
+const SOVEREIGN_BOSS_BASE_SCORE: int = 4500
 const METEOR_BASE_SCORE: int = 75
 const MINE_BASE_SCORE: int = 75
 const GRAZE_BASE_SCORE: int = 60
@@ -146,7 +148,14 @@ func get_multiplier() -> int:
 func _on_enemy_killed(enemy_data: EnemyData, world_position: Vector2) -> void:
 	if enemy_data is BossData:
 		var boss_data: BossData = enemy_data as BossData
-		var boss_base: int = CARRIER_BOSS_BASE_SCORE if boss_data.boss_archetype == BossData.BossArchetype.CARRIER else BOSS_BASE_SCORE
+		var boss_base: int = BOSS_BASE_SCORE
+		match boss_data.boss_archetype:
+			BossData.BossArchetype.CARRIER:
+				boss_base = CARRIER_BOSS_BASE_SCORE
+			BossData.BossArchetype.DREADNOUGHT:
+				boss_base = DREADNOUGHT_BOSS_BASE_SCORE
+			BossData.BossArchetype.SOVEREIGN:
+				boss_base = SOVEREIGN_BOSS_BASE_SCORE
 		_award_score(boss_base, world_position)
 	else:
 		if _current_wave_enemies > 0 and not _boss_spawned and _current_wave_kills < _current_wave_enemies:

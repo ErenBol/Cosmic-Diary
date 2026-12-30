@@ -94,7 +94,7 @@ func _schedule_warning() -> void:
 	else:
 		entry = Vector2(viewport.end.x - 3.0, viewport.position.y + randf_range(viewport.size.y * RIGHT_ENTRY_MIN, viewport.size.y * RIGHT_ENTRY_MAX))
 		angle = deg_to_rad(randf_range(145.0, 168.0))
-	var speed: float = randf_range(420.0, 510.0) if level_number >= 4 else randf_range(330.0, 400.0)
+	var speed: float = randf_range(470.0, 565.0) if level_number >= 10 else (randf_range(450.0, 540.0) if level_number >= 7 else (randf_range(420.0, 510.0) if level_number >= 4 else randf_range(330.0, 400.0)))
 	if GameState.is_hard_mode():
 		speed *= 1.12
 	_warnings.append({"entry": entry, "velocity": Vector2.from_angle(angle) * speed, "remaining": WARNING_DURATION, "from_top": from_top})
@@ -107,7 +107,8 @@ func _spawn_meteor(warning: Dictionary) -> void:
 	var entry: Vector2 = warning["entry"] as Vector2
 	var velocity: Vector2 = warning["velocity"] as Vector2
 	var meteor: Meteor = METEOR_SCENE.instantiate() as Meteor
-	var is_milk_block: bool = randf() < 0.30
+	var milk_block_chance: float = 0.42 if level_number >= 10 else (0.35 if level_number >= 7 else 0.30)
+	var is_milk_block: bool = randf() < milk_block_chance
 	hazards_container.add_child(meteor)
 	meteor.global_position = entry - velocity.normalized() * 88.0
 	meteor.configure(velocity, is_milk_block)
@@ -116,6 +117,10 @@ func _spawn_meteor(warning: Dictionary) -> void:
 func _get_interval() -> float:
 	if GameState.is_hard_mode() and level_number == 1:
 		return randf_range(4.2, 5.6)
+	if level_number >= 10:
+		return randf_range(1.9, 2.9) * (0.78 if GameState.is_hard_mode() else 1.0)
+	if level_number >= 7:
+		return randf_range(2.1, 3.2) * (0.78 if GameState.is_hard_mode() else 1.0)
 	if level_number >= 4:
 		return randf_range(2.4, 3.6) * (0.78 if GameState.is_hard_mode() else 1.0)
 	return randf_range(4.2, 5.8) * (0.78 if GameState.is_hard_mode() and level_number >= 2 else 1.0)

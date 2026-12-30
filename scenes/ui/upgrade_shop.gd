@@ -84,10 +84,10 @@ func close_overlay() -> void:
 	_menu_mode = false
 
 
-func open(won: bool, victory: bool) -> void:
+func open(won: bool, sector_end: bool) -> void:
 	_menu_mode = false
-	if victory:
-		_continue_button.text = "Replay"
+	if sector_end:
+		_continue_button.text = "Replay Level"
 	elif won:
 		_continue_button.text = "Next Level"
 	else:
