@@ -28,6 +28,7 @@ var _sfx_players: Array[AudioStreamPlayer] = []
 var _next_player_index: int = 0
 var _last_coin_total: int = 0
 var _last_player_hit_frame: int = -1
+var _current_combo_multiplier: int = 1
 var _sfx_streams: Dictionary[String, AudioStream] = {}
 
 var _bgm_player: AudioStreamPlayer
@@ -61,6 +62,8 @@ func _ready() -> void:
 	EventBus.level_completed.connect(_on_level_completed)
 	EventBus.boss_beam_fired.connect(_on_boss_beam_fired)
 	EventBus.spell_cast.connect(_on_spell_cast)
+	EventBus.score_changed.connect(_on_score_changed)
+	EventBus.player_grazed.connect(_on_player_grazed)
 
 
 func _process(delta: float) -> void:
@@ -80,7 +83,7 @@ func _exit_tree() -> void:
 	_bgm_player = null
 
 
-func play_sfx(key: String, pitch_jitter: float = 0.08, volume_db: float = 0.0) -> void:
+func play_sfx(key: String, pitch_jitter: float = 0.08, volume_db: float = 0.0, pitch_override: float = -1.0) -> void:
 	if DisplayServer.get_name() == "headless":
 		return
 	var sfx_vol: float = GameState.get_sfx_volume()
@@ -93,7 +96,7 @@ func play_sfx(key: String, pitch_jitter: float = 0.08, volume_db: float = 0.0) -
 	player.stream = stream
 	player.volume_db = volume_db + linear_to_db(sfx_vol)
 	var jitter: float = clampf(pitch_jitter, 0.0, PITCH_JITTER_MAX)
-	player.pitch_scale = randf_range(1.0 - jitter, 1.0 + jitter)
+	player.pitch_scale = randf_range(1.0 - jitter, 1.0 + jitter) if pitch_override <= 0.0 else clampf(pitch_override + randf_range(-jitter, jitter), 0.5, 2.2)
 	player.play()
 
 
@@ -129,7 +132,17 @@ func _on_bgm_finished() -> void:
 
 
 func _on_enemy_killed(_enemy_data: EnemyData, _world_position: Vector2) -> void:
-	play_sfx("enemy_pop")
+	var combo_pitch: float = 1.0 + float(clampi(_current_combo_multiplier - 1, 0, 4)) * 0.065
+	play_sfx("enemy_pop", 0.08, 0.0, combo_pitch)
+
+
+func _on_score_changed(_score: int, _combo: int, multiplier: int) -> void:
+	_current_combo_multiplier = multiplier
+
+
+func _on_player_grazed(_world_position: Vector2, _graze_count: int) -> void:
+	var graze_pitch: float = 1.48 + float(_current_combo_multiplier - 1) * 0.06
+	play_sfx("ui_click", 0.03, -4.0, graze_pitch)
 
 
 func _on_coins_changed(total: int) -> void:

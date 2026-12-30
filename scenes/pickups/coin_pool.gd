@@ -42,6 +42,14 @@ func has_active_coins() -> bool:
 	return false
 
 
+func reset_all() -> void:
+	for child: Node in get_children():
+		if child is Coin:
+			var coin: Coin = child as Coin
+			if coin.is_active():
+				coin.call("_recycle")
+
+
 func _on_boss_defeated(world_position: Vector2) -> void:
 	for index: int in range(BOSS_COIN_COUNT):
 		var angle: float = TAU * float(index) / float(BOSS_COIN_COUNT)

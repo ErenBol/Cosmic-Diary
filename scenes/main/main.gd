@@ -13,6 +13,8 @@ var _won: bool = false
 var _level_number: int
 var _level_clear_in_progress: bool = false
 var _active_wingman: OrbitalWingman
+var _run_mod_manager: RunModManager
+var _run_serial: int = 0
 
 @onready var _wave_spawner: WaveSpawner = $WaveSpawner
 @onready var _camera: Camera2D = $Camera2D
@@ -34,12 +36,25 @@ func _ready() -> void:
 	_wave_spawner.level_data = GameState.get_level_data()
 	_level_number = _wave_spawner.level_data.level_number
 	_meteor_spawner.level_number = _level_number
+	_run_mod_manager = get_node_or_null("RunModManager") as RunModManager
+	if _run_mod_manager == null:
+		_run_mod_manager = RunModManager.new()
+		_run_mod_manager.name = "RunModManager"
+		add_child(_run_mod_manager)
+	_player.run_mod_manager = _run_mod_manager
+	_player.enemy_bullet_pool = _enemy_bullet_pool
+	_player.score_tracker = _score_tracker
+	_score_tracker.add_to_group(&"score_tracker")
+	_score_tracker.reset_for_run(_wave_spawner.level_data)
 	EventBus.player_died.connect(_finish_run)
 	EventBus.level_completed.connect(_on_level_completed)
 	EventBus.upgrade_shop_requested.connect(_open_upgrade_shop)
 	EventBus.next_run_requested.connect(_continue_run)
 	EventBus.level_select_requested.connect(_open_level_select)
 	EventBus.spell_cast.connect(_on_spell_cast)
+	EventBus.wave_cleared.connect(_on_wave_cleared)
+	EventBus.run_mod_selected.connect(_on_run_mod_selected)
+	EventBus.instant_retry_requested.connect(reset_run_in_memory)
 	EventBus.coins_changed.emit(GameState.coins)
 
 
@@ -53,6 +68,8 @@ func _exit_tree() -> void:
 
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_WM_GO_BACK_REQUEST:
+		if _run_mod_manager != null and _run_mod_manager.is_draft_open():
+			return
 		if _upgrade_shop.visible:
 			_upgrade_shop.close_overlay()
 		elif _run_finished:
@@ -74,7 +91,9 @@ func _unhandled_input(event: InputEvent) -> void:
 		GameState.add_coins(DEBUG_BOSS_COINS)
 		_restart_run()
 	elif event.is_action_pressed(&"ui_cancel"):
-		if _upgrade_shop.visible:
+		if _run_mod_manager != null and _run_mod_manager.is_draft_open():
+			get_viewport().set_input_as_handled()
+		elif _upgrade_shop.visible:
 			_upgrade_shop.close_overlay()
 			get_viewport().set_input_as_handled()
 		elif not _run_finished and not _level_clear_in_progress:
@@ -95,6 +114,7 @@ func _finish_run() -> void:
 func _on_level_completed(completed_level: int) -> void:
 	if _level_clear_in_progress or _run_finished:
 		return
+	var serial: int = _run_serial
 	_won = true
 	_level_clear_in_progress = true
 	_clear_active_spells()
@@ -103,8 +123,12 @@ func _on_level_completed(completed_level: int) -> void:
 	_coin_pool.vacuum_active_coins(_player, LEVEL_CLEAR_VACUUM_SPEED)
 	_vacuum_active_powerups()
 	await _player.fly_out_for_level_clear(LEVEL_CLEAR_SEQUENCE_SECONDS)
+	if _run_serial != serial:
+		return
 	while _coin_pool.has_active_coins() or _has_active_powerups():
 		await get_tree().physics_frame
+		if _run_serial != serial:
+			return
 	_level_clear_in_progress = false
 	_score_tracker.finalize_run(_level_number - 1, _level_number, true, _player.current_hp, _player.max_hp)
 	_finish_run()
@@ -179,6 +203,17 @@ func _on_spell_cast(spell_id: String) -> void:
 			_active_wingman = wingman
 
 
+func _on_wave_cleared(wave_number: int) -> void:
+	if wave_number <= 2 and wave_number < _wave_spawner.level_data.waves.size() + int(_wave_spawner.level_data.has_boss) and is_instance_valid(_run_mod_manager):
+		if _run_mod_manager.request_draft():
+			get_tree().paused = true
+
+
+func _on_run_mod_selected(_mod_data: RunModData) -> void:
+	if not _run_finished and not _level_clear_in_progress:
+		get_tree().paused = false
+
+
 func _clear_active_spells() -> void:
 	_active_wingman = null
 	if not is_instance_valid(_spells):
@@ -201,10 +236,35 @@ func _clear_active_hazards() -> void:
 
 
 func _restart_run() -> void:
-	var tree: SceneTree = get_tree()
-	tree.paused = false
-	var result: Error = tree.reload_current_scene()
-	if result == OK:
-		TimeManager.trigger_time_slow(1.0, 0.0)
-	else:
-		push_error("Could not restart the run (%s)." % error_string(result))
+	reset_run_in_memory()
+
+
+func reset_run_in_memory() -> void:
+	_run_serial += 1
+	get_tree().paused = false
+	TimeManager.trigger_time_slow(1.0, 0.0)
+	_run_finished = false
+	_won = false
+	_level_clear_in_progress = false
+	_active_wingman = null
+	_clear_active_spells()
+	_clear_active_mines()
+	_clear_active_hazards()
+	var next_level_data: LevelData = GameState.get_level_data()
+	_level_number = next_level_data.level_number
+	_wave_spawner.reset_for_level(next_level_data)
+	_meteor_spawner.reset_for_level(_level_number)
+	for node_name: String in ["BulletPool", "EnemyBulletPool", "CoinPool", "PowerupSpawner", "VfxManager"]:
+		var node: Node = get_node_or_null(NodePath(node_name))
+		if node != null and node.has_method("reset_all"):
+			node.call("reset_all")
+	var background: ScrollingBackground = get_node_or_null("ScrollingBackground") as ScrollingBackground
+	if background != null:
+		background.refresh_theme()
+	_run_mod_manager.reset_for_run()
+	_player.reset_for_run()
+	_score_tracker.reset_for_run(next_level_data)
+	if _hud.has_method("reset_for_run"):
+		_hud.call("reset_for_run")
+	_camera.position = get_viewport_rect().size * 0.5
+	EventBus.coins_changed.emit(GameState.coins)

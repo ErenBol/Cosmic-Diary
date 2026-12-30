@@ -31,6 +31,18 @@ func _ready() -> void:
 		set_physics_process(false)
 
 
+func reset_for_level(next_level_data: LevelData) -> void:
+	for child: Node in get_children():
+		child.queue_free()
+	level_data = next_level_data
+	_spawn_positions.clear()
+	_wave_index = 0
+	_spawned_count = 0
+	_seconds_remaining = 0.0
+	_wave_cleared = false
+	set_physics_process(true)
+
+
 func _physics_process(delta: float) -> void:
 	var world_delta: float = TimeManager.get_world_delta(delta)
 	if world_delta <= 0.0:

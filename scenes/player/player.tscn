@@ -1,4 +1,4 @@
-[gd_scene load_steps=7 format=3]
+[gd_scene load_steps=8 format=3]
 
 [ext_resource type="Script" path="res://scenes/player/player.gd" id="1_player"]
 [ext_resource type="Texture2D" path="res://assets/sprites/characters/player_ship.png" id="2_player_sprite"]
@@ -11,6 +11,10 @@ height = 117.0
 [sub_resource type="CircleShape2D" id="CircleShape2D_magnet"]
 resource_local_to_scene = true
 radius = 72.0
+
+[sub_resource type="CapsuleShape2D" id="CapsuleShape2D_graze"]
+radius = 56.0
+height = 175.0
 
 [sub_resource type="ParticleProcessMaterial" id="ParticleProcessMaterial_thruster"]
 direction = Vector3(-1, 0, 0)
@@ -56,3 +60,13 @@ monitorable = false
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="PickupMagnet"]
 shape = SubResource("CircleShape2D_magnet")
+
+[node name="GrazeHalo" type="Area2D" parent="."]
+position = Vector2(16.5, 0)
+collision_layer = 0
+collision_mask = 12
+monitorable = false
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="GrazeHalo"]
+rotation = 1.570796
+shape = SubResource("CapsuleShape2D_graze")

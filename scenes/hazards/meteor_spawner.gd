@@ -66,6 +66,14 @@ func stop_and_clear() -> void:
 	queue_redraw()
 
 
+func reset_for_level(next_level_number: int) -> void:
+	_warnings.clear()
+	_stagger_timer = -1.0
+	level_number = next_level_number
+	_configure_level()
+	queue_redraw()
+
+
 func _on_level_completed(_completed_level: int) -> void:
 	stop_and_clear()
 

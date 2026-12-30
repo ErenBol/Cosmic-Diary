@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="RunModData" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://resources/run_mod_data.gd" id="1"]
+[ext_resource type="Texture2D" path="res://assets/sprites/pickups/pickup_hp.svg" id="2"]
+
+[resource]
+script = ExtResource("1")
+id = "vampire_cream"
+display_name = "Vampire Cream"
+description = "Every 8 kills restores +1 HP (or Shield if full)."
+tag = 1
+accent_color = Color(0.290196, 0.870588, 0.501961, 1)
+icon_texture = ExtResource("2")

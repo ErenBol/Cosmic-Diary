@@ -69,6 +69,7 @@ func take_damage(amount: float) -> void:
 	_sprite.self_modulate = Color(1.6, 1.6, 1.6, 1.0)
 	if _hp <= 0.0:
 		set_physics_process(false)
+		_fire_hijacker_shrapnel()
 		AudioManager.play_sfx("enemy_pop", 0.10, -4.0)
 		EventBus.meteor_destroyed.emit(global_position, _pop_tint)
 		if randf() < 0.35:
@@ -76,6 +77,21 @@ func take_damage(amount: float) -> void:
 		queue_free()
 		return
 	AudioManager.play_sfx("enemy_hit", 0.10, -4.0)
+
+
+func _fire_hijacker_shrapnel() -> void:
+	var manager: Node = get_tree().get_first_node_in_group(&"run_mod_manager")
+	var bullet_pool: Node = get_tree().get_first_node_in_group(&"bullet_pool")
+	if manager == null or bullet_pool == null or not manager.has_method("has_mod"):
+		return
+	if not bool(manager.call("has_mod", "mine_hijacker")):
+		return
+	var damage: float = 2.0
+	if manager.has_method("has_synergy") and bool(manager.call("has_synergy", "jackpot_cascade")):
+		damage = 4.0
+	for index: int in range(4):
+		var angle: float = deg_to_rad(45.0 + float(index) * 90.0)
+		bullet_pool.call("spawn_bullet", global_position, Vector2.from_angle(angle) * 480.0, damage, null, 0, 0, Color("#FFD166"))
 
 
 func shatter_on_player_contact() -> void:

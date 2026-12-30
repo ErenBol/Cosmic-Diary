@@ -7,6 +7,7 @@ const DEFAULT_TEXTURE: Texture2D = preload("res://assets/sprites/projectiles/bul
 const EXIT_MARGIN: float = 28.0
 
 var _velocity: Vector2
+var activation_id: int = 0
 
 @onready var _sprite: Sprite2D = $Sprite2D
 @onready var _collision_shape: CollisionShape2D = $CollisionShape2D
@@ -19,6 +20,7 @@ func _ready() -> void:
 
 
 func activate(world_position: Vector2, velocity: Vector2, custom_texture: Texture2D = null) -> void:
+	activation_id += 1
 	global_position = world_position
 	rotation = velocity.angle()
 	_velocity = velocity

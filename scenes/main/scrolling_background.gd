@@ -1,3 +1,4 @@
+class_name ScrollingBackground
 extends Node2D
 
 const BACKGROUND_COLOR: Color = Color("#121629")
@@ -17,6 +18,19 @@ var _distant_offset: float = 0.0
 var _planet_offset: float = 0.0
 var _asteroid_offset: float = 0.0
 var _dust_offset: float = 0.0
+var _sector_two_theme: bool = false
+
+
+func _ready() -> void:
+	refresh_theme()
+
+
+func refresh_theme() -> void:
+	var next_sector_two: bool = _is_sector_two()
+	if next_sector_two and not _sector_two_theme:
+		_asteroid_offset = 0.0
+	_sector_two_theme = next_sector_two
+	queue_redraw()
 
 
 func _process(delta: float) -> void:
@@ -31,11 +45,10 @@ func _process(delta: float) -> void:
 
 func _draw() -> void:
 	var viewport_size: Vector2 = get_viewport_rect().size
-	var sector_two: bool = _is_sector_two()
-	draw_rect(Rect2(Vector2.ZERO, viewport_size), SECTOR_TWO_BACKGROUND if sector_two else BACKGROUND_COLOR)
-	_draw_distant_layer(viewport_size, sector_two)
+	draw_rect(Rect2(Vector2.ZERO, viewport_size), SECTOR_TWO_BACKGROUND if _sector_two_theme else BACKGROUND_COLOR)
+	_draw_distant_layer(viewport_size, _sector_two_theme)
 	_draw_planet_layer(viewport_size)
-	if sector_two:
+	if _sector_two_theme:
 		_draw_asteroid_layer(viewport_size)
 	_draw_dust_layer(viewport_size)
 

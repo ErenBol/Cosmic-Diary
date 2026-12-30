@@ -18,8 +18,14 @@ const RECOIL_DISTANCE: float = 3.0
 const RECOIL_RECOVERY_SECONDS: float = 0.08
 const METEOR_INVULN_SECONDS: float = 0.65
 const TARGET_SHIP_WIDTH: float = 88.0
+const GRAZE_SHIELD_INTERVAL: int = 6
+const VAMPIRE_KILL_INTERVAL: int = 8
+const BONUS_COIN_INTERVAL: int = 4
 
 @export var bullet_pool: BulletPool
+@export var run_mod_manager: RunModManager
+@export var enemy_bullet_pool: EnemyBulletPool
+@export var score_tracker: ScoreTracker
 @export var max_hp: int = 5
 
 var current_hp: int
@@ -33,11 +39,24 @@ var _powerup_duration_mult: float
 var _seconds_until_shot: float = 0.0
 var _hit_flash_left: float = 0.0
 var _recoil_tween: Tween
+var _flyout_tween: Tween
 var _level_clear_active: bool = false
 var _active_touch_index: int = -1
 var _last_physics_y: float = 0.0
 var _meteor_invuln_left: float = 0.0
 var _drag_agility_mult: float = 1.0
+var _base_max_hp: int = 5
+var _damage_invuln_left: float = 0.0
+var _base_magnet_radius: float = 0.0
+var _graze_count: int = 0
+var _vampire_kills: int = 0
+var _shot_counter: int = 0
+var _coin_pickup_count: int = 0
+var _last_damage_frame: int = -1
+var _active_halo_hazards: Dictionary[String, bool] = {}
+var _grazed_keys: Dictionary[String, bool] = {}
+var _grazed_key_order: Array[String] = []
+var _graze_halo: Area2D
 
 @onready var _sprite: Sprite2D = $Sprite2D
 @onready var _muzzle: Marker2D = $Muzzle
@@ -46,7 +65,18 @@ var _drag_agility_mult: float = 1.0
 
 
 func _ready() -> void:
+	_base_max_hp = max_hp
 	add_to_group(&"player")
+	_graze_halo = get_node_or_null("GrazeHalo") as Area2D
+	if _graze_halo != null:
+		_graze_halo.area_entered.connect(_on_graze_halo_entered)
+		_graze_halo.area_exited.connect(_on_graze_halo_exited)
+	if run_mod_manager == null:
+		run_mod_manager = get_tree().get_first_node_in_group(&"run_mod_manager") as RunModManager
+	if enemy_bullet_pool == null:
+		enemy_bullet_pool = get_tree().get_first_node_in_group(&"enemy_bullet_pool") as EnemyBulletPool
+	if score_tracker == null:
+		score_tracker = get_tree().get_first_node_in_group(&"score_tracker") as ScoreTracker
 	var ship: ShipData = GameState.get_equipped_ship()
 	if ship != null:
 		_sprite.texture = ship.sprite_texture
@@ -57,6 +87,7 @@ func _ready() -> void:
 	_fire_rate_mult = GameState.get_fire_rate_mult() * (ship.fire_rate_mult if ship != null else 1.0)
 	_drag_agility_mult = ship.drag_agility_mult if ship != null else 1.0
 	var magnet_circle: CircleShape2D = _magnet_shape.shape
+	_base_magnet_radius = magnet_circle.radius
 	magnet_circle.radius += GameState.get_coin_magnet_bonus() + (ship.magnet_bonus if ship != null else 0.0)
 	if ship != null:
 		_has_shield = ship.starts_with_shield
@@ -66,6 +97,9 @@ func _ready() -> void:
 	_powerup_duration_mult = GameState.get_powerup_duration_mult()
 	area_entered.connect(_on_area_entered)
 	_magnet.area_entered.connect(_on_magnet_entered)
+	EventBus.run_mod_selected.connect(_on_run_mod_selected)
+	EventBus.run_synergy_unlocked.connect(_on_run_synergy_unlocked)
+	EventBus.enemy_killed.connect(_on_vampire_enemy_killed)
 	get_viewport().size_changed.connect(_on_viewport_size_changed)
 	var safe: Vector4 = UISafeArea.get_margins(get_viewport())
 	var viewport_size: Vector2 = get_viewport_rect().size
@@ -99,6 +133,7 @@ func _unhandled_input(event: InputEvent) -> void:
 
 func _physics_process(delta: float) -> void:
 	_meteor_invuln_left = maxf(_meteor_invuln_left - delta, 0.0)
+	_damage_invuln_left = maxf(_damage_invuln_left - delta, 0.0)
 	if _meteor_invuln_left > 0.0:
 		modulate.a = 0.55 if int(_meteor_invuln_left * 12.0) % 2 == 0 else 1.0
 	elif _hit_flash_left <= 0.0:
@@ -130,6 +165,8 @@ func _physics_process(delta: float) -> void:
 	if _seconds_until_shot <= 0.0:
 		_fire()
 		var fire_rate: float = weapon.fire_rate * _fire_rate_mult
+		if _has_mod("combo_overclock") and score_tracker != null and score_tracker.get_multiplier() >= 3:
+			fire_rate *= 1.28
 		if _double_attack_left > 0.0:
 			fire_rate *= 2.0
 		_seconds_until_shot = maxf(_seconds_until_shot + 1.0 / fire_rate, 0.0)
@@ -156,10 +193,12 @@ func get_muzzle_global_position() -> Vector2:
 func fly_out_for_level_clear(duration: float) -> void:
 	_level_clear_active = true
 	_active_touch_index = -1
+	if _flyout_tween != null and _flyout_tween.is_running():
+		_flyout_tween.kill()
 	var destination: Vector2 = Vector2(get_viewport_rect().end.x + 120.0, position.y)
-	var flyout: Tween = create_tween()
-	flyout.tween_property(self, "position", destination, duration).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN_OUT)
-	await flyout.finished
+	_flyout_tween = create_tween()
+	_flyout_tween.tween_property(self, "position", destination, duration).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN_OUT)
+	await _flyout_tween.finished
 
 
 func _fire() -> void:
@@ -170,6 +209,10 @@ func _fire() -> void:
 	_recoil_tween = create_tween()
 	_recoil_tween.tween_property(_sprite, "position", Vector2.ZERO, RECOIL_RECOVERY_SECONDS)
 	var count: int = weapon.projectile_count
+	_shot_counter += 1
+	var bounces: int = 1 if _has_mod("ricochet_milk") else 0
+	var overclock_active: bool = _has_mod("combo_overclock") and score_tracker != null and score_tracker.get_multiplier() >= 3
+	var damage: float = weapon.damage * _damage_mult * (1.40 if _has_mod("glass_cannon") else 1.0)
 	var spread: float = deg_to_rad(weapon.spread_angle)
 	for index: int in range(count):
 		var origin: Vector2 = _muzzle.global_position
@@ -179,21 +222,29 @@ func _fire() -> void:
 			origin.y += lerpf(-weapon.muzzle_vertical_offset, weapon.muzzle_vertical_offset, fraction)
 			angle = lerpf(-spread * 0.5, spread * 0.5, fraction)
 		var velocity: Vector2 = Vector2.RIGHT.rotated(angle) * weapon.projectile_speed
-		bullet_pool.spawn_bullet(origin, velocity, weapon.damage * _damage_mult, weapon)
+		bullet_pool.spawn_bullet(origin, velocity, damage, weapon, bounces, 0, Color("#FFE082") if overclock_active else Color.WHITE)
+	if _has_synergy("super_nova_rounds") and _shot_counter % 5 == 0:
+		bullet_pool.spawn_bullet(_muzzle.global_position, Vector2.RIGHT * weapon.projectile_speed, damage * 2.2, weapon, bounces, 2, Color("#FFD166"))
 
 
 func _take_damage(damage: int) -> void:
-	if current_hp <= 0 or damage <= 0 or _level_clear_active:
+	if current_hp <= 0 or damage <= 0 or _level_clear_active or _damage_invuln_left > 0.0:
 		return
+	_last_damage_frame = Engine.get_physics_frames()
 	_hit_flash_left = HIT_FLASH_SECONDS
 	modulate.a = BLINK_ALPHA
 	if _has_shield:
 		_has_shield = false
 		EventBus.shield_changed.emit(false)
 		return
-	current_hp = maxi(current_hp - damage, 0)
-	EventBus.player_hit.emit(float(damage))
+	var hull_damage: int = 2 if _has_mod("glass_cannon") else damage
+	current_hp = maxi(current_hp - hull_damage, 0)
+	EventBus.player_hit.emit(float(hull_damage))
 	EventBus.player_health_changed.emit(current_hp, max_hp)
+	if current_hp > 0 and _has_mod("second_wind"):
+		_erase_enemy_bullets(180.0)
+		_damage_invuln_left = 1.2
+		EventBus.callout_requested.emit(global_position + Vector2(0.0, -34.0), "BARRIER!", Color("#4ADE80"))
 	if current_hp == 0:
 		_active_touch_index = -1
 		_equip_weapon(BASIC_BLASTER, 0.0)
@@ -202,6 +253,7 @@ func _take_damage(damage: int) -> void:
 
 func _on_area_entered(area: Area2D) -> void:
 	if area is EnemyBullet:
+		_cancel_halo_hazard(area)
 		var bullet: EnemyBullet = area
 		if bullet.deactivate():
 			_take_damage(1)
@@ -215,14 +267,22 @@ func _on_area_entered(area: Area2D) -> void:
 		if beam.is_active():
 			_take_damage(1)
 	elif area is Meteor:
+		_cancel_halo_hazard(area)
 		var meteor: Meteor = area as Meteor
 		if _meteor_invuln_left <= 0.0 and not _level_clear_active and current_hp > 0:
 			_meteor_invuln_left = METEOR_INVULN_SECONDS
 			_take_damage(1)
 			meteor.shatter_on_player_contact()
+	elif area is MilkMine:
+		_cancel_halo_hazard(area)
+		_take_damage(1)
 	elif area is Coin:
 		var coin: Coin = area
 		coin.collect()
+		_coin_pickup_count += 1
+		if _has_mod("lucky_magnet") and _coin_pickup_count % BONUS_COIN_INTERVAL == 0:
+			GameState.add_coins(1)
+			EventBus.callout_requested.emit(global_position + Vector2(0.0, -34.0), "+2", Color("#FFD166"))
 	elif area is PowerupPickup:
 		var pickup: PowerupPickup = area
 		var data: PickupData = pickup.collect()
@@ -287,3 +347,170 @@ func _equip_weapon(next_weapon: WeaponData, duration: float) -> void:
 
 func _publish_weapon() -> void:
 	EventBus.weapon_changed.emit(weapon.display_name, weapon.accent_color, _weapon_remaining)
+
+
+func reset_for_run() -> void:
+	var ship: ShipData = GameState.get_equipped_ship()
+	_sprite.texture = ship.sprite_texture if ship != null else null
+	if _sprite.texture != null:
+		_sprite.scale = Vector2.ONE * (TARGET_SHIP_WIDTH / _sprite.texture.get_size().x)
+	max_hp = maxi(_base_max_hp + GameState.get_max_hp_bonus() + (ship.max_hp_mod if ship != null else 0), 2)
+	_damage_mult = GameState.get_damage_mult() * (ship.damage_mult if ship != null else 1.0)
+	_fire_rate_mult = GameState.get_fire_rate_mult() * (ship.fire_rate_mult if ship != null else 1.0)
+	_drag_agility_mult = ship.drag_agility_mult if ship != null else 1.0
+	_powerup_duration_mult = GameState.get_powerup_duration_mult()
+	var magnet_circle: CircleShape2D = _magnet_shape.shape
+	magnet_circle.radius = _base_magnet_radius + GameState.get_coin_magnet_bonus() + (ship.magnet_bonus if ship != null else 0.0)
+	current_hp = max_hp
+	_has_shield = ship.starts_with_shield if ship != null else false
+	weapon = BASIC_BLASTER
+	_weapon_remaining = 0.0
+	_double_attack_left = 0.0
+	_hit_flash_left = 0.0
+	_meteor_invuln_left = 0.0
+	_damage_invuln_left = 0.0
+	_level_clear_active = false
+	_active_touch_index = -1
+	_graze_count = 0
+	_vampire_kills = 0
+	_shot_counter = 0
+	_coin_pickup_count = 0
+	_last_damage_frame = -1
+	_active_halo_hazards.clear()
+	_grazed_keys.clear()
+	_grazed_key_order.clear()
+	if _recoil_tween != null and _recoil_tween.is_running():
+		_recoil_tween.kill()
+	if _flyout_tween != null and _flyout_tween.is_running():
+		_flyout_tween.kill()
+	_sprite.rotation_degrees = 0.0
+	_sprite.position = Vector2.ZERO
+	modulate.a = 1.0
+	_seconds_until_shot = 0.0
+	_move_to(Vector2(maxf(RAIL_X, UISafeArea.get_margins(get_viewport()).x + 100.0), get_viewport_rect().size.y * 0.5))
+	_last_physics_y = position.y
+	EventBus.player_health_changed.emit(current_hp, max_hp)
+	EventBus.shield_changed.emit(_has_shield)
+	_publish_weapon()
+
+
+func _has_mod(mod_id: String) -> bool:
+	return run_mod_manager != null and run_mod_manager.has_mod(mod_id)
+
+
+func _has_synergy(synergy_id: String) -> bool:
+	return run_mod_manager != null and run_mod_manager.has_synergy(synergy_id)
+
+
+func _get_hazard_key(area: Area2D) -> String:
+	if area is EnemyBullet:
+		var bullet: EnemyBullet = area as EnemyBullet
+		return "%d:%d" % [bullet.get_instance_id(), bullet.activation_id]
+	if area is Meteor or area is MilkMine:
+		return str(area.get_instance_id())
+	return ""
+
+
+func _mark_hazard_resolved(key: String) -> void:
+	_active_halo_hazards.erase(key)
+	if _grazed_keys.has(key):
+		return
+	_grazed_keys[key] = true
+	_grazed_key_order.append(key)
+	while _grazed_key_order.size() > 128:
+		var oldest: String = _grazed_key_order.pop_front()
+		_grazed_keys.erase(oldest)
+
+
+func _cancel_halo_hazard(area: Area2D) -> void:
+	var key: String = _get_hazard_key(area)
+	if not key.is_empty():
+		_mark_hazard_resolved(key)
+
+
+func _on_graze_halo_entered(area: Area2D) -> void:
+	if current_hp <= 0 or _level_clear_active:
+		return
+	var key: String = _get_hazard_key(area)
+	if key.is_empty() or _grazed_keys.has(key):
+		return
+	_active_halo_hazards[key] = true
+
+
+func _on_graze_halo_exited(area: Area2D) -> void:
+	var key: String = _get_hazard_key(area)
+	if key.is_empty() or not _active_halo_hazards.has(key):
+		return
+	_mark_hazard_resolved(key)
+	if current_hp <= 0 or _level_clear_active or Engine.get_physics_frames() == _last_damage_frame:
+		return
+	if not is_instance_valid(area) or area.is_queued_for_deletion() or not area.is_physics_processing():
+		return
+	_graze_count += 1
+	EventBus.player_grazed.emit(global_position, _graze_count)
+	EventBus.callout_requested.emit(global_position + Vector2(0.0, -30.0), "GRAZE!", Color("#60A5FA"))
+	if _has_mod("graze_shield") and _graze_count % GRAZE_SHIELD_INTERVAL == 0:
+		_graze_shield_zap()
+
+
+func _on_vampire_enemy_killed(_enemy_data: EnemyData, _world_position: Vector2) -> void:
+	if not _has_mod("vampire_cream"):
+		return
+	_vampire_kills += 1
+	if _vampire_kills % VAMPIRE_KILL_INTERVAL != 0:
+		return
+	if current_hp < max_hp:
+		current_hp += 1
+		EventBus.player_health_changed.emit(current_hp, max_hp)
+		EventBus.callout_requested.emit(global_position + Vector2(0.0, -34.0), "+1 HP", Color("#4ADE80"))
+	else:
+		_has_shield = true
+		EventBus.shield_changed.emit(true)
+		EventBus.callout_requested.emit(global_position + Vector2(0.0, -34.0), "SHIELD!", Color("#4ADE80"))
+	if _has_synergy("fortress_cream"):
+		_apply_fortress_bonus()
+
+
+func _on_run_mod_selected(mod_data: RunModData) -> void:
+	if mod_data == null:
+		return
+	if mod_data.id == "lucky_magnet":
+		(_magnet_shape.shape as CircleShape2D).radius += 70.0
+	elif mod_data.id == "spell_recycler" and _total_spell_charges() == 0:
+		GameState.add_spell_charge("nova_bomb", 1)
+		EventBus.callout_requested.emit(global_position + Vector2(0.0, -34.0), "FREE NOVA +1", Color("#FFD166"))
+
+
+func _on_run_synergy_unlocked(synergy_id: String, _title: String, _description: String, _accent_color: Color) -> void:
+	if synergy_id == "fortress_cream":
+		_has_shield = true
+		EventBus.shield_changed.emit(true)
+
+
+func _total_spell_charges() -> int:
+	var total: int = 0
+	for spell_data: SpellData in GameState.SPELL_DEFINITIONS:
+		total += GameState.get_spell_charges(spell_data.spell_id)
+	return total
+
+
+func _graze_shield_zap() -> void:
+	_erase_enemy_bullets(120.0)
+	for node: Node in get_tree().get_nodes_in_group(&"enemies"):
+		if node is BaseEnemy and global_position.distance_to((node as Node2D).global_position) <= 140.0:
+			(node as BaseEnemy).take_damage(2.0)
+	EventBus.callout_requested.emit(global_position + Vector2(0.0, -54.0), "STATIC ZAP!", Color("#60A5FA"))
+	AudioManager.play_sfx("spell_emp", 0.12, -5.0)
+	if _has_synergy("fortress_cream"):
+		_apply_fortress_bonus()
+
+
+func _apply_fortress_bonus() -> void:
+	if score_tracker != null:
+		score_tracker.add_bonus_score(150)
+	TimeManager.trigger_time_slow(0.55, 0.6)
+
+
+func _erase_enemy_bullets(radius: float) -> void:
+	if enemy_bullet_pool != null:
+		enemy_bullet_pool.erase_bullets_in_radius(global_position, radius)

@@ -26,6 +26,13 @@ func _ready() -> void:
 	EventBus.wave_enemy_count.connect(_on_wave_enemy_count)
 
 
+func reset_all() -> void:
+	_enemies_remaining = 0
+	for child: Node in get_children():
+		if child is PowerupPickup:
+			child.queue_free()
+
+
 func _on_wave_enemy_count(enemy_count: int) -> void:
 	_enemies_remaining = enemy_count
 

@@ -28,9 +28,14 @@ func _on_bullet_deactivated(bullet: EnemyBullet) -> void:
 
 
 func _on_boss_defeated(_world_position: Vector2) -> void:
+	reset_all()
+
+
+func reset_all() -> void:
 	for child: Node in get_children():
-		var bullet: EnemyBullet = child
-		bullet.deactivate()
+		if child is EnemyBullet:
+			var bullet: EnemyBullet = child as EnemyBullet
+			bullet.deactivate()
 
 
 func erase_bullets_in_radius(center: Vector2, radius: float) -> void:

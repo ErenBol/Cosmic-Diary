@@ -1,4 +1,4 @@
-[gd_scene load_steps=19 format=3]
+[gd_scene load_steps=23 format=3]
 
 [ext_resource type="Script" path="res://scenes/ui/hud.gd" id="1_hud"]
 [ext_resource type="Theme" path="res://scenes/ui/overlay_theme.tres" id="2_theme"]
@@ -11,12 +11,46 @@
 [ext_resource type="Texture2D" path="res://assets/sprites/ui/icon_settings.svg" id="9_settings"]
 [ext_resource type="PackedScene" path="res://scenes/ui/settings_overlay.tscn" id="10_settings_overlay"]
 [ext_resource type="Texture2D" path="res://assets/sprites/ui/icon_medal.svg" id="11_medal"]
+[ext_resource type="PackedScene" path="res://scenes/ui/draft_overlay.tscn" id="12_draft_overlay"]
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_boss_track"]
 bg_color = Color(0.102, 0.125, 0.22, 1)
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_boss_fill"]
 bg_color = Color(0.18, 0.77, 0.71, 1)
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_combo_track"]
+bg_color = Color(0.102, 0.125, 0.22, 0.9)
+corner_radius_top_left = 2
+corner_radius_top_right = 2
+corner_radius_bottom_right = 2
+corner_radius_bottom_left = 2
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_combo_fill"]
+bg_color = Color(1, 0.82, 0.42, 1)
+corner_radius_top_left = 2
+corner_radius_top_right = 2
+corner_radius_bottom_right = 2
+corner_radius_bottom_left = 2
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_progress_track"]
+bg_color = Color(0.086, 0.106, 0.192, 0.95)
+corner_radius_top_left = 6
+corner_radius_top_right = 6
+corner_radius_bottom_right = 6
+corner_radius_bottom_left = 6
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.231, 0.275, 0.459, 1)
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_progress_fill"]
+bg_color = Color(1, 0.361, 0.467, 1)
+corner_radius_top_left = 6
+corner_radius_top_right = 6
+corner_radius_bottom_right = 6
+corner_radius_bottom_left = 6
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_spell_normal"]
 bg_color = Color(0.102, 0.125, 0.22, 0.92)
@@ -146,14 +180,33 @@ theme_override_colors/font_color = Color(0.95, 0.98, 1, 1)
 theme_override_font_sizes/font_size = 18
 text = "SCORE  0"
 
-[node name="Combo" type="Label" parent="TopBar/Content/Center/Stats"]
+[node name="ComboBox" type="VBoxContainer" parent="TopBar/Content/Center/Stats"]
 visible = false
 layout_mode = 2
+size_flags_vertical = 4
+mouse_filter = 2
+theme_override_constants/separation = 2
+
+[node name="Combo" type="Label" parent="TopBar/Content/Center/Stats/ComboBox"]
+layout_mode = 2
+mouse_filter = 2
 theme_override_colors/font_color = Color(1, 0.82, 0.42, 1)
 theme_override_colors/font_outline_color = Color(0.086, 0.098, 0.173, 1)
 theme_override_constants/outline_size = 4
-theme_override_font_sizes/font_size = 18
+theme_override_font_sizes/font_size = 17
 text = "x2"
+horizontal_alignment = 1
+
+[node name="ComboBar" type="ProgressBar" parent="TopBar/Content/Center/Stats/ComboBox"]
+custom_minimum_size = Vector2(46, 4)
+layout_mode = 2
+mouse_filter = 2
+max_value = 1.0
+value = 1.0
+step = 0.0
+show_percentage = false
+theme_override_styles/background = SubResource("StyleBoxFlat_combo_track")
+theme_override_styles/fill = SubResource("StyleBoxFlat_combo_fill")
 
 [node name="Right" type="HBoxContainer" parent="TopBar/Content"]
 custom_minimum_size = Vector2(260, 0)
@@ -406,19 +459,6 @@ theme_override_font_sizes/font_size = 16
 horizontal_alignment = 1
 vertical_alignment = 1
 
-[node name="Hotkey" type="Label" parent="SpellBar/NovaButton"]
-layout_mode = 1
-offset_left = 5.0
-offset_top = 2.0
-offset_right = 18.0
-offset_bottom = 18.0
-mouse_filter = 2
-theme_override_colors/font_color = Color(0.58, 0.639, 0.722, 0.72)
-theme_override_colors/font_outline_color = Color(0.086, 0.098, 0.173, 0.85)
-theme_override_constants/outline_size = 3
-theme_override_font_sizes/font_size = 10
-text = "1"
-
 [node name="Badge" type="PanelContainer" parent="SpellBar/NovaButton"]
 layout_mode = 1
 anchors_preset = 3
@@ -497,19 +537,6 @@ theme_override_font_sizes/font_size = 16
 horizontal_alignment = 1
 vertical_alignment = 1
 
-[node name="Hotkey" type="Label" parent="SpellBar/EmpButton"]
-layout_mode = 1
-offset_left = 5.0
-offset_top = 2.0
-offset_right = 18.0
-offset_bottom = 18.0
-mouse_filter = 2
-theme_override_colors/font_color = Color(0.58, 0.639, 0.722, 0.72)
-theme_override_colors/font_outline_color = Color(0.086, 0.098, 0.173, 0.85)
-theme_override_constants/outline_size = 3
-theme_override_font_sizes/font_size = 10
-text = "2"
-
 [node name="Badge" type="PanelContainer" parent="SpellBar/EmpButton"]
 layout_mode = 1
 anchors_preset = 3
@@ -587,19 +614,6 @@ theme_override_constants/outline_size = 4
 theme_override_font_sizes/font_size = 16
 horizontal_alignment = 1
 vertical_alignment = 1
-
-[node name="Hotkey" type="Label" parent="SpellBar/WingmanButton"]
-layout_mode = 1
-offset_left = 5.0
-offset_top = 2.0
-offset_right = 18.0
-offset_bottom = 18.0
-mouse_filter = 2
-theme_override_colors/font_color = Color(0.58, 0.639, 0.722, 0.72)
-theme_override_colors/font_outline_color = Color(0.086, 0.098, 0.173, 0.85)
-theme_override_constants/outline_size = 3
-theme_override_font_sizes/font_size = 10
-text = "3"
 
 [node name="Badge" type="PanelContainer" parent="SpellBar/WingmanButton"]
 layout_mode = 1
@@ -748,6 +762,65 @@ theme_override_font_sizes/font_size = 16
 horizontal_alignment = 1
 text = "MAX COMBO 0  •  COINS +0"
 
+[node name="ProgressBox" type="VBoxContainer" parent="ResultOverlay/Center/Card/Margin/Message"]
+visible = false
+layout_mode = 2
+theme_override_constants/separation = 5
+
+[node name="Header" type="HBoxContainer" parent="ResultOverlay/Center/Card/Margin/Message/ProgressBox"]
+layout_mode = 2
+
+[node name="Title" type="Label" parent="ResultOverlay/Center/Card/Margin/Message/ProgressBox/Header"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_colors/font_color = Color(1, 0.72, 0.77, 1)
+theme_override_font_sizes/font_size = 14
+text = "RUN PROGRESS"
+
+[node name="NewBestReach" type="Label" parent="ResultOverlay/Center/Card/Margin/Message/ProgressBox/Header"]
+visible = false
+layout_mode = 2
+theme_override_colors/font_color = Color(1, 0.82, 0.42, 1)
+theme_override_font_sizes/font_size = 14
+text = "NEW BEST REACH!"
+
+[node name="BarWrap" type="Control" parent="ResultOverlay/Center/Card/Margin/Message/ProgressBox"]
+custom_minimum_size = Vector2(0, 18)
+layout_mode = 2
+
+[node name="Bar" type="ProgressBar" parent="ResultOverlay/Center/Card/Margin/Message/ProgressBox/BarWrap"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+max_value = 1.0
+step = 0.0
+show_percentage = false
+theme_override_styles/background = SubResource("StyleBoxFlat_progress_track")
+theme_override_styles/fill = SubResource("StyleBoxFlat_progress_fill")
+
+[node name="BestMarker" type="ColorRect" parent="ResultOverlay/Center/Card/Margin/Message/ProgressBox/BarWrap"]
+visible = false
+layout_mode = 1
+anchor_left = 0.5
+anchor_right = 0.5
+anchor_bottom = 1.0
+offset_left = -2.0
+offset_top = -3.0
+offset_right = 2.0
+offset_bottom = 3.0
+grow_vertical = 2
+color = Color(1, 0.82, 0.42, 1)
+
+[node name="Detail" type="Label" parent="ResultOverlay/Center/Card/Margin/Message/ProgressBox"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.95, 0.98, 1, 1)
+theme_override_font_sizes/font_size = 15
+horizontal_alignment = 1
+text = "0%  •  Wave 1 / 3"
+
 [node name="ContinueRun" type="Button" parent="ResultOverlay/Center/Card/Margin/Message"]
 custom_minimum_size = Vector2(260, 50)
 layout_mode = 2
@@ -768,12 +841,6 @@ layout_mode = 2
 size_flags_horizontal = 4
 focus_mode = 0
 text = "Level Select"
-
-[node name="Restart" type="Label" parent="ResultOverlay/Center/Card/Margin/Message"]
-layout_mode = 2
-theme_override_colors/font_color = Color(0.58, 0.67, 0.78, 1)
-theme_override_font_sizes/font_size = 14
-horizontal_alignment = 1
 
 [node name="PauseOverlay" type="ColorRect" parent="."]
 process_mode = 3
@@ -834,5 +901,7 @@ custom_minimum_size = Vector2(0, 48)
 layout_mode = 2
 focus_mode = 0
 text = "Level Select"
+
+[node name="DraftOverlay" parent="." instance=ExtResource("12_draft_overlay")]
 
 [node name="SettingsOverlay" parent="." instance=ExtResource("10_settings_overlay")]

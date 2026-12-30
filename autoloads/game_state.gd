@@ -81,6 +81,7 @@ var upgrades: Dictionary = {}
 var spell_charges: Dictionary = {}
 var level_stars: Dictionary = {}
 var level_best_scores: Dictionary = {}
+var level_best_progress: Dictionary = {}
 var career_stats: Dictionary = DEFAULT_CAREER_STATS.duplicate()
 var unlocked_achievements: Array[String] = []
 var claimed_achievements: Array[String] = []
@@ -142,7 +143,7 @@ func start_level(index: int) -> void:
 	if not is_level_unlocked(index):
 		return
 	var next_level: int = index + STARTING_LEVEL
-	var result: Error = _write_save(coins, next_level, upgrades, highest_unlocked_level, completed_levels, spell_charges, level_stars, level_best_scores, settings, career_stats, unlocked_achievements, claimed_achievements, unlocked_ships, equipped_ship_id)
+	var result: Error = _write_save(coins, next_level, upgrades, highest_unlocked_level, completed_levels, spell_charges, level_stars, level_best_scores, level_best_progress, settings, career_stats, unlocked_achievements, claimed_achievements, unlocked_ships, equipped_ship_id)
 	if result != OK:
 		push_error("Could not save %s (%s)." % [SAVE_PATH, error_string(result)])
 		return
@@ -167,7 +168,7 @@ func advance_level() -> Error:
 	if not next_completed.has(finished_index):
 		next_completed.append(finished_index)
 		next_completed.sort()
-	var result: Error = _write_save(coins, next_level, upgrades, next_highest, next_completed, spell_charges, level_stars, level_best_scores, settings, career_stats, unlocked_achievements, claimed_achievements, unlocked_ships, equipped_ship_id)
+	var result: Error = _write_save(coins, next_level, upgrades, next_highest, next_completed, spell_charges, level_stars, level_best_scores, level_best_progress, settings, career_stats, unlocked_achievements, claimed_achievements, unlocked_ships, equipped_ship_id)
 	if result == OK:
 		current_level = next_level
 		highest_unlocked_level = next_highest
@@ -193,7 +194,7 @@ func purchase_upgrade(data: UpgradeData) -> bool:
 	var next_coins: int = coins - cost
 	var next_upgrades: Dictionary = upgrades.duplicate()
 	next_upgrades[data.id] = upgrade_level + 1
-	if _write_save(next_coins, current_level, next_upgrades, highest_unlocked_level, completed_levels, spell_charges, level_stars, level_best_scores, settings, career_stats, unlocked_achievements, claimed_achievements, unlocked_ships, equipped_ship_id) != OK:
+	if _write_save(next_coins, current_level, next_upgrades, highest_unlocked_level, completed_levels, spell_charges, level_stars, level_best_scores, level_best_progress, settings, career_stats, unlocked_achievements, claimed_achievements, unlocked_ships, equipped_ship_id) != OK:
 		return false
 
 	upgrades = next_upgrades
@@ -237,7 +238,7 @@ func unlock_ship(data: ShipData) -> bool:
 	var next_coins: int = coins if free_unlock else coins - data.unlock_cost
 	var next_unlocked_ships: Array[String] = unlocked_ships.duplicate()
 	next_unlocked_ships.append(data.ship_id)
-	if _write_save(next_coins, current_level, upgrades, highest_unlocked_level, completed_levels, spell_charges, level_stars, level_best_scores, settings, career_stats, unlocked_achievements, claimed_achievements, next_unlocked_ships, data.ship_id) != OK:
+	if _write_save(next_coins, current_level, upgrades, highest_unlocked_level, completed_levels, spell_charges, level_stars, level_best_scores, level_best_progress, settings, career_stats, unlocked_achievements, claimed_achievements, next_unlocked_ships, data.ship_id) != OK:
 		return false
 	unlocked_ships = next_unlocked_ships
 	coins = next_coins
@@ -249,7 +250,7 @@ func unlock_ship(data: ShipData) -> bool:
 func equip_ship(ship_id: String) -> bool:
 	if not is_ship_unlocked(ship_id) or equipped_ship_id == ship_id:
 		return false
-	if _write_save(coins, current_level, upgrades, highest_unlocked_level, completed_levels, spell_charges, level_stars, level_best_scores, settings, career_stats, unlocked_achievements, claimed_achievements, unlocked_ships, ship_id) != OK:
+	if _write_save(coins, current_level, upgrades, highest_unlocked_level, completed_levels, spell_charges, level_stars, level_best_scores, level_best_progress, settings, career_stats, unlocked_achievements, claimed_achievements, unlocked_ships, ship_id) != OK:
 		return false
 	equipped_ship_id = ship_id
 	EventBus.ship_equipped.emit(ship_id)
@@ -317,7 +318,7 @@ func claim_achievement(data: AchievementData) -> bool:
 				spell_count = mini(current_count + data.reward_spell_count, spell_data.max_charges)
 				next_spell_charges[data.reward_spell_id] = spell_count
 				changed_spell = true
-	if _write_save(next_coins, current_level, upgrades, highest_unlocked_level, completed_levels, next_spell_charges, level_stars, level_best_scores, settings, career_stats, unlocked_achievements, next_claimed, unlocked_ships, equipped_ship_id) != OK:
+	if _write_save(next_coins, current_level, upgrades, highest_unlocked_level, completed_levels, next_spell_charges, level_stars, level_best_scores, level_best_progress, settings, career_stats, unlocked_achievements, next_claimed, unlocked_ships, equipped_ship_id) != OK:
 		return false
 	claimed_achievements = next_claimed
 	spell_charges = next_spell_charges
@@ -366,7 +367,7 @@ func buy_spell(data: SpellData) -> bool:
 	var next_charges: Dictionary = spell_charges.duplicate()
 	var next_count: int = current_count + 1
 	next_charges[data.spell_id] = next_count
-	if _write_save(next_coins, current_level, upgrades, highest_unlocked_level, completed_levels, next_charges, level_stars, level_best_scores, settings, career_stats, unlocked_achievements, claimed_achievements, unlocked_ships, equipped_ship_id) != OK:
+	if _write_save(next_coins, current_level, upgrades, highest_unlocked_level, completed_levels, next_charges, level_stars, level_best_scores, level_best_progress, settings, career_stats, unlocked_achievements, claimed_achievements, unlocked_ships, equipped_ship_id) != OK:
 		return false
 
 	spell_charges = next_charges
@@ -432,18 +433,31 @@ func get_level_best_score(index: int) -> int:
 	return int(level_best_scores.get(str(index), 0))
 
 
-func record_level_result(level_index: int, score: int, stars: int, won: bool) -> Dictionary:
+func get_level_best_progress(index: int) -> float:
+	var value: Variant = level_best_progress.get(str(index), 1.0 if completed_levels.has(index) else 0.0)
+	if not value is int and not value is float:
+		return 0.0
+	return clampf(float(value), 0.0, 1.0)
+
+
+func record_level_result(level_index: int, score: int, stars: int, won: bool, run_progress: float = 0.0) -> Dictionary:
 	var key: String = str(level_index)
 	var previous_best: int = get_level_best_score(level_index)
 	var clamped_score: int = maxi(score, 0)
 	var next_best_score: int = maxi(previous_best, clamped_score)
 	var is_new_best: bool = clamped_score > previous_best
+	var previous_best_progress: float = get_level_best_progress(level_index)
+	var clamped_progress: float = clampf(run_progress, 0.0, 1.0)
+	var next_best_progress: float = 1.0 if won else maxf(previous_best_progress, clamped_progress)
+	var is_new_best_progress: bool = next_best_progress > previous_best_progress
 	var previous_stars: int = get_level_stars(level_index)
 	var next_best_stars: int = previous_stars
 	var next_scores: Dictionary = level_best_scores.duplicate()
 	var next_stars: Dictionary = level_stars.duplicate()
+	var next_progress: Dictionary = level_best_progress.duplicate()
 	if level_index >= 0 and level_index < LEVELS.size():
 		next_scores[key] = next_best_score
+		next_progress[key] = next_best_progress
 		if won:
 			next_best_stars = maxi(previous_stars, clampi(stars, 1, 3))
 			next_stars[key] = next_best_stars
@@ -456,6 +470,7 @@ func record_level_result(level_index: int, score: int, stars: int, won: bool) ->
 		spell_charges,
 		next_stars,
 		next_scores,
+		next_progress,
 		settings,
 		career_stats,
 		unlocked_achievements,
@@ -466,17 +481,24 @@ func record_level_result(level_index: int, score: int, stars: int, won: bool) ->
 	if result == OK:
 		level_best_scores = next_scores
 		level_stars = next_stars
+		level_best_progress = next_progress
 	else:
 		push_warning("Could not save %s (%s)." % [SAVE_PATH, error_string(result)])
 		return {
 			"best_score": previous_best,
 			"is_new_best": false,
 			"best_stars": previous_stars,
+			"previous_best_progress": previous_best_progress,
+			"best_progress": previous_best_progress,
+			"is_new_best_progress": false,
 		}
 	return {
 		"best_score": next_best_score,
 		"is_new_best": is_new_best,
 		"best_stars": next_best_stars,
+		"previous_best_progress": previous_best_progress,
+		"best_progress": next_best_progress,
+		"is_new_best_progress": is_new_best_progress,
 	}
 
 
@@ -547,7 +569,7 @@ func _save_settings_with_warning() -> void:
 
 
 func save_game() -> Error:
-	return _write_save(coins, current_level, upgrades, highest_unlocked_level, completed_levels, spell_charges, level_stars, level_best_scores, settings, career_stats, unlocked_achievements, claimed_achievements, unlocked_ships, equipped_ship_id)
+	return _write_save(coins, current_level, upgrades, highest_unlocked_level, completed_levels, spell_charges, level_stars, level_best_scores, level_best_progress, settings, career_stats, unlocked_achievements, claimed_achievements, unlocked_ships, equipped_ship_id)
 
 
 func reset_save() -> Error:
@@ -556,7 +578,7 @@ func reset_save() -> Error:
 	var empty_spell_charges: Dictionary = {}
 	var reset_settings: Dictionary = settings.duplicate()
 	reset_settings["tutorial_seen"] = false
-	var result: Error = _write_save(STARTING_COINS, STARTING_LEVEL, empty_upgrades, 0, empty_completed_levels, empty_spell_charges, {}, {}, reset_settings, DEFAULT_CAREER_STATS, [], [], ["starter"], "starter")
+	var result: Error = _write_save(STARTING_COINS, STARTING_LEVEL, empty_upgrades, 0, empty_completed_levels, empty_spell_charges, {}, {}, {}, reset_settings, DEFAULT_CAREER_STATS, [], [], ["starter"], "starter")
 	if result != OK:
 		return result
 
@@ -567,6 +589,7 @@ func reset_save() -> Error:
 	spell_charges = empty_spell_charges
 	level_stars = {}
 	level_best_scores = {}
+	level_best_progress = {}
 	settings = reset_settings
 	career_stats = DEFAULT_CAREER_STATS.duplicate()
 	unlocked_achievements.clear()
@@ -592,6 +615,7 @@ func _write_save(
 	saved_spells: Dictionary,
 	saved_level_stars: Dictionary,
 	saved_level_best_scores: Dictionary,
+	saved_level_best_progress: Dictionary,
 	saved_settings: Dictionary,
 	saved_career_stats: Dictionary,
 	saved_unlocked_achievements: Array,
@@ -612,6 +636,7 @@ func _write_save(
 		"spell_charges": saved_spells,
 		"level_stars": saved_level_stars,
 		"level_best_scores": saved_level_best_scores,
+		"level_best_progress": saved_level_best_progress,
 		"settings": saved_settings,
 		"career_stats": saved_career_stats,
 		"unlocked_achievements": saved_unlocked_achievements,
@@ -647,6 +672,7 @@ func load_game() -> Error:
 	var saved_spell_charges: Variant = data.get("spell_charges", {})
 	var saved_level_stars: Variant = data.get("level_stars", {})
 	var saved_level_best_scores: Variant = data.get("level_best_scores", {})
+	var saved_level_best_progress: Variant = data.get("level_best_progress", {})
 	var saved_settings: Variant = data.get("settings", {})
 	var saved_career_stats: Variant = data.get("career_stats", DEFAULT_CAREER_STATS)
 	var saved_unlocked_achievements: Variant = data.get("unlocked_achievements", [])
@@ -659,7 +685,7 @@ func load_game() -> Error:
 		return ERR_INVALID_DATA
 	if not saved_spell_charges is Dictionary:
 		return ERR_INVALID_DATA
-	if not saved_level_stars is Dictionary or not saved_level_best_scores is Dictionary or not saved_settings is Dictionary:
+	if not saved_level_stars is Dictionary or not saved_level_best_scores is Dictionary or not saved_level_best_progress is Dictionary or not saved_settings is Dictionary:
 		return ERR_INVALID_DATA
 	if not saved_career_stats is Dictionary or not saved_unlocked_achievements is Array or not saved_claimed_achievements is Array or not saved_unlocked_ships is Array or not saved_equipped_ship_id is String:
 		return ERR_INVALID_DATA
@@ -706,6 +732,17 @@ func load_game() -> Error:
 		var clamped_score: int = int(raw_score)
 		if clamped_score > 0:
 			next_level_best_scores[key] = clamped_score
+
+	var next_level_best_progress: Dictionary = {}
+	var raw_level_best_progress: Dictionary = saved_level_best_progress as Dictionary
+	for index: int in range(LEVELS.size()):
+		var key: String = str(index)
+		var raw_progress: Variant = raw_level_best_progress.get(key, 1.0 if next_completed_levels.has(index) else 0.0)
+		if (not raw_progress is int and not raw_progress is float) or float(raw_progress) < 0.0 or float(raw_progress) > 1.0:
+			return ERR_INVALID_DATA
+		var valid_progress: float = float(raw_progress)
+		if valid_progress > 0.0:
+			next_level_best_progress[key] = valid_progress
 
 	var raw_settings: Dictionary = saved_settings as Dictionary
 	var next_settings: Dictionary = {
@@ -754,6 +791,7 @@ func load_game() -> Error:
 	spell_charges = next_spell_charges
 	level_stars = next_level_stars
 	level_best_scores = next_level_best_scores
+	level_best_progress = next_level_best_progress
 	settings = next_settings
 	career_stats = next_career_stats
 	unlocked_achievements = next_unlocked_achievements

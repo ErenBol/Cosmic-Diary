@@ -28,6 +28,19 @@ func _ready() -> void:
 	EventBus.mine_popped.connect(_on_mine_popped)
 	EventBus.meteor_destroyed.connect(_on_meteor_destroyed)
 	EventBus.callout_requested.connect(_on_callout_requested)
+	EventBus.player_grazed.connect(_on_player_grazed)
+
+
+func reset_all() -> void:
+	if _camera_shake != null and _camera_shake.is_running():
+		_camera_shake.kill()
+	_camera_shake = null
+	if is_instance_valid(_camera):
+		_camera.offset = Vector2.ZERO
+	for child: Node in get_children():
+		if child is CPUParticles2D or child is FloatingText:
+			child.queue_free()
+	_ignore_initial_coins_changed = true
 
 
 func _on_enemy_killed(enemy_data: EnemyData, world_position: Vector2) -> void:
@@ -108,6 +121,11 @@ func _on_mine_popped(world_position: Vector2, tint: Color) -> void:
 
 func _on_meteor_destroyed(world_position: Vector2, tint: Color) -> void:
 	_emit_burst(world_position, tint, 12, PARTICLE_CIRCLE, 55.0, 155.0, 0.62)
+
+
+func _on_player_grazed(world_position: Vector2, _graze_count: int) -> void:
+	_emit_burst(world_position, Color("#60A5FA"), 8, PARTICLE_STAR, 40.0, 105.0, 0.48)
+	_vibrate(15)
 
 
 func _get_player_position() -> Vector2:

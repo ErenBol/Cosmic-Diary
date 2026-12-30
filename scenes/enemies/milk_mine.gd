@@ -86,11 +86,26 @@ func take_damage(amount: float) -> void:
 	_hit_flash_left = HIT_FLASH_DURATION
 	if _hp == 0.0:
 		set_physics_process(false)
+		_fire_hijacker_shrapnel()
 		AudioManager.play_sfx("enemy_pop", 0.10, -4.0)
 		EventBus.mine_popped.emit(global_position, DESTROY_POP_COLOR)
 		queue_free()
 		return
 	AudioManager.play_sfx("enemy_hit", 0.10, -4.0)
+
+
+func _fire_hijacker_shrapnel() -> void:
+	var manager: Node = get_tree().get_first_node_in_group(&"run_mod_manager")
+	var bullet_pool: Node = get_tree().get_first_node_in_group(&"bullet_pool")
+	if manager == null or bullet_pool == null or not manager.has_method("has_mod"):
+		return
+	if not bool(manager.call("has_mod", "mine_hijacker")):
+		return
+	var damage: float = 2.0
+	if manager.has_method("has_synergy") and bool(manager.call("has_synergy", "jackpot_cascade")):
+		damage = 4.0
+	for direction: Vector2 in DIAGONAL_DIRECTIONS:
+		bullet_pool.call("spawn_bullet", global_position, direction * 480.0, damage, null, 0, 0, Color("#FFD166"))
 
 
 func _burst() -> void:

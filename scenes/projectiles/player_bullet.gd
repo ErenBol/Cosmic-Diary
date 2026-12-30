@@ -9,6 +9,7 @@ var damage: float = 0.0
 var _velocity: Vector2 = Vector2.ZERO
 var _exit_margin: float
 var _pierces_left: int
+var _bounces_left: int = 0
 var _hit_enemies: Dictionary[int, bool] = {}
 var _homing_turn_rate: float
 var _homing_time_left: float
@@ -25,20 +26,29 @@ func _ready() -> void:
 	area_entered.connect(_on_area_entered)
 
 
-func activate(pos: Vector2, velocity: Vector2, bullet_damage: float, weapon: WeaponData = null) -> void:
+func activate(
+	pos: Vector2,
+	velocity: Vector2,
+	bullet_damage: float,
+	weapon: WeaponData = null,
+	bounces: int = 0,
+	extra_pierce: int = 0,
+	tint_override: Color = Color.WHITE,
+) -> void:
 	global_position = pos
 	global_rotation = velocity.angle()
 	_velocity = velocity
 	damage = bullet_damage
 	var profile: WeaponData = weapon if weapon != null else BASIC_WEAPON
-	_pierces_left = profile.pierce_count
+	_pierces_left = profile.pierce_count + extra_pierce
+	_bounces_left = bounces
 	_hit_enemies.clear()
 	_homing_turn_rate = profile.homing_turn_rate
 	_homing_time_left = HOMING_LIFETIME
 	var size: Vector2 = profile.projectile_size
 	_visual.texture = profile.projectile_texture
 	_exit_margin = size.length() * 0.5
-	_visual.self_modulate = Color.WHITE
+	_visual.self_modulate = tint_override
 	var texture_size: Vector2 = _visual.texture.get_size()
 	_visual.scale = size / texture_size
 	_rectangle.set_deferred("size", size)
@@ -65,7 +75,26 @@ func _physics_process(delta: float) -> void:
 			return
 		_steer_toward_nearest_enemy(delta)
 	global_position += _velocity * delta
+	_bounce_at_viewport_edges()
 	_recycle_if_offscreen()
+
+
+func _bounce_at_viewport_edges() -> void:
+	if _bounces_left <= 0:
+		return
+	var viewport: Rect2 = get_viewport_rect()
+	var top: float = viewport.position.y + 56.0
+	var bottom: float = viewport.end.y - 12.0
+	if global_position.y <= top and _velocity.y < 0.0:
+		global_position.y = top
+		_velocity.y = -_velocity.y
+	elif global_position.y >= bottom and _velocity.y > 0.0:
+		global_position.y = bottom
+		_velocity.y = -_velocity.y
+	else:
+		return
+	global_rotation = _velocity.angle()
+	_bounces_left -= 1
 
 
 func _recycle_if_offscreen() -> void:

@@ -36,13 +36,16 @@ var _spell_cooldowns: Dictionary[String, float] = {}
 var _spell_buttons: Dictionary[String, Button] = {}
 var _heart_slots: Array[TextureRect] = []
 var _last_summary: Dictionary = {}
+var _combo_active: bool = false
 
 @onready var _top_bar: PanelContainer = $TopBar
 @onready var _hearts_container: HBoxContainer = $TopBar/Content/Left/Hearts
 @onready var _health_numeric: Label = $TopBar/Content/Left/HealthNumeric
 @onready var _coin_label: Label = $TopBar/Content/Center/Stats/Coins
 @onready var _score_label: Label = $TopBar/Content/Center/Stats/Score
-@onready var _combo_label: Label = $TopBar/Content/Center/Stats/Combo
+@onready var _combo_box: VBoxContainer = $TopBar/Content/Center/Stats/ComboBox
+@onready var _combo_label: Label = $TopBar/Content/Center/Stats/ComboBox/Combo
+@onready var _combo_bar: ProgressBar = $TopBar/Content/Center/Stats/ComboBox/ComboBar
 @onready var _wave_label: Label = $TopBar/Content/Right/Wave
 @onready var _status: HBoxContainer = $CombatStatus
 @onready var _shield_label: Label = $CombatStatus/Shield
@@ -61,7 +64,6 @@ var _last_summary: Dictionary = {}
 @onready var _emp_button: Button = $SpellBar/EmpButton
 @onready var _wingman_button: Button = $SpellBar/WingmanButton
 @onready var _overlay: ColorRect = $ResultOverlay
-@onready var _result_overlay: ColorRect = $ResultOverlay
 @onready var _result_label: Label = $ResultOverlay/Center/Card/Margin/Message/Result
 @onready var _result_stars_row: HBoxContainer = $ResultOverlay/Center/Card/Margin/Message/Stars
 @onready var _result_star_1: TextureRect = $ResultOverlay/Center/Card/Margin/Message/Stars/Star1
@@ -70,10 +72,15 @@ var _last_summary: Dictionary = {}
 @onready var _result_score: Label = $ResultOverlay/Center/Card/Margin/Message/Summary/Score
 @onready var _result_best_badge: Label = $ResultOverlay/Center/Card/Margin/Message/Summary/BestBadge
 @onready var _result_details: Label = $ResultOverlay/Center/Card/Margin/Message/Summary/Details
+@onready var _progress_box: VBoxContainer = $ResultOverlay/Center/Card/Margin/Message/ProgressBox
+@onready var _progress_title: Label = $ResultOverlay/Center/Card/Margin/Message/ProgressBox/Header/Title
+@onready var _progress_new_best: Label = $ResultOverlay/Center/Card/Margin/Message/ProgressBox/Header/NewBestReach
+@onready var _progress_bar: ProgressBar = $ResultOverlay/Center/Card/Margin/Message/ProgressBox/BarWrap/Bar
+@onready var _progress_best_marker: ColorRect = $ResultOverlay/Center/Card/Margin/Message/ProgressBox/BarWrap/BestMarker
+@onready var _progress_detail: Label = $ResultOverlay/Center/Card/Margin/Message/ProgressBox/Detail
 @onready var _continue_run_button: Button = $ResultOverlay/Center/Card/Margin/Message/ContinueRun
 @onready var _shop_button: Button = $ResultOverlay/Center/Card/Margin/Message/OpenUpgradeShop
 @onready var _level_select_button: Button = $ResultOverlay/Center/Card/Margin/Message/LevelSelect
-@onready var _restart_hint: Label = $ResultOverlay/Center/Card/Margin/Message/Restart
 @onready var _pause_button: Button = $TopBar/Content/Right/PauseButton
 @onready var _mute_button: Button = $TopBar/Content/Right/MuteButton
 @onready var _banner: Label = $Announcement
@@ -85,6 +92,7 @@ var _last_summary: Dictionary = {}
 @onready var _pause_settings_button: Button = $PauseOverlay/Center/Panel/Buttons/Settings
 @onready var _restart_button: Button = $PauseOverlay/Center/Panel/Buttons/Restart
 @onready var _pause_level_select_button: Button = $PauseOverlay/Center/Panel/Buttons/LevelSelect
+@onready var _draft_overlay: DraftOverlay = $DraftOverlay
 @onready var _settings_overlay: SettingsOverlay = $SettingsOverlay
 
 
@@ -108,6 +116,7 @@ func _ready() -> void:
 	EventBus.spell_charges_changed.connect(_on_spell_charges_changed)
 	EventBus.spell_cast.connect(_on_spell_cast)
 	EventBus.achievement_unlocked.connect(_on_achievement_unlocked)
+	EventBus.run_synergy_unlocked.connect(_on_run_synergy_unlocked)
 	_continue_run_button.pressed.connect(_on_continue_run_pressed)
 	_shop_button.pressed.connect(_on_shop_pressed)
 	_level_select_button.pressed.connect(_on_level_select_pressed)
@@ -203,6 +212,10 @@ func _process(delta: float) -> void:
 		if remaining > 0.0:
 			_spell_cooldowns[spell_id] = maxf(remaining - delta, 0.0)
 			_refresh_spell_button(spell_id)
+	if _combo_active:
+		var tracker: ScoreTracker = get_tree().get_first_node_in_group(&"score_tracker") as ScoreTracker
+		if tracker != null:
+			_combo_bar.set_value_no_signal(tracker.get_combo_ratio())
 	_refresh_timers()
 
 
@@ -242,10 +255,18 @@ func _on_coins_changed(total: int) -> void:
 
 func _on_score_changed(score: int, _combo: int, multiplier: int) -> void:
 	_score_label.text = "SCORE  %d" % score
-	_combo_label.visible = multiplier > 1
-	if _combo_label.visible:
+	_combo_active = multiplier > 1
+	_combo_box.visible = _combo_active
+	if _combo_active:
+		var combo_color: Color = COMBO_CORAL if multiplier >= 4 else COMBO_GOLD
 		_combo_label.text = "x%d" % multiplier
-		_combo_label.add_theme_color_override("font_color", COMBO_CORAL if multiplier >= 4 else COMBO_GOLD)
+		_combo_label.add_theme_color_override("font_color", combo_color)
+		var fill_style: StyleBoxFlat = _combo_bar.get_theme_stylebox("fill") as StyleBoxFlat
+		if fill_style != null:
+			fill_style.bg_color = combo_color
+		var tracker: ScoreTracker = get_tree().get_first_node_in_group(&"score_tracker") as ScoreTracker
+		_combo_bar.set_value_no_signal(tracker.get_combo_ratio() if tracker != null else 1.0)
+	_refresh_timers()
 
 
 func _on_run_summary_ready(summary: Dictionary) -> void:
@@ -262,12 +283,27 @@ func _apply_summary_to_card() -> void:
 	var max_combo: int = int(_last_summary.get("max_combo", 0))
 	var coins_earned: int = int(_last_summary.get("coins_earned", 0))
 	var stars: int = int(_last_summary.get("stars", 0))
+	var run_progress: float = clampf(float(_last_summary.get("run_progress", 0.0)), 0.0, 1.0)
+	var previous_best_progress: float = clampf(float(_last_summary.get("previous_best_progress", 0.0)), 0.0, 1.0)
+	var is_new_best_progress: bool = bool(_last_summary.get("is_new_best_progress", false))
+	var progress_detail: String = str(_last_summary.get("progress_detail", ""))
 
 	_result_stars_row.visible = won
 	if won:
 		var star_nodes: Array[TextureRect] = [_result_star_1, _result_star_2, _result_star_3]
 		for index: int in range(star_nodes.size()):
 			star_nodes[index].modulate = Color.WHITE if index < stars else UNEARNED_STAR_TINT
+
+	_progress_box.visible = not won
+	if not won:
+		_progress_title.text = "SO CLOSE!" if run_progress >= 0.70 else "RUN PROGRESS"
+		_progress_new_best.visible = is_new_best_progress and run_progress > 0.05
+		_progress_bar.set_value_no_signal(run_progress)
+		_progress_best_marker.visible = previous_best_progress > 0.01 and previous_best_progress < 0.995
+		if _progress_best_marker.visible:
+			_progress_best_marker.anchor_left = previous_best_progress
+			_progress_best_marker.anchor_right = previous_best_progress
+		_progress_detail.text = progress_detail
 
 	_result_score.text = "SCORE  %d" % score
 	_result_best_badge.visible = is_new_best and score > 0
@@ -328,6 +364,7 @@ func _refresh_timers() -> void:
 		or _time_slow_label.visible
 		or _weapon_countdown.visible
 		or _has_active_spell_cooldown()
+		or _combo_active
 	)
 
 
@@ -362,19 +399,19 @@ func _on_level_clear_started(_level_number: int) -> void:
 func _on_level_completed(level_number: int) -> void:
 	if GameState.is_final_level(level_number):
 		_continue_run_button.text = "Replay"
-		_show_result("VICTORY", "Press R to Replay")
+		_show_result("VICTORY")
 	else:
 		_continue_run_button.text = "Next Level"
-		_show_result("LEVEL COMPLETE", "Press R for the Next Level")
+		_show_result("LEVEL COMPLETE")
 
 
 func _on_player_died() -> void:
 	_run_active = false
 	_continue_run_button.text = "Retry Level"
-	_show_result("GAME OVER", "Press R to Retry")
+	_show_result("GAME OVER")
 
 
-func _show_result(message: String, restart_hint: String) -> void:
+func _show_result(message: String) -> void:
 	if _overlay.visible:
 		return
 	set_process(false)
@@ -383,9 +420,31 @@ func _show_result(message: String, restart_hint: String) -> void:
 	_spell_bar.hide()
 	_tutorial_hint.hide()
 	_result_label.text = message
-	_restart_hint.text = restart_hint
 	_apply_summary_to_card()
 	_overlay.show()
+
+
+func reset_for_run() -> void:
+	_run_active = true
+	_double_attack_remaining = 0.0
+	_time_slow_remaining = 0.0
+	_weapon_remaining = 0.0
+	_combo_active = false
+	_combo_box.hide()
+	_last_summary.clear()
+	for spell_id: String in _spell_cooldowns:
+		_spell_cooldowns[spell_id] = 0.0
+		_refresh_spell_button(spell_id)
+	_overlay.hide()
+	_progress_box.hide()
+	_pause_overlay.hide()
+	_settings_overlay.hide()
+	_draft_overlay.reset_for_run()
+	_boss_health.hide()
+	_banner.hide()
+	_status.show()
+	_spell_bar.show()
+	_refresh_timers()
 
 
 func _try_cast_spell(spell_id: String) -> void:
@@ -479,7 +538,7 @@ func toggle_pause() -> void:
 	if _settings_overlay.visible:
 		_settings_overlay.close_overlay()
 		return
-	if _result_overlay.visible:
+	if _overlay.visible or _draft_overlay.visible:
 		return
 	if _pause_overlay.visible:
 		_resume_game()
@@ -511,15 +570,20 @@ func _resume_game() -> void:
 
 func _restart_level() -> void:
 	AudioManager.play_sfx("ui_click")
-	get_tree().paused = false
-	var result: Error = get_tree().reload_current_scene()
-	if result != OK:
-		push_error("Could not restart the current level (%s)." % error_string(result))
+	_settings_overlay.hide()
+	_pause_overlay.hide()
+	EventBus.instant_retry_requested.emit()
 
 
-func _show_announcement(message: String) -> void:
+func _on_run_synergy_unlocked(_synergy_id: String, title: String, _description: String, accent_color: Color) -> void:
+	AudioManager.play_sfx("powerup", 0.04)
+	_show_announcement(title, accent_color)
+
+
+func _show_announcement(message: String, tint: Color = Color(0.92, 0.96, 1, 1)) -> void:
 	if _banner_tween != null:
 		_banner_tween.kill()
+	_banner.add_theme_color_override("font_color", tint)
 	_banner.text = message
 	_banner.modulate.a = 1.0
 	_banner.show()
