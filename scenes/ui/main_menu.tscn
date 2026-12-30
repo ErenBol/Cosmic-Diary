@@ -72,7 +72,7 @@ text = "PLAY"
 custom_minimum_size = Vector2(0, 52)
 layout_mode = 2
 focus_mode = 0
-text = "UPGRADE SHOP"
+text = "SHOP"
 
 [node name="Hangar" type="Button" parent="UI/Panel/Margin/Content"]
 custom_minimum_size = Vector2(0, 52)

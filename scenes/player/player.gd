@@ -17,6 +17,8 @@ const TILT_RESPONSE: float = 80.0
 const RECOIL_DISTANCE: float = 3.0
 const RECOIL_RECOVERY_SECONDS: float = 0.08
 const METEOR_INVULN_SECONDS: float = 0.65
+const SHIELD_DURATION: float = 12.0
+const SHIELD_WARNING_SECONDS: float = 2.5
 const TARGET_SHIP_WIDTH: float = 88.0
 const GRAZE_SHIELD_INTERVAL: int = 6
 const VAMPIRE_KILL_INTERVAL: int = 8
@@ -32,6 +34,7 @@ var current_hp: int
 var weapon: WeaponData = BASIC_BLASTER
 var _weapon_remaining: float = 0.0
 var _has_shield: bool = false
+var _shield_remaining: float = 0.0
 var _double_attack_left: float = 0.0
 var _damage_mult: float
 var _fire_rate_mult: float
@@ -90,12 +93,11 @@ func _ready() -> void:
 	var magnet_circle: CircleShape2D = _magnet_shape.shape
 	_base_magnet_radius = magnet_circle.radius
 	magnet_circle.radius += GameState.get_coin_magnet_bonus() + (ship.magnet_bonus if ship != null else 0.0)
-	if ship != null:
-		_has_shield = ship.starts_with_shield
-		if not ship.starting_free_spell_id.is_empty():
-			GameState.add_spell_charge(ship.starting_free_spell_id, 1)
 	current_hp = max_hp
 	_powerup_duration_mult = GameState.get_powerup_duration_mult()
+	if ship != null:
+		if not ship.starting_free_spell_id.is_empty():
+			GameState.add_spell_charge(ship.starting_free_spell_id, 1)
 	area_entered.connect(_on_area_entered)
 	_magnet.area_entered.connect(_on_magnet_entered)
 	EventBus.run_mod_selected.connect(_on_run_mod_selected)
@@ -108,8 +110,10 @@ func _ready() -> void:
 	_last_physics_y = position.y
 	EventBus.player_health_changed.emit(current_hp, max_hp)
 	_publish_weapon()
-	_sync_shield_visual(true)
-	EventBus.shield_changed.emit(_has_shield)
+	if ship != null and ship.starts_with_shield:
+		_grant_shield(true)
+	else:
+		_clear_shield(true)
 
 
 func _notification(what: int) -> void:
@@ -141,6 +145,13 @@ func _physics_process(delta: float) -> void:
 	elif _hit_flash_left <= 0.0:
 		modulate.a = 1.0
 	_double_attack_left = maxf(_double_attack_left - delta, 0.0)
+	if _has_shield and not _level_clear_active:
+		_shield_remaining = maxf(_shield_remaining - delta, 0.0)
+		if _shield_bubble != null:
+			_shield_bubble.set_warning(_shield_remaining > 0.0 and _shield_remaining <= SHIELD_WARNING_SECONDS)
+		if _shield_remaining <= 0.0:
+			_clear_shield(false)
+			EventBus.callout_requested.emit(global_position + Vector2(0.0, -34.0), "SHIELD FADED", Color("#94A3B8"))
 	if _weapon_remaining > 0.0:
 		_weapon_remaining = maxf(_weapon_remaining - delta, 0.0)
 		if _weapon_remaining == 0.0:
@@ -239,10 +250,12 @@ func _take_damage(damage: int) -> void:
 	modulate.a = BLINK_ALPHA
 	if _has_shield:
 		_has_shield = false
+		_shield_remaining = 0.0
 		if _shield_bubble != null:
 			_shield_bubble.pop_shield()
 		EventBus.callout_requested.emit(global_position + Vector2(0.0, -34.0), "SHIELD POP!", Color("#4ADE80"))
 		EventBus.shield_changed.emit(false)
+		EventBus.powerup_activated.emit(&"shield", 0.0)
 		return
 	var hull_damage: int = 2 if _has_mod("glass_cannon") else damage
 	current_hp = maxi(current_hp - hull_damage, 0)
@@ -314,9 +327,7 @@ func _apply_powerup(data: PickupData) -> void:
 				EventBus.player_health_changed.emit(current_hp, max_hp)
 				EventBus.callout_requested.emit(global_position + Vector2(0.0, -34.0), "+1 HP", Color("#4ADE80"))
 			else:
-				_has_shield = true
-				_sync_shield_visual(false)
-				EventBus.shield_changed.emit(true)
+				_grant_shield(false)
 				EventBus.callout_requested.emit(global_position + Vector2(0.0, -34.0), "SHIELD!", Color("#4ADE80"))
 		PickupData.PickupType.WEAPON_CRATE:
 			if _weapon_remaining > 0.0 and weapon.id == data.weapon_data.id:
@@ -370,7 +381,6 @@ func reset_for_run() -> void:
 	var magnet_circle: CircleShape2D = _magnet_shape.shape
 	magnet_circle.radius = _base_magnet_radius + GameState.get_coin_magnet_bonus() + (ship.magnet_bonus if ship != null else 0.0)
 	current_hp = max_hp
-	_has_shield = ship.starts_with_shield if ship != null else false
 	weapon = BASIC_BLASTER
 	_weapon_remaining = 0.0
 	_double_attack_left = 0.0
@@ -398,8 +408,10 @@ func reset_for_run() -> void:
 	_move_to(Vector2(maxf(RAIL_X, UISafeArea.get_margins(get_viewport()).x + 100.0), get_viewport_rect().size.y * 0.5))
 	_last_physics_y = position.y
 	EventBus.player_health_changed.emit(current_hp, max_hp)
-	_sync_shield_visual(true)
-	EventBus.shield_changed.emit(_has_shield)
+	if ship != null and ship.starts_with_shield:
+		_grant_shield(true)
+	else:
+		_clear_shield(true)
 	_publish_weapon()
 
 
@@ -473,9 +485,7 @@ func _on_vampire_enemy_killed(_enemy_data: EnemyData, _world_position: Vector2) 
 		EventBus.player_health_changed.emit(current_hp, max_hp)
 		EventBus.callout_requested.emit(global_position + Vector2(0.0, -34.0), "+1 HP", Color("#4ADE80"))
 	else:
-		_has_shield = true
-		_sync_shield_visual(false)
-		EventBus.shield_changed.emit(true)
+		_grant_shield(false)
 		EventBus.callout_requested.emit(global_position + Vector2(0.0, -34.0), "SHIELD!", Color("#4ADE80"))
 	if _has_synergy("fortress_cream"):
 		_apply_fortress_bonus()
@@ -493,9 +503,23 @@ func _on_run_mod_selected(mod_data: RunModData) -> void:
 
 func _on_run_synergy_unlocked(synergy_id: String, _title: String, _description: String, _accent_color: Color) -> void:
 	if synergy_id == "fortress_cream":
-		_has_shield = true
-		_sync_shield_visual(false)
-		EventBus.shield_changed.emit(true)
+		_grant_shield(false)
+
+
+func _grant_shield(immediate: bool) -> void:
+	_has_shield = true
+	_shield_remaining = SHIELD_DURATION * _powerup_duration_mult
+	_sync_shield_visual(immediate)
+	EventBus.shield_changed.emit(true)
+	EventBus.powerup_activated.emit(&"shield", _shield_remaining)
+
+
+func _clear_shield(immediate: bool) -> void:
+	_has_shield = false
+	_shield_remaining = 0.0
+	_sync_shield_visual(immediate)
+	EventBus.shield_changed.emit(false)
+	EventBus.powerup_activated.emit(&"shield", 0.0)
 
 
 func _sync_shield_visual(immediate: bool) -> void:

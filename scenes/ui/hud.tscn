@@ -863,7 +863,7 @@ custom_minimum_size = Vector2(260, 50)
 layout_mode = 2
 size_flags_horizontal = 4
 focus_mode = 0
-text = "Open Upgrade Shop"
+text = "Shop"
 
 [node name="LevelSelect" type="Button" parent="ResultOverlay/Center/Card/Margin/Message"]
 custom_minimum_size = Vector2(260, 48)

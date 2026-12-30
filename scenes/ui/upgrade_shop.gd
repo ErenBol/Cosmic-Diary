@@ -198,8 +198,9 @@ func _on_buy_spell_pressed(data: SpellData) -> void:
 
 func _on_continue_pressed() -> void:
 	AudioManager.play_sfx("ui_click")
-	if _menu_mode:
-		hide()
-		_menu_mode = false
+	var was_menu_mode: bool = _menu_mode
+	hide()
+	_menu_mode = false
+	if was_menu_mode:
 		return
 	EventBus.next_run_requested.emit()

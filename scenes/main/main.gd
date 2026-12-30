@@ -8,12 +8,13 @@ const DRAFT_OPEN_DELAY_SECONDS: float = 0.85
 const NOVA_BOMB_SCENE: PackedScene = preload("res://scenes/spells/nova_bomb.tscn")
 const EMP_PULSE_SCENE: PackedScene = preload("res://scenes/spells/emp_pulse.tscn")
 const ORBITAL_WINGMAN_SCENE: PackedScene = preload("res://scenes/spells/orbital_wingman.tscn")
+const MAX_ACTIVE_WINGMEN: int = 3
 
 var _run_finished: bool = false
 var _won: bool = false
 var _level_number: int
 var _level_clear_in_progress: bool = false
-var _active_wingman: OrbitalWingman
+var _active_wingmen: Array[OrbitalWingman] = []
 var _run_mod_manager: RunModManager
 var _run_serial: int = 0
 
@@ -64,7 +65,7 @@ func _on_viewport_size_changed() -> void:
 
 
 func _exit_tree() -> void:
-	_active_wingman = null
+	_active_wingmen.clear()
 
 
 func _notification(what: int) -> void:
@@ -231,15 +232,24 @@ func _on_spell_cast(spell_id: String) -> void:
 			emp.position = _spells.to_local(_player.global_position)
 			_spells.add_child(emp)
 		"orbital_wingman":
-			if is_instance_valid(_active_wingman) and not _active_wingman.is_queued_for_deletion():
-				_active_wingman.refresh_duration()
+			_prune_and_sync_wingmen()
+			if _active_wingmen.size() >= MAX_ACTIVE_WINGMEN:
+				var oldest: OrbitalWingman = _active_wingmen[0]
+				for candidate: OrbitalWingman in _active_wingmen:
+					if candidate.get_remaining_time() < oldest.get_remaining_time():
+						oldest = candidate
+				oldest.refresh_duration()
 				return
+			var slot: int = _active_wingmen.size()
 			var wingman: OrbitalWingman = ORBITAL_WINGMAN_SCENE.instantiate() as OrbitalWingman
 			wingman.player = _player
 			wingman.projectile_parent = _spells
-			wingman.position = _spells.to_local(_player.global_position + OrbitalWingman.BASE_OFFSET)
+			wingman.slot_index = slot
+			wingman.position = _spells.to_local(_player.global_position + OrbitalWingman.get_slot_offset(slot))
+			wingman.expired.connect(_on_wingman_expired)
 			_spells.add_child(wingman)
-			_active_wingman = wingman
+			_active_wingmen.append(wingman)
+			_prune_and_sync_wingmen()
 
 
 func _on_wave_cleared(wave_number: int) -> void:
@@ -262,8 +272,23 @@ func _on_run_mod_selected(_mod_data: RunModData) -> void:
 		get_tree().paused = false
 
 
+func _on_wingman_expired(wingman: OrbitalWingman) -> void:
+	_active_wingmen.erase(wingman)
+	_prune_and_sync_wingmen()
+
+
+func _prune_and_sync_wingmen() -> void:
+	var live: Array[OrbitalWingman] = []
+	for wingman: OrbitalWingman in _active_wingmen:
+		if is_instance_valid(wingman) and not wingman.is_queued_for_deletion():
+			live.append(wingman)
+	_active_wingmen = live
+	for index: int in range(_active_wingmen.size()):
+		_active_wingmen[index].slot_index = index
+
+
 func _clear_active_spells() -> void:
-	_active_wingman = null
+	_active_wingmen.clear()
 	if not is_instance_valid(_spells):
 		return
 	for child: Node in _spells.get_children():
@@ -290,11 +315,12 @@ func _restart_run() -> void:
 func reset_run_in_memory() -> void:
 	_run_serial += 1
 	get_tree().paused = false
+	_upgrade_shop.hide()
 	TimeManager.trigger_time_slow(1.0, 0.0)
 	_run_finished = false
 	_won = false
 	_level_clear_in_progress = false
-	_active_wingman = null
+	_active_wingmen.clear()
 	_clear_active_spells()
 	_clear_active_mines()
 	_clear_active_hazards()

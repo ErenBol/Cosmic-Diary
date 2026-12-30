@@ -3,6 +3,7 @@ extends CanvasLayer
 
 const DOUBLE_ATTACK: StringName = &"double_attack"
 const TIME_SLOW: StringName = &"time_slow"
+const SHIELD_BUFF: StringName = &"shield"
 const TENTHS_PER_SECOND: float = 10.0
 const SPELL_EMPTY_ALPHA: float = 0.35
 const SPELL_COOLDOWN_ALPHA: float = 0.65
@@ -23,6 +24,7 @@ const AUDIO_ON_TEXTURE: Texture2D = preload("res://assets/sprites/ui/icon_audio_
 const AUDIO_OFF_TEXTURE: Texture2D = preload("res://assets/sprites/ui/icon_audio_off.svg")
 
 var _wave_count: int = 0
+var _shield_remaining: float = 0.0
 var _double_attack_remaining: float = 0.0
 var _time_slow_remaining: float = 0.0
 var _weapon_remaining: float = 0.0
@@ -208,6 +210,7 @@ func _unhandled_input(event: InputEvent) -> void:
 func _process(delta: float) -> void:
 	if get_tree().paused:
 		return
+	_shield_remaining = maxf(_shield_remaining - delta, 0.0)
 	_double_attack_remaining = maxf(_double_attack_remaining - delta, 0.0)
 	_time_slow_remaining = maxf(_time_slow_remaining - delta, 0.0)
 	_weapon_remaining = maxf(_weapon_remaining - delta, 0.0)
@@ -329,6 +332,9 @@ func _on_wave_cleared(wave_number: int) -> void:
 
 func _on_shield_changed(active: bool) -> void:
 	_shield_label.visible = active
+	if not active:
+		_shield_remaining = 0.0
+	_refresh_timers()
 
 
 func _on_weapon_changed(weapon_name: String, accent_color: Color, duration: float) -> void:
@@ -345,6 +351,8 @@ func _on_powerup_activated(powerup_id: StringName, duration: float) -> void:
 	if _overlay.visible:
 		return
 	match powerup_id:
+		SHIELD_BUFF:
+			_shield_remaining = duration
 		DOUBLE_ATTACK:
 			_double_attack_remaining = duration
 		TIME_SLOW:
@@ -358,6 +366,8 @@ func _refresh_timers() -> void:
 	_double_attack_label.visible = _double_attack_remaining > 0.0
 	_time_slow_label.visible = _time_slow_remaining > 0.0
 	_weapon_countdown.visible = _weapon_remaining > 0.0
+	if _shield_label.visible:
+		_shield_label.text = ("SHIELD ACTIVE  %s" % _format_time(_shield_remaining)) if _shield_remaining > 0.0 else "SHIELD ACTIVE"
 	if _double_attack_label.visible:
 		_double_attack_label.text = "DOUBLE ATTACK  %s" % _format_time(_double_attack_remaining)
 	if _time_slow_label.visible:
@@ -365,7 +375,8 @@ func _refresh_timers() -> void:
 	if _weapon_countdown.visible:
 		_weapon_countdown.text = _format_time(_weapon_remaining)
 	set_process(
-		_double_attack_label.visible
+		(_shield_label.visible and _shield_remaining > 0.0)
+		or _double_attack_label.visible
 		or _time_slow_label.visible
 		or _weapon_countdown.visible
 		or _has_active_spell_cooldown()
@@ -431,6 +442,7 @@ func _show_result(message: String) -> void:
 
 func reset_for_run() -> void:
 	_run_active = true
+	_shield_remaining = 0.0
 	_double_attack_remaining = 0.0
 	_time_slow_remaining = 0.0
 	_weapon_remaining = 0.0

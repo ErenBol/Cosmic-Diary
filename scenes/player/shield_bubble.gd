@@ -15,6 +15,7 @@ const POP_FLASH_COLOR: Color = Color(0.86, 1.0, 0.96, 1.0)
 
 var _active: bool = false
 var _popping: bool = false
+var _warning: bool = false
 var _elapsed: float = 0.0
 var _pop_progress: float = 0.0
 var _scale_tween: Tween
@@ -32,6 +33,7 @@ func set_shield_active(active: bool, immediate: bool = false) -> void:
 		var was_active: bool = _active
 		_active = true
 		_popping = false
+		_warning = false
 		_pop_progress = 0.0
 		show()
 		set_process(true)
@@ -45,10 +47,15 @@ func set_shield_active(active: bool, immediate: bool = false) -> void:
 	else:
 		_active = false
 		_popping = false
+		_warning = false
 		_pop_progress = 0.0
 		scale = Vector2.ONE
 		hide()
 		set_process(false)
+
+
+func set_warning(enabled: bool) -> void:
+	_warning = enabled
 
 
 func pop_shield() -> void:
@@ -85,22 +92,23 @@ func _draw() -> void:
 	if not _active:
 		return
 	var pulse: float = 0.5 + 0.5 * sin(_elapsed * 3.6)
+	var warn_blink: float = (0.45 + 0.55 * absf(sin(_elapsed * 16.0))) if _warning else 1.0
 	var breathe_x: float = RADIUS_X + sin(_elapsed * 3.6) * 1.8
 	var breathe_y: float = RADIUS_Y + cos(_elapsed * 3.6) * 1.4
 	var outline: PackedVector2Array = _ellipse_points(breathe_x, breathe_y, RING_SEGMENTS)
 
 	var fill: Color = FILL_COLOR
-	fill.a = 0.13 + pulse * 0.06
+	fill.a = (0.13 + pulse * 0.06) * warn_blink
 	draw_colored_polygon(outline, fill)
 
 	var closed: PackedVector2Array = outline.duplicate()
 	closed.append(outline[0])
-	var bloom: Color = BLOOM_COLOR
-	bloom.a = 0.20 + pulse * 0.10
+	var bloom: Color = Color(1.0, 0.82, 0.42, 0.28) if _warning else BLOOM_COLOR
+	bloom.a = (0.20 + pulse * 0.10) * warn_blink
 	draw_polyline(closed, bloom, 7.0, true)
 
-	var rim: Color = RIM_COLOR
-	rim.a = 0.78 + pulse * 0.16
+	var rim: Color = Color(1.0, 0.86, 0.48, 0.90) if _warning else RIM_COLOR
+	rim.a = (0.78 + pulse * 0.16) * warn_blink
 	draw_polyline(closed, rim, 2.4, true)
 
 	# Glossy upper-left balloon reflection arc
@@ -111,7 +119,7 @@ func _draw() -> void:
 		var angle: float = lerpf(deg_to_rad(-148.0), deg_to_rad(-98.0), frac)
 		gloss.append(Vector2(cos(angle) * (breathe_x * 0.80), sin(angle) * (breathe_y * 0.78)))
 	var gloss_col: Color = HIGHLIGHT_COLOR
-	gloss_col.a = 0.42 + pulse * 0.18
+	gloss_col.a = (0.42 + pulse * 0.18) * warn_blink
 	draw_polyline(gloss, gloss_col, 3.6, true)
 
 
