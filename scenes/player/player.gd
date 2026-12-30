@@ -62,6 +62,7 @@ var _graze_halo: Area2D
 @onready var _muzzle: Marker2D = $Muzzle
 @onready var _magnet: Area2D = $PickupMagnet
 @onready var _magnet_shape: CollisionShape2D = $PickupMagnet/CollisionShape2D
+@onready var _shield_bubble: ShieldBubble = get_node_or_null("ShieldBubble") as ShieldBubble
 
 
 func _ready() -> void:
@@ -107,6 +108,7 @@ func _ready() -> void:
 	_last_physics_y = position.y
 	EventBus.player_health_changed.emit(current_hp, max_hp)
 	_publish_weapon()
+	_sync_shield_visual(true)
 	EventBus.shield_changed.emit(_has_shield)
 
 
@@ -237,6 +239,9 @@ func _take_damage(damage: int) -> void:
 	modulate.a = BLINK_ALPHA
 	if _has_shield:
 		_has_shield = false
+		if _shield_bubble != null:
+			_shield_bubble.pop_shield()
+		EventBus.callout_requested.emit(global_position + Vector2(0.0, -34.0), "SHIELD POP!", Color("#4ADE80"))
 		EventBus.shield_changed.emit(false)
 		return
 	var hull_damage: int = 2 if _has_mod("glass_cannon") else damage
@@ -310,6 +315,7 @@ func _apply_powerup(data: PickupData) -> void:
 				EventBus.callout_requested.emit(global_position + Vector2(0.0, -34.0), "+1 HP", Color("#4ADE80"))
 			else:
 				_has_shield = true
+				_sync_shield_visual(false)
 				EventBus.shield_changed.emit(true)
 				EventBus.callout_requested.emit(global_position + Vector2(0.0, -34.0), "SHIELD!", Color("#4ADE80"))
 		PickupData.PickupType.WEAPON_CRATE:
@@ -392,6 +398,7 @@ func reset_for_run() -> void:
 	_move_to(Vector2(maxf(RAIL_X, UISafeArea.get_margins(get_viewport()).x + 100.0), get_viewport_rect().size.y * 0.5))
 	_last_physics_y = position.y
 	EventBus.player_health_changed.emit(current_hp, max_hp)
+	_sync_shield_visual(true)
 	EventBus.shield_changed.emit(_has_shield)
 	_publish_weapon()
 
@@ -467,6 +474,7 @@ func _on_vampire_enemy_killed(_enemy_data: EnemyData, _world_position: Vector2) 
 		EventBus.callout_requested.emit(global_position + Vector2(0.0, -34.0), "+1 HP", Color("#4ADE80"))
 	else:
 		_has_shield = true
+		_sync_shield_visual(false)
 		EventBus.shield_changed.emit(true)
 		EventBus.callout_requested.emit(global_position + Vector2(0.0, -34.0), "SHIELD!", Color("#4ADE80"))
 	if _has_synergy("fortress_cream"):
@@ -486,7 +494,13 @@ func _on_run_mod_selected(mod_data: RunModData) -> void:
 func _on_run_synergy_unlocked(synergy_id: String, _title: String, _description: String, _accent_color: Color) -> void:
 	if synergy_id == "fortress_cream":
 		_has_shield = true
+		_sync_shield_visual(false)
 		EventBus.shield_changed.emit(true)
+
+
+func _sync_shield_visual(immediate: bool) -> void:
+	if _shield_bubble != null:
+		_shield_bubble.set_shield_active(_has_shield, immediate)
 
 
 func _total_spell_charges() -> int:

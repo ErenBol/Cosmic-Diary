@@ -136,6 +136,7 @@ func _ready() -> void:
 	for spell_id: String in _spell_buttons:
 		var button: Button = _spell_buttons[spell_id]
 		button.pressed.connect(_try_cast_spell.bind(spell_id))
+		AudioManager.bind_disabled_sfx(button)
 		_spell_cooldowns[spell_id] = 0.0
 		_refresh_spell_button(spell_id)
 	_refresh_mute_button()

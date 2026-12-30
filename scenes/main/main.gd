@@ -4,6 +4,7 @@ const DEBUG_BOSS_COINS: int = 100
 const DEBUG_PRIMARY_BOSS_LEVEL: int = 3
 const LEVEL_CLEAR_SEQUENCE_SECONDS: float = 1.1
 const LEVEL_CLEAR_VACUUM_SPEED: float = 3.0
+const DRAFT_OPEN_DELAY_SECONDS: float = 0.85
 const NOVA_BOMB_SCENE: PackedScene = preload("res://scenes/spells/nova_bomb.tscn")
 const EMP_PULSE_SCENE: PackedScene = preload("res://scenes/spells/emp_pulse.tscn")
 const ORBITAL_WINGMAN_SCENE: PackedScene = preload("res://scenes/spells/orbital_wingman.tscn")
@@ -246,7 +247,13 @@ func _on_wave_cleared(wave_number: int) -> void:
 	var should_draft: bool = wave_number == 2
 	if _level_number != 1:
 		should_draft = (wave_number == 2 or wave_number == 4) and wave_number < total_waves
-	if should_draft and is_instance_valid(_run_mod_manager) and _run_mod_manager.request_draft():
+	if not should_draft or not is_instance_valid(_run_mod_manager):
+		return
+	var serial: int = _run_serial
+	await get_tree().create_timer(DRAFT_OPEN_DELAY_SECONDS, false).timeout
+	if _run_serial != serial or _run_finished or _level_clear_in_progress or not is_instance_valid(_run_mod_manager):
+		return
+	if _run_mod_manager.request_draft():
 		get_tree().paused = true
 
 

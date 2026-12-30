@@ -1,8 +1,9 @@
-[gd_scene load_steps=8 format=3]
+[gd_scene load_steps=9 format=3]
 
 [ext_resource type="Script" path="res://scenes/player/player.gd" id="1_player"]
 [ext_resource type="Texture2D" path="res://assets/sprites/characters/player_ship.png" id="2_player_sprite"]
 [ext_resource type="Texture2D" path="res://assets/sprites/vfx/particle_circle.svg" id="3_particle"]
+[ext_resource type="Script" path="res://scenes/player/shield_bubble.gd" id="4_shield_bubble"]
 
 [sub_resource type="CapsuleShape2D" id="CapsuleShape2D_ship"]
 radius = 27.0
@@ -70,3 +71,8 @@ monitorable = false
 [node name="CollisionShape2D" type="CollisionShape2D" parent="GrazeHalo"]
 rotation = 1.570796
 shape = SubResource("CapsuleShape2D_graze")
+
+[node name="ShieldBubble" type="Node2D" parent="."]
+z_index = 2
+position = Vector2(14, 0)
+script = ExtResource("4_shield_bubble")

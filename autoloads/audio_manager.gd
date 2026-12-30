@@ -15,6 +15,8 @@ const SFX_PATHS: Dictionary[String, String] = {
 	"player_hit": "res://assets/audio/sfx/player_hit.wav",
 	"boss_beam": "res://assets/audio/sfx/boss_beam.wav",
 	"ui_click": "res://assets/audio/sfx/ui_click.wav",
+	"ui_denied": "res://assets/audio/sfx/ui_denied.wav",
+	"shield_pop": "res://assets/audio/sfx/shield_pop.wav",
 	"level_clear": "res://assets/audio/sfx/level_clear.wav",
 	"spell_nova": "res://assets/audio/sfx/spell_nova.wav",
 	"spell_emp": "res://assets/audio/sfx/spell_emp.wav",
@@ -110,6 +112,20 @@ func toggle_mute() -> bool:
 	is_muted = not is_muted
 	AudioServer.set_bus_mute(0, is_muted)
 	return is_muted
+
+
+func bind_disabled_sfx(button: BaseButton) -> void:
+	if button == null:
+		return
+	button.gui_input.connect(_on_disabled_button_gui_input.bind(button))
+
+
+func _on_disabled_button_gui_input(event: InputEvent, button: BaseButton) -> void:
+	if not is_instance_valid(button) or not button.disabled:
+		return
+	var mouse_button: InputEventMouseButton = event as InputEventMouseButton
+	if mouse_button != null and mouse_button.pressed and mouse_button.button_index == MOUSE_BUTTON_LEFT:
+		play_sfx("ui_denied", 0.04, -3.0)
 
 
 func _get_stream(key: String) -> AudioStream:

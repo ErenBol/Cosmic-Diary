@@ -38,6 +38,7 @@ func _ready() -> void:
 		title.text = data.display_name
 		description.text = data.description
 		buy.pressed.connect(_on_buy_pressed.bind(data))
+		AudioManager.bind_disabled_sfx(buy)
 		_upgrades_list.add_child(row)
 
 	for spell_data: SpellData in GameState.SPELL_DEFINITIONS:
@@ -51,6 +52,7 @@ func _ready() -> void:
 		title.text = spell_data.display_name
 		description.text = spell_data.description
 		buy.pressed.connect(_on_buy_spell_pressed.bind(spell_data))
+		AudioManager.bind_disabled_sfx(buy)
 		_spells_list.add_child(spell_row)
 
 	_upgrades_tab.pressed.connect(_on_tab_pressed.bind(ShopTab.UPGRADES))
@@ -182,14 +184,14 @@ func _refresh(total: int) -> void:
 
 func _on_buy_pressed(data: UpgradeData) -> void:
 	var purchased: bool = GameState.purchase_upgrade(data)
-	AudioManager.play_sfx("ui_click")
+	AudioManager.play_sfx("ui_click" if purchased else "ui_denied", 0.04)
 	_purchase_error.text = "Could not buy this upgrade."
 	_purchase_error.visible = not purchased
 
 
 func _on_buy_spell_pressed(data: SpellData) -> void:
 	var purchased: bool = GameState.buy_spell(data)
-	AudioManager.play_sfx("ui_click")
+	AudioManager.play_sfx("ui_click" if purchased else "ui_denied", 0.04)
 	_purchase_error.text = "Could not buy this spell."
 	_purchase_error.visible = not purchased
 

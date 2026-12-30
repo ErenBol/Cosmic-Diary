@@ -223,6 +223,7 @@ func _rebuild_ships() -> void:
 			action.text = "UNLOCK (%d)" % ship.unlock_cost
 			action.disabled = GameState.coins < ship.unlock_cost
 			action.pressed.connect(_on_unlock_ship_pressed.bind(ship))
+		AudioManager.bind_disabled_sfx(action)
 		info.add_child(action)
 
 
@@ -329,6 +330,7 @@ func _rebuild_medals() -> void:
 		else:
 			action.text = "%d / %d" % [progress, data.target_value]
 			action.disabled = true
+		AudioManager.bind_disabled_sfx(action)
 		row.add_child(action)
 
 
@@ -358,7 +360,7 @@ func _on_unlock_ship_pressed(ship: ShipData) -> void:
 	if GameState.unlock_ship(ship):
 		AudioManager.play_sfx("powerup")
 	else:
-		AudioManager.play_sfx("ui_click")
+		AudioManager.play_sfx("ui_denied", 0.04, -3.0)
 
 
 func _on_claim_medal_pressed(data: AchievementData) -> void:

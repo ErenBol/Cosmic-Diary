@@ -46,11 +46,12 @@ var _press_pos: Vector2 = Vector2.ZERO
 var _last_drag_x: float = 0.0
 var _initial_focus_done: bool = false
 
+@onready var _background: ScrollingBackground = $ScrollingBackground
 @onready var _top_bar: PanelContainer = $TopBar
 @onready var _map_viewport: Control = $MapViewport
 @onready var _map_canvas: Control = $MapViewport/MapCanvas
 @onready var _hint_label: Label = $Hint
-@onready var _stars_label: Label = $TopBar/Content/Stars
+@onready var _stars_button: Button = $TopBar/Content/Stars
 @onready var _coins_label: Label = $TopBar/Content/Coins
 @onready var _back_button: Button = $TopBar/Content/Back
 @onready var _difficulty_button: Button = $TopBar/Content/Difficulty
@@ -63,6 +64,7 @@ var _initial_focus_done: bool = false
 func _ready() -> void:
 	_back_button.pressed.connect(_go_back)
 	_difficulty_button.pressed.connect(_on_difficulty_pressed)
+	_stars_button.pressed.connect(_open_medals)
 	_hangar_button.pressed.connect(_open_hangar)
 	_shop_button.pressed.connect(_open_shop)
 	_map_viewport.gui_input.connect(_on_map_gui_input)
@@ -70,9 +72,10 @@ func _ready() -> void:
 	EventBus.achievement_claimed.connect(_on_achievement_claimed)
 	EventBus.debug_state_changed.connect(_on_debug_state_changed)
 	_on_coins_changed(GameState.coins)
-	_stars_label.text = "★ %d / %d" % [GameState.get_total_stars(), GameState.get_max_total_stars()]
+	_stars_button.text = "★ %d / %d" % [GameState.get_total_stars(), GameState.get_max_total_stars()]
+	_style_stars_button()
 	_refresh_hangar_badge()
-	_refresh_difficulty_button()
+	_refresh_difficulty_button(false)
 	get_viewport().size_changed.connect(_on_viewport_resized)
 	_apply_safe_area()
 	_build_level_map()
@@ -164,12 +167,13 @@ func _build_level_map() -> void:
 
 
 func _add_sector_headers() -> void:
+	var hard: bool = GameState.is_hard_mode()
 	if _planet_centers.size() >= 3:
 		var s1_x: float = (_planet_centers[0].x + _planet_centers[2].x) * 0.5
-		_add_sector_label("SECTOR 1  •  DAIRY SPACE", s1_x, TEAL)
+		_add_sector_label("SECTOR 1  •  DAIRY SPACE", s1_x, BOSS_CORAL if hard else TEAL)
 	if _planet_centers.size() >= 6:
 		var s2_x: float = (_planet_centers[3].x + _planet_centers[5].x) * 0.5
-		_add_sector_label("SECTOR 2  •  THE MILKY BELT", s2_x, SECTOR_TWO_ACCENT)
+		_add_sector_label("SECTOR 2  •  THE MILKY BELT", s2_x, GOLD if hard else SECTOR_TWO_ACCENT)
 
 
 func _add_sector_label(text: String, center_x: float, color: Color) -> void:
@@ -187,10 +191,12 @@ func _add_sector_label(text: String, center_x: float, color: Color) -> void:
 
 func _add_orbit_segments() -> void:
 	var count: int = _planet_centers.size()
+	var hard: bool = GameState.is_hard_mode()
 	for index: int in range(count - 1):
 		var unlocked_next: bool = GameState.is_level_unlocked(index + 1)
 		var is_sector_two: bool = index >= 3
-		var base_color: Color = (SECTOR_TWO_ACCENT if is_sector_two else TEAL) if unlocked_next else MUTED_SLATE
+		var unlocked_color: Color = BOSS_CORAL if hard else (SECTOR_TWO_ACCENT if is_sector_two else TEAL)
+		var base_color: Color = unlocked_color if unlocked_next else MUTED_SLATE
 		var points: PackedVector2Array = PackedVector2Array()
 		var steps: int = 24
 		for step: int in range(steps + 1):
@@ -250,7 +256,7 @@ func _add_planet_node(index: int, center: Vector2) -> void:
 		halo_style.set_corner_radius_all(int(halo.size.x * 0.5))
 		halo_style.draw_center = false
 		halo_style.set_border_width_all(3 if boss else 2)
-		var border_col: Color = BOSS_CORAL if boss else TEAL
+		var border_col: Color = BOSS_CORAL if (boss or GameState.is_hard_mode()) else TEAL
 		border_col.a = 0.72 if unlocked else 0.30
 		halo_style.border_color = border_col
 		halo.add_theme_stylebox_override("panel", halo_style)
@@ -387,6 +393,8 @@ func _try_tap_planet(viewport_local_pos: Vector2) -> void:
 		if canvas_pos.distance_to(_planet_centers[index]) <= _planet_hit_radii[index]:
 			if GameState.is_level_unlocked(index):
 				_on_level_pressed(index)
+			else:
+				AudioManager.play_sfx("ui_denied", 0.04, -3.0)
 			return
 
 
@@ -416,6 +424,20 @@ func _open_hangar() -> void:
 	_hangar_overlay.open()
 
 
+func _open_medals() -> void:
+	AudioManager.play_sfx("ui_click")
+	_hangar_overlay.open(HangarOverlay.HangarTab.MEDALS)
+
+
+func _style_stars_button() -> void:
+	var bg_normal: Color = Color(0.14, 0.14, 0.24, 0.90)
+	var bg_hover: Color = Color(0.20, 0.19, 0.30, 0.96)
+	var bg_pressed: Color = Color(0.10, 0.10, 0.18, 0.98)
+	_stars_button.add_theme_stylebox_override("normal", _make_difficulty_style(bg_normal, Color(1.0, 0.82, 0.42, 0.72)))
+	_stars_button.add_theme_stylebox_override("hover", _make_difficulty_style(bg_hover, GOLD))
+	_stars_button.add_theme_stylebox_override("pressed", _make_difficulty_style(bg_pressed, GOLD))
+
+
 func _on_achievement_claimed(_achievement_id: String) -> void:
 	_refresh_hangar_badge()
 
@@ -432,12 +454,13 @@ func _refresh_hangar_badge() -> void:
 
 
 func _on_difficulty_pressed() -> void:
-	AudioManager.play_sfx("ui_click")
-	GameState.set_hard_mode(not GameState.is_hard_mode())
-	_refresh_difficulty_button()
+	var next_hard: bool = not GameState.is_hard_mode()
+	GameState.set_hard_mode(next_hard)
+	AudioManager.play_sfx("powerup" if next_hard else "ui_click", 0.05)
+	_refresh_difficulty_button(true)
 
 
-func _refresh_difficulty_button() -> void:
+func _refresh_difficulty_button(rebuild_map: bool = false) -> void:
 	var hard: bool = GameState.is_hard_mode()
 	_difficulty_button.text = "HARD 1.5x" if hard else "NORMAL"
 	var border_color: Color = BOSS_CORAL if hard else TEAL
@@ -453,6 +476,10 @@ func _refresh_difficulty_button() -> void:
 	_difficulty_button.add_theme_color_override("font_pressed_color", text_color)
 	_hint_label.text = HARD_HINT_TEXT if hard else NORMAL_HINT_TEXT
 	_hint_label.add_theme_color_override("font_color", GOLD if hard else HINT_NORMAL_COLOR)
+	_background.set_hard_mode_visual(hard)
+	if rebuild_map:
+		_build_level_map()
+		_update_scroll_bounds(false)
 
 
 func _make_difficulty_style(bg_color: Color, border_color: Color) -> StyleBoxFlat:

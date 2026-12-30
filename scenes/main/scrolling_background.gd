@@ -3,8 +3,11 @@ extends Node2D
 
 const BACKGROUND_COLOR: Color = Color("#121629")
 const SECTOR_TWO_BACKGROUND: Color = Color("#17142B")
+const HARD_MODE_BACKGROUND: Color = Color("#240D1B")
 const STAR_COLOR: Color = Color(0.66, 0.71, 0.88, 0.42)
+const HARD_STAR_COLOR: Color = Color(1.0, 0.72, 0.70, 0.56)
 const DUST_COLOR: Color = Color(0.66, 0.71, 0.88, 0.18)
+const HARD_DUST_COLOR: Color = Color(1.0, 0.48, 0.56, 0.28)
 const NEBULA_TEXTURE: Texture2D = preload("res://assets/sprites/background/nebula_blob.svg")
 const RINGED_PLANET: Texture2D = preload("res://assets/sprites/background/planet_ringed.svg")
 const PASTEL_PLANET: Texture2D = preload("res://assets/sprites/background/planet_pastel.svg")
@@ -19,10 +22,17 @@ var _planet_offset: float = 0.0
 var _asteroid_offset: float = 0.0
 var _dust_offset: float = 0.0
 var _sector_two_theme: bool = false
+var _hard_mode_visual: bool = false
+var _hard_pulse_elapsed: float = 0.0
 
 
 func _ready() -> void:
 	refresh_theme()
+
+
+func set_hard_mode_visual(enabled: bool) -> void:
+	_hard_mode_visual = enabled
+	queue_redraw()
 
 
 func refresh_theme() -> void:
@@ -35,22 +45,29 @@ func refresh_theme() -> void:
 
 func _process(delta: float) -> void:
 	var world_delta: float = TimeManager.get_world_delta(delta)
-	_distant_offset = fposmod(_distant_offset + 18.0 * world_delta, STAR_SPACING)
+	var speed_mult: float = 1.55 if _hard_mode_visual else 1.0
+	var step_delta: float = world_delta * speed_mult
+	if _hard_mode_visual:
+		_hard_pulse_elapsed += delta
+	_distant_offset = fposmod(_distant_offset + 18.0 * step_delta, STAR_SPACING)
 	var viewport_width: float = get_viewport_rect().size.x
-	_planet_offset = fposmod(_planet_offset + 34.0 * world_delta, maxf(viewport_width + 520.0, PLANET_LOOP_MIN))
-	_asteroid_offset = fposmod(_asteroid_offset + 48.0 * world_delta, maxf(viewport_width + 360.0, ASTEROID_LOOP_MIN))
-	_dust_offset = fposmod(_dust_offset + 72.0 * world_delta, DUST_SPACING)
+	_planet_offset = fposmod(_planet_offset + 34.0 * step_delta, maxf(viewport_width + 520.0, PLANET_LOOP_MIN))
+	_asteroid_offset = fposmod(_asteroid_offset + 48.0 * step_delta, maxf(viewport_width + 360.0, ASTEROID_LOOP_MIN))
+	_dust_offset = fposmod(_dust_offset + 72.0 * step_delta, DUST_SPACING)
 	queue_redraw()
 
 
 func _draw() -> void:
 	var viewport_size: Vector2 = get_viewport_rect().size
-	draw_rect(Rect2(Vector2.ZERO, viewport_size), SECTOR_TWO_BACKGROUND if _sector_two_theme else BACKGROUND_COLOR)
+	var bg_color: Color = HARD_MODE_BACKGROUND if _hard_mode_visual else (SECTOR_TWO_BACKGROUND if _sector_two_theme else BACKGROUND_COLOR)
+	draw_rect(Rect2(Vector2.ZERO, viewport_size), bg_color)
 	_draw_distant_layer(viewport_size, _sector_two_theme)
 	_draw_planet_layer(viewport_size)
 	if _sector_two_theme:
 		_draw_asteroid_layer(viewport_size)
 	_draw_dust_layer(viewport_size)
+	if _hard_mode_visual:
+		_draw_hard_mode_vignette(viewport_size)
 
 
 func _is_sector_two() -> bool:
@@ -60,25 +77,28 @@ func _is_sector_two() -> bool:
 
 func _draw_distant_layer(viewport_size: Vector2, sector_two: bool) -> void:
 	var nebula_size: Vector2 = Vector2(420.0, 230.0)
-	var nebula_tint: Color = Color(0.76, 0.66, 0.96, 0.12) if sector_two else Color(0.72, 0.76, 1.0, 0.11)
+	var nebula_tint: Color = Color(1.0, 0.28, 0.40, 0.22) if _hard_mode_visual else (Color(0.76, 0.66, 0.96, 0.12) if sector_two else Color(0.72, 0.76, 1.0, 0.11))
 	var nebula_count: int = ceili(viewport_size.x / 710.0) + 2
 	for index: int in range(nebula_count):
 		var base_x: float = float(index) * 710.0 - _distant_offset * 1.6
 		var nebula_x: float = fposmod(base_x, viewport_size.x + nebula_size.x) - nebula_size.x
 		var nebula_y: float = 85.0 + float(index % 2) * 360.0
 		draw_texture_rect(NEBULA_TEXTURE, Rect2(Vector2(nebula_x, nebula_y), nebula_size), false, nebula_tint)
+	var star_tint: Color = HARD_STAR_COLOR if _hard_mode_visual else STAR_COLOR
 	for index: int in range(46):
 		var x: float = fposmod(float(index) * 83.0 - _distant_offset, viewport_size.x)
 		var y: float = fposmod(float(index) * 127.0 + 31.0, viewport_size.y)
-		draw_circle(Vector2(x, y), 1.2, STAR_COLOR)
+		draw_circle(Vector2(x, y), 1.5 if _hard_mode_visual else 1.2, star_tint)
 
 
 func _draw_planet_layer(viewport_size: Vector2) -> void:
 	var planet_loop: float = maxf(viewport_size.x + 520.0, PLANET_LOOP_MIN)
 	var ringed_x: float = fposmod(viewport_size.x + 180.0 - _planet_offset, planet_loop) - 200.0
 	var pastel_x: float = fposmod(viewport_size.x * 0.5 - _planet_offset, planet_loop) - 200.0
-	draw_texture_rect(RINGED_PLANET, Rect2(Vector2(ringed_x, viewport_size.y * 0.18), Vector2(190.0, 150.0)), false, Color(0.60, 0.66, 0.90, 0.42))
-	draw_texture_rect(PASTEL_PLANET, Rect2(Vector2(pastel_x, viewport_size.y * 0.69), Vector2(120.0, 120.0)), false, Color(0.63, 0.69, 0.91, 0.38))
+	var ringed_tint: Color = Color(0.88, 0.42, 0.52, 0.46) if _hard_mode_visual else Color(0.60, 0.66, 0.90, 0.42)
+	var pastel_tint: Color = Color(0.84, 0.38, 0.48, 0.42) if _hard_mode_visual else Color(0.63, 0.69, 0.91, 0.38)
+	draw_texture_rect(RINGED_PLANET, Rect2(Vector2(ringed_x, viewport_size.y * 0.18), Vector2(190.0, 150.0)), false, ringed_tint)
+	draw_texture_rect(PASTEL_PLANET, Rect2(Vector2(pastel_x, viewport_size.y * 0.69), Vector2(120.0, 120.0)), false, pastel_tint)
 
 
 func _draw_asteroid_layer(viewport_size: Vector2) -> void:
@@ -97,7 +117,21 @@ func _draw_asteroid_layer(viewport_size: Vector2) -> void:
 
 
 func _draw_dust_layer(viewport_size: Vector2) -> void:
+	var dust_tint: Color = HARD_DUST_COLOR if _hard_mode_visual else DUST_COLOR
 	for index: int in range(70):
 		var x: float = fposmod(float(index) * DUST_SPACING - _dust_offset, viewport_size.x)
 		var y: float = fposmod(float(index) * 89.0 + 13.0, viewport_size.y)
-		draw_circle(Vector2(x, y), 0.8, DUST_COLOR)
+		draw_circle(Vector2(x, y), 1.1 if _hard_mode_visual else 0.8, dust_tint)
+
+
+func _draw_hard_mode_vignette(viewport_size: Vector2) -> void:
+	var pulse: float = 0.5 + 0.5 * sin(_hard_pulse_elapsed * 2.8)
+	var edge_alpha: float = 0.14 + pulse * 0.08
+	var edge_color: Color = Color(1.0, 0.18, 0.32, edge_alpha)
+	var outer_color: Color = Color(1.0, 0.18, 0.32, edge_alpha * 0.45)
+	draw_rect(Rect2(0.0, 0.0, viewport_size.x, 32.0), edge_color)
+	draw_rect(Rect2(0.0, 32.0, viewport_size.x, 42.0), outer_color)
+	draw_rect(Rect2(0.0, viewport_size.y - 32.0, viewport_size.x, 32.0), edge_color)
+	draw_rect(Rect2(0.0, viewport_size.y - 74.0, viewport_size.x, 42.0), outer_color)
+	draw_rect(Rect2(0.0, 0.0, 26.0, viewport_size.y), outer_color)
+	draw_rect(Rect2(viewport_size.x - 26.0, 0.0, 26.0, viewport_size.y), outer_color)
