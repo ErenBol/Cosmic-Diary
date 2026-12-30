@@ -93,7 +93,7 @@ func _unhandled_input(event: InputEvent) -> void:
 			var target_boss_level: int = GameState.LEVELS.size() if GameState.current_level == DEBUG_PRIMARY_BOSS_LEVEL else DEBUG_PRIMARY_BOSS_LEVEL
 			GameState.current_level = target_boss_level
 			GameState.add_coins(DEBUG_BOSS_COINS)
-			_restart_run()
+			reset_run_in_memory(true)
 			return
 		var key_event: InputEventKey = event as InputEventKey
 		if key_event != null and key_event.pressed and not key_event.echo:
@@ -139,7 +139,7 @@ func _unhandled_input(event: InputEvent) -> void:
 		elif not _run_finished and not _level_clear_in_progress:
 			_hud.toggle_pause()
 			get_viewport().set_input_as_handled()
-	elif _run_finished:
+	elif _run_finished and not _upgrade_shop.visible:
 		if event.is_action_pressed(&"restart_run"):
 			_continue_run()
 
@@ -200,18 +200,20 @@ func _open_upgrade_shop() -> void:
 func _continue_run() -> void:
 	if not _run_finished:
 		return
+	var advancing_after_win: bool = _won
 	if _won and GameState.current_level == _level_number:
 		var result: Error = GameState.advance_level()
 		if result != OK:
 			push_error("Could not advance the level (%s)." % error_string(result))
 			return
-	_restart_run()
+	reset_run_in_memory(advancing_after_win)
 
 
 func _open_level_select() -> void:
 	_clear_active_spells()
 	_clear_active_mines()
 	_clear_active_hazards()
+	TimeManager.trigger_time_slow(1.0, 0.0)
 	get_tree().paused = false
 	var result: Error = get_tree().change_scene_to_file("res://scenes/ui/level_select.tscn")
 	if result != OK:
@@ -312,7 +314,7 @@ func _restart_run() -> void:
 	reset_run_in_memory()
 
 
-func reset_run_in_memory() -> void:
+func reset_run_in_memory(grant_starting_spell: bool = false) -> void:
 	_run_serial += 1
 	get_tree().paused = false
 	_upgrade_shop.hide()
@@ -336,7 +338,7 @@ func reset_run_in_memory() -> void:
 	if background != null:
 		background.refresh_theme()
 	_run_mod_manager.reset_for_run()
-	_player.reset_for_run()
+	_player.reset_for_run(grant_starting_spell)
 	_score_tracker.reset_for_run(next_level_data)
 	if _hud.has_method("reset_for_run"):
 		_hud.call("reset_for_run")

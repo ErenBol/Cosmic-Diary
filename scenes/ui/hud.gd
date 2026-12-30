@@ -458,7 +458,17 @@ func reset_for_run() -> void:
 	_settings_overlay.hide()
 	_draft_overlay.reset_for_run()
 	_boss_health.hide()
+	if _banner_tween != null and _banner_tween.is_running():
+		_banner_tween.kill()
 	_banner.hide()
+	if _toast_tween != null and _toast_tween.is_running():
+		_toast_tween.kill()
+	_toast_queue.clear()
+	_toast_showing = false
+	_achievement_toast.hide()
+	if _tutorial_tween != null and _tutorial_tween.is_running():
+		_tutorial_tween.kill()
+	_tutorial_hint.hide()
 	_status.show()
 	_spell_bar.show()
 	_hard_badge.visible = GameState.is_hard_mode()

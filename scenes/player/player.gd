@@ -368,7 +368,7 @@ func _publish_weapon() -> void:
 	EventBus.weapon_changed.emit(weapon.display_name, weapon.accent_color, _weapon_remaining)
 
 
-func reset_for_run() -> void:
+func reset_for_run(grant_starting_spell: bool = false) -> void:
 	var ship: ShipData = GameState.get_equipped_ship()
 	_sprite.texture = ship.sprite_texture if ship != null else null
 	if _sprite.texture != null:
@@ -380,6 +380,8 @@ func reset_for_run() -> void:
 	_powerup_duration_mult = GameState.get_powerup_duration_mult()
 	var magnet_circle: CircleShape2D = _magnet_shape.shape
 	magnet_circle.radius = _base_magnet_radius + GameState.get_coin_magnet_bonus() + (ship.magnet_bonus if ship != null else 0.0)
+	if grant_starting_spell and ship != null and not ship.starting_free_spell_id.is_empty():
+		GameState.add_spell_charge(ship.starting_free_spell_id, 1)
 	current_hp = max_hp
 	weapon = BASIC_BLASTER
 	_weapon_remaining = 0.0
