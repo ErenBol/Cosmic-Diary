@@ -3,7 +3,7 @@
 [resource]
 script = ExtResource("1")
 id = "cosmos_master"
-display_name = "COSMOS MASTER"
+display_name = "Cosmos Master"
 description = "Earn 27 campaign stars."
 metric = 8
 target_value = 27

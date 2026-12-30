@@ -19,7 +19,7 @@ var _active_tab: ShopTab = ShopTab.UPGRADES
 
 @onready var _panel: PanelContainer = $Backdrop/Panel
 @onready var _panel_margin: MarginContainer = $Backdrop/Panel/Margin
-@onready var _coins_label: Label = $Backdrop/Panel/Margin/Content/Header/Coins
+@onready var _coins_label: Label = $Backdrop/Panel/Margin/Content/Header/CoinBox/Value
 @onready var _upgrades_tab: Button = $Backdrop/Panel/Margin/Content/Tabs/UpgradesTab
 @onready var _spells_tab: Button = $Backdrop/Panel/Margin/Content/Tabs/SpellsTab
 @onready var _upgrades_list: VBoxContainer = $Backdrop/Panel/Margin/Content/Body/UpgradesList
@@ -157,28 +157,32 @@ func _on_spell_charges_changed(_spell_id: String, _count: int) -> void:
 
 
 func _refresh(total: int) -> void:
-	_coins_label.text = "COINS  %d" % total
+	_coins_label.text = str(total)
 	for data: UpgradeData in GameState.UPGRADE_DEFINITIONS:
 		var row: PanelContainer = _upgrades_list.get_node(NodePath(data.id)) as PanelContainer
 		var level_label: Label = row.get_node("Content/Level") as Label
-		var cost_label: Label = row.get_node("Content/Cost") as Label
+		var cost_icon: TextureRect = row.get_node("Content/CostBox/Icon") as TextureRect
+		var cost_label: Label = row.get_node("Content/CostBox/Cost") as Label
 		var buy: Button = row.get_node("Content/Buy") as Button
 		var current_level: int = GameState.get_upgrade_level(data.id)
 		var maxed: bool = current_level >= data.max_level
 		var cost: int = GameState.get_upgrade_cost(data)
 		level_label.text = "Lv. %d / %d" % [current_level, data.max_level]
-		cost_label.text = "MAXED" if maxed else "%d coins" % cost
+		cost_icon.visible = not maxed
+		cost_label.text = "MAXED" if maxed else str(cost)
 		buy.disabled = maxed or total < cost
 
 	for spell_data: SpellData in GameState.SPELL_DEFINITIONS:
 		var spell_row: PanelContainer = _spells_list.get_node(NodePath(SPELL_ROW_PREFIX + spell_data.spell_id)) as PanelContainer
 		var stock_label: Label = spell_row.get_node("Content/Stock") as Label
-		var cost_label: Label = spell_row.get_node("Content/Cost") as Label
+		var cost_icon: TextureRect = spell_row.get_node("Content/CostBox/Icon") as TextureRect
+		var cost_label: Label = spell_row.get_node("Content/CostBox/Cost") as Label
 		var buy: Button = spell_row.get_node("Content/Buy") as Button
 		var stock: int = GameState.get_spell_charges(spell_data.spell_id)
 		var full: bool = stock >= spell_data.max_charges
 		stock_label.text = "%d / %d" % [stock, spell_data.max_charges]
-		cost_label.text = "FULL" if full else "%d coins" % spell_data.shop_cost
+		cost_icon.visible = not full
+		cost_label.text = "FULL" if full else str(spell_data.shop_cost)
 		buy.disabled = full or total < spell_data.shop_cost
 
 

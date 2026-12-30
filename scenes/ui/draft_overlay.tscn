@@ -57,7 +57,7 @@ horizontal_alignment = 1
 layout_mode = 2
 theme_override_colors/font_color = Color(0.78, 0.85, 0.93, 1)
 theme_override_font_sizes/font_size = 15
-text = "PICK ONE MODIFIER FOR THIS RUN"
+text = "CHOOSE 1"
 horizontal_alignment = 1
 
 [node name="Cards" type="HBoxContainer" parent="SafeMargin/Center/Panel/Margin/Content"]

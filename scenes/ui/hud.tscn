@@ -1,4 +1,4 @@
-[gd_scene load_steps=24 format=3]
+[gd_scene load_steps=26 format=3]
 
 [ext_resource type="Script" path="res://scenes/ui/hud.gd" id="1_hud"]
 [ext_resource type="Theme" path="res://scenes/ui/overlay_theme.tres" id="2_theme"]
@@ -12,6 +12,8 @@
 [ext_resource type="PackedScene" path="res://scenes/ui/settings_overlay.tscn" id="10_settings_overlay"]
 [ext_resource type="Texture2D" path="res://assets/sprites/ui/icon_medal.svg" id="11_medal"]
 [ext_resource type="PackedScene" path="res://scenes/ui/draft_overlay.tscn" id="12_draft_overlay"]
+[ext_resource type="Texture2D" path="res://assets/sprites/pickups/coin.svg" id="13_coin"]
+[ext_resource type="PackedScene" path="res://scenes/ui/how_to_play_overlay.tscn" id="14_how_to_play"]
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_boss_track"]
 bg_color = Color(0.102, 0.125, 0.22, 1)
@@ -184,11 +186,27 @@ layout_mode = 2
 mouse_filter = 2
 theme_override_constants/separation = 18
 
-[node name="Coins" type="Label" parent="TopBar/Content/Center/Stats"]
+[node name="CoinBox" type="HBoxContainer" parent="TopBar/Content/Center/Stats"]
 layout_mode = 2
+size_flags_vertical = 4
+mouse_filter = 2
+theme_override_constants/separation = 6
+
+[node name="Icon" type="TextureRect" parent="TopBar/Content/Center/Stats/CoinBox"]
+custom_minimum_size = Vector2(20, 20)
+layout_mode = 2
+size_flags_vertical = 4
+mouse_filter = 2
+texture = ExtResource("13_coin")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="Value" type="Label" parent="TopBar/Content/Center/Stats/CoinBox"]
+layout_mode = 2
+mouse_filter = 2
 theme_override_colors/font_color = Color(1, 0.82, 0.42, 1)
 theme_override_font_sizes/font_size = 18
-text = "COINS  0"
+text = "0"
 
 [node name="Score" type="Label" parent="TopBar/Content/Center/Stats"]
 layout_mode = 2
@@ -397,30 +415,6 @@ layout_mode = 2
 theme_override_colors/font_color = Color(0.78, 0.85, 0.93, 1)
 theme_override_colors/font_outline_color = Color(0.045, 0.062, 0.09, 1)
 theme_override_constants/outline_size = 5
-
-[node name="TutorialHint" type="PanelContainer" parent="."]
-visible = false
-anchor_left = 0.5
-anchor_top = 1.0
-anchor_right = 0.5
-anchor_bottom = 1.0
-offset_left = -250.0
-offset_top = -126.0
-offset_right = 250.0
-offset_bottom = -86.0
-grow_horizontal = 2
-grow_vertical = 0
-mouse_filter = 2
-theme = ExtResource("2_theme")
-
-[node name="Label" type="Label" parent="TutorialHint"]
-layout_mode = 2
-mouse_filter = 2
-theme_override_colors/font_color = Color(0.92, 0.96, 1, 1)
-theme_override_font_sizes/font_size = 16
-text = "Drag anywhere to fly  •  Tap spells bottom-right"
-horizontal_alignment = 1
-vertical_alignment = 1
 
 [node name="SpellBar" type="HBoxContainer" parent="."]
 anchor_left = 1.0
@@ -785,12 +779,35 @@ theme_override_font_sizes/font_size = 15
 horizontal_alignment = 1
 text = "NEW HIGH SCORE!"
 
-[node name="Details" type="Label" parent="ResultOverlay/Center/Card/Margin/Message/Summary"]
+[node name="DetailsRow" type="HBoxContainer" parent="ResultOverlay/Center/Card/Margin/Message/Summary"]
+layout_mode = 2
+theme_override_constants/separation = 14
+alignment = 1
+
+[node name="ComboDetail" type="Label" parent="ResultOverlay/Center/Card/Margin/Message/Summary/DetailsRow"]
 layout_mode = 2
 theme_override_colors/font_color = Color(0.72, 0.82, 0.92, 1)
 theme_override_font_sizes/font_size = 16
-horizontal_alignment = 1
-text = "MAX COMBO 0  •  COINS +0"
+text = "MAX COMBO  0"
+
+[node name="CoinEarnedBox" type="HBoxContainer" parent="ResultOverlay/Center/Card/Margin/Message/Summary/DetailsRow"]
+layout_mode = 2
+size_flags_vertical = 4
+theme_override_constants/separation = 5
+
+[node name="Icon" type="TextureRect" parent="ResultOverlay/Center/Card/Margin/Message/Summary/DetailsRow/CoinEarnedBox"]
+custom_minimum_size = Vector2(18, 18)
+layout_mode = 2
+size_flags_vertical = 4
+texture = ExtResource("13_coin")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="Value" type="Label" parent="ResultOverlay/Center/Card/Margin/Message/Summary/DetailsRow/CoinEarnedBox"]
+layout_mode = 2
+theme_override_colors/font_color = Color(1, 0.82, 0.42, 1)
+theme_override_font_sizes/font_size = 16
+text = "+0"
 
 [node name="ProgressBox" type="VBoxContainer" parent="ResultOverlay/Center/Card/Margin/Message"]
 visible = false
@@ -932,6 +949,12 @@ icon = ExtResource("9_settings")
 expand_icon = true
 text = "Settings"
 
+[node name="HowToPlay" type="Button" parent="PauseOverlay/Center/Panel/Margin/Layout/Buttons"]
+custom_minimum_size = Vector2(0, 48)
+layout_mode = 2
+focus_mode = 0
+text = "How to Play"
+
 [node name="Restart" type="Button" parent="PauseOverlay/Center/Panel/Margin/Layout/Buttons"]
 custom_minimum_size = Vector2(0, 48)
 layout_mode = 2
@@ -968,3 +991,5 @@ theme_override_constants/separation = 8
 [node name="DraftOverlay" parent="." instance=ExtResource("12_draft_overlay")]
 
 [node name="SettingsOverlay" parent="." instance=ExtResource("10_settings_overlay")]
+
+[node name="HowToPlayOverlay" parent="." instance=ExtResource("14_how_to_play")]

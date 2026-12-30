@@ -13,17 +13,20 @@ var _bob_tween: Tween
 @onready var _play_button: Button = $UI/Panel/Margin/Content/Play
 @onready var _shop_button: Button = $UI/Panel/Margin/Content/Shop
 @onready var _hangar_button: Button = $UI/Panel/Margin/Content/Hangar
+@onready var _how_to_play_button: Button = $UI/Panel/Margin/Content/BottomButtons/HowToPlay
 @onready var _audio_button: Button = $UI/Panel/Margin/Content/BottomButtons/Audio
 @onready var _settings_button: Button = $UI/Panel/Margin/Content/BottomButtons/Settings
 @onready var _upgrade_shop: UpgradeShop = $UpgradeShop
 @onready var _settings_overlay: SettingsOverlay = $SettingsOverlay
 @onready var _hangar_overlay: HangarOverlay = $HangarOverlay
+@onready var _how_to_play_overlay: HowToPlayOverlay = $HowToPlayOverlay
 
 
 func _ready() -> void:
 	_play_button.pressed.connect(_open_level_select)
 	_shop_button.pressed.connect(_open_shop)
 	_hangar_button.pressed.connect(_open_hangar)
+	_how_to_play_button.pressed.connect(_open_how_to_play)
 	_audio_button.pressed.connect(_toggle_audio)
 	_settings_button.pressed.connect(_open_settings)
 	EventBus.ship_equipped.connect(_on_ship_equipped)
@@ -37,7 +40,9 @@ func _ready() -> void:
 
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_WM_GO_BACK_REQUEST:
-		if _settings_overlay.visible:
+		if _how_to_play_overlay.visible:
+			_how_to_play_overlay.close_overlay()
+		elif _settings_overlay.visible:
 			_settings_overlay.close_overlay()
 		elif _hangar_overlay.visible:
 			_hangar_overlay.close_overlay()
@@ -49,7 +54,10 @@ func _notification(what: int) -> void:
 
 func _unhandled_input(event: InputEvent) -> void:
 	if event.is_action_pressed(&"ui_cancel"):
-		if _settings_overlay.visible:
+		if _how_to_play_overlay.visible:
+			_how_to_play_overlay.close_overlay()
+			get_viewport().set_input_as_handled()
+		elif _settings_overlay.visible:
 			_settings_overlay.close_overlay()
 			get_viewport().set_input_as_handled()
 		elif _hangar_overlay.visible:
@@ -66,8 +74,8 @@ func _apply_safe_area() -> void:
 	var y_shift: float = (safe.y - safe.w) * 0.5
 	_panel.offset_left = 0.0
 	_panel.offset_right = -safe.z
-	_panel.offset_top = -256.0 + y_shift
-	_panel.offset_bottom = 256.0 + y_shift
+	_panel.offset_top = -232.0 + y_shift
+	_panel.offset_bottom = 232.0 + y_shift
 	UISafeArea.apply_to_margin_container(_panel_margin, Vector4(36.0, 28.0, 36.0, 28.0), get_viewport())
 
 	var preview_x: float = maxf(safe.x + 120.0, viewport_size.x * 0.22)
@@ -103,6 +111,11 @@ func _open_hangar() -> void:
 	_hangar_overlay.open()
 
 
+func _open_how_to_play() -> void:
+	AudioManager.play_sfx("ui_click")
+	_how_to_play_overlay.open()
+
+
 func _on_ship_equipped(_ship_id: String) -> void:
 	_refresh_ship_preview()
 
@@ -123,7 +136,7 @@ func _refresh_ship_preview() -> void:
 
 func _refresh_hangar_badge() -> void:
 	var unclaimed: int = GameState.get_unclaimed_achievement_count()
-	_hangar_button.text = "HANGAR & MEDALS (%d)" % unclaimed if unclaimed > 0 else "HANGAR & MEDALS"
+	_hangar_button.text = "HANGAR (%d)" % unclaimed if unclaimed > 0 else "HANGAR"
 
 
 func _toggle_audio() -> void:

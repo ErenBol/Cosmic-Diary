@@ -3,7 +3,7 @@
 [resource]
 script = ExtResource("1")
 id = "dreadnought_crusher"
-display_name = "DREADNOUGHT CRUSHER"
+display_name = "Dreadnought Crusher"
 description = "Defeat the Cheddar Dreadnought."
 metric = 9
 target_value = 1

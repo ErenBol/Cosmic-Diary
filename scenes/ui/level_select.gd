@@ -20,9 +20,9 @@ const MUTED_SLATE: Color = Color("#334155")
 const BOSS_CORAL: Color = Color("#FF5C77")
 const GOLD: Color = Color("#FFD166")
 const HINT_NORMAL_COLOR: Color = Color(0.58, 0.66, 0.78, 1.0)
-const EASY_HINT_TEXT: String = "EASY MODE ACTIVE  •  +1 Max HP  •  0.72x Enemy HP  •  Calmer Projectiles & Hazards"
-const NORMAL_HINT_TEXT: String = "Drag anywhere to explore the star chart. Tap an unlocked planet to launch."
-const HARD_HINT_TEXT: String = "HARD MODE ACTIVE  •  1.45x Enemy HP  •  Faster Hazards  •  1.5x Coins & Score"
+const EASY_HINT_TEXT: String = "+1 Max HP  •  0.72x Enemy HP  •  Calmer Projectiles & Hazards"
+const HARD_HINT_TEXT: String = "1.45x Enemy HP  •  Faster Hazards  •  1.5x Coins & Score"
+const TOP_BAR_NORMAL_ACCENT: Color = Color(0.231, 0.275, 0.459, 0.85)
 const LOCKED_PLANET_TINT: Color = Color(0.36, 0.40, 0.54, 0.76)
 const UNEARNED_STAR_TINT: Color = Color(0.24, 0.28, 0.40, 0.65)
 
@@ -51,11 +51,12 @@ var _initial_focus_done: bool = false
 
 @onready var _background: ScrollingBackground = $ScrollingBackground
 @onready var _top_bar: PanelContainer = $TopBar
+@onready var _top_bar_accent: ColorRect = $TopBarAccent
 @onready var _map_viewport: Control = $MapViewport
 @onready var _map_canvas: Control = $MapViewport/MapCanvas
 @onready var _hint_label: Label = $Hint
 @onready var _stars_button: Button = $TopBar/Content/Stars
-@onready var _coins_label: Label = $TopBar/Content/Coins
+@onready var _coins_label: Label = $TopBar/Content/CoinBox/Value
 @onready var _back_button: Button = $TopBar/Content/Back
 @onready var _difficulty_button: Button = $TopBar/Content/Difficulty
 @onready var _hangar_button: Button = $TopBar/Content/Hangar
@@ -130,10 +131,16 @@ func _apply_safe_area() -> void:
 	_top_bar.offset_right = -safe.z
 	_top_bar.offset_bottom = TOP_BAR_HEIGHT + safe.y
 
+	_top_bar_accent.offset_left = safe.x
+	_top_bar_accent.offset_right = -safe.z
+	_top_bar_accent.offset_top = TOP_BAR_HEIGHT - 2.0 + safe.y
+	_top_bar_accent.offset_bottom = TOP_BAR_HEIGHT + safe.y
+
+	var bottom_pad: float = 40.0 if _hint_label.visible else 12.0
 	_map_viewport.offset_left = safe.x
 	_map_viewport.offset_right = -safe.z
 	_map_viewport.offset_top = TOP_BAR_HEIGHT + 4.0 + safe.y
-	_map_viewport.offset_bottom = -40.0 - safe.w
+	_map_viewport.offset_bottom = -bottom_pad - safe.w
 
 	_hint_label.offset_top = -34.0 - safe.w
 	_hint_label.offset_bottom = -8.0 - safe.w
@@ -430,7 +437,7 @@ func _on_level_pressed(index: int) -> void:
 
 
 func _on_coins_changed(total: int) -> void:
-	_coins_label.text = "COINS  %d" % total
+	_coins_label.text = str(total)
 
 
 func _go_back() -> void:
@@ -492,8 +499,7 @@ func _refresh_difficulty_button(rebuild_map: bool = false) -> void:
 	var bg_hover: Color = Color(0.13, 0.20, 0.32, 0.96)
 	var bg_pressed: Color = Color(0.08, 0.12, 0.20, 0.98)
 	var text_color: Color = Color("#F8FAFC")
-	var hint_text: String = NORMAL_HINT_TEXT
-	var hint_color: Color = HINT_NORMAL_COLOR
+	var accent_color: Color = TOP_BAR_NORMAL_ACCENT
 	match difficulty:
 		GameState.Difficulty.EASY:
 			_difficulty_button.text = "EASY"
@@ -502,8 +508,10 @@ func _refresh_difficulty_button(rebuild_map: bool = false) -> void:
 			bg_hover = Color(0.11, 0.32, 0.26, 0.98)
 			bg_pressed = Color(0.06, 0.19, 0.15, 0.98)
 			text_color = EASY_SOFT_TEXT
-			hint_text = EASY_HINT_TEXT
-			hint_color = EASY_SOFT_TEXT
+			accent_color = EASY_MINT
+			_hint_label.text = EASY_HINT_TEXT
+			_hint_label.add_theme_color_override("font_color", EASY_SOFT_TEXT)
+			_hint_label.show()
 		GameState.Difficulty.HARD:
 			_difficulty_button.text = "HARD 1.5x"
 			border_color = BOSS_CORAL
@@ -511,19 +519,22 @@ func _refresh_difficulty_button(rebuild_map: bool = false) -> void:
 			bg_hover = Color(0.40, 0.14, 0.22, 0.98)
 			bg_pressed = Color(0.24, 0.08, 0.14, 0.98)
 			text_color = GOLD
-			hint_text = HARD_HINT_TEXT
-			hint_color = GOLD
+			accent_color = BOSS_CORAL
+			_hint_label.text = HARD_HINT_TEXT
+			_hint_label.add_theme_color_override("font_color", GOLD)
+			_hint_label.show()
 		_:
 			_difficulty_button.text = "NORMAL"
+			_hint_label.hide()
 	_difficulty_button.add_theme_stylebox_override("normal", _make_difficulty_style(bg_normal, border_color))
 	_difficulty_button.add_theme_stylebox_override("hover", _make_difficulty_style(bg_hover, border_color.lightened(0.15)))
 	_difficulty_button.add_theme_stylebox_override("pressed", _make_difficulty_style(bg_pressed, border_color))
 	_difficulty_button.add_theme_color_override("font_color", text_color)
 	_difficulty_button.add_theme_color_override("font_hover_color", text_color)
 	_difficulty_button.add_theme_color_override("font_pressed_color", text_color)
-	_hint_label.text = hint_text
-	_hint_label.add_theme_color_override("font_color", hint_color)
+	_top_bar_accent.color = accent_color
 	_background.set_difficulty_visual(difficulty)
+	_apply_safe_area()
 	if rebuild_map:
 		_build_level_map()
 		_update_scroll_bounds(false)

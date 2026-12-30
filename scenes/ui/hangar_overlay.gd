@@ -4,6 +4,7 @@ extends CanvasLayer
 enum HangarTab { SHIPS, MEDALS }
 
 const MEDAL_ICON: Texture2D = preload("res://assets/sprites/ui/icon_medal.svg")
+const COIN_ICON: Texture2D = preload("res://assets/sprites/pickups/coin.svg")
 const ACTIVE_TAB_BG: Color = Color("#2EC4B6")
 const ACTIVE_TAB_HOVER: Color = Color("#3CD6C7")
 const ACTIVE_TAB_TEXT: Color = Color("#0E131C")
@@ -22,13 +23,12 @@ var _active_tab: HangarTab = HangarTab.SHIPS
 @onready var _panel: PanelContainer = $Backdrop/Panel
 @onready var _panel_margin: MarginContainer = $Backdrop/Panel/Margin
 @onready var _stars_label: Label = $Backdrop/Panel/Margin/Content/Header/Stars
-@onready var _coins_label: Label = $Backdrop/Panel/Margin/Content/Header/Coins
+@onready var _coins_label: Label = $Backdrop/Panel/Margin/Content/Header/CoinBox/Value
 @onready var _ships_tab: Button = $Backdrop/Panel/Margin/Content/Tabs/ShipsTab
 @onready var _medals_tab: Button = $Backdrop/Panel/Margin/Content/Tabs/MedalsTab
 @onready var _ships_grid: GridContainer = $Backdrop/Panel/Margin/Content/Body/ShipsGrid
 @onready var _medals_scroll: ScrollContainer = $Backdrop/Panel/Margin/Content/Body/MedalsScroll
 @onready var _medals_list: VBoxContainer = $Backdrop/Panel/Margin/Content/Body/MedalsScroll/MedalsList
-@onready var _footer_hint: Label = $Backdrop/Panel/Margin/Content/Footer/Hint
 @onready var _close_button: Button = $Backdrop/Panel/Margin/Content/Footer/Close
 
 
@@ -89,11 +89,6 @@ func _set_active_tab(tab: HangarTab) -> void:
 	_active_tab = tab
 	_ships_grid.visible = tab == HangarTab.SHIPS
 	_medals_scroll.visible = tab == HangarTab.MEDALS
-	_footer_hint.text = (
-		"Earn stars to unlock ships for free, or buy early with coins."
-		if tab == HangarTab.SHIPS
-		else "Complete pilot milestones to claim bonus coins and free spells."
-	)
 	_style_tab_button(_ships_tab, tab == HangarTab.SHIPS)
 	_style_tab_button(_medals_tab, tab == HangarTab.MEDALS)
 
@@ -128,7 +123,7 @@ func _on_string_state_updated(_value: String) -> void:
 
 func _refresh_all() -> void:
 	_stars_label.text = "★ %d / %d" % [GameState.get_total_stars(), GameState.get_max_total_stars()]
-	_coins_label.text = "COINS  %d" % GameState.coins
+	_coins_label.text = str(GameState.coins)
 	var unclaimed: int = GameState.get_unclaimed_achievement_count()
 	_medals_tab.text = "MEDALS (%d)" % unclaimed if unclaimed > 0 else "MEDALS"
 	_rebuild_ships()
@@ -194,16 +189,16 @@ func _rebuild_ships() -> void:
 		var req_label: Label = Label.new()
 		req_label.add_theme_font_size_override("font_size", 13)
 		if equipped:
-			req_label.text = "ACTIVE STARFIGHTER"
+			req_label.text = "ACTIVE"
 			req_label.add_theme_color_override("font_color", ship.accent_color)
 		elif unlocked:
 			req_label.text = "UNLOCKED"
 			req_label.add_theme_color_override("font_color", Color("#94A3B8"))
 		elif free_by_stars:
-			req_label.text = "STAR MILESTONE REACHED — FREE!"
+			req_label.text = "FREE UNLOCK!"
 			req_label.add_theme_color_override("font_color", CLAIMABLE_BORDER)
 		else:
-			req_label.text = "FREE at %d ★   •   or %d Coins" % [ship.unlock_stars, ship.unlock_cost]
+			req_label.text = "FREE at %d ★" % ship.unlock_stars
 			req_label.add_theme_color_override("font_color", Color("#FFD166"))
 		info.add_child(req_label)
 
@@ -220,7 +215,9 @@ func _rebuild_ships() -> void:
 			action.text = "CLAIM FREE ★"
 			action.pressed.connect(_on_unlock_ship_pressed.bind(ship))
 		else:
-			action.text = "UNLOCK (%d)" % ship.unlock_cost
+			action.icon = COIN_ICON
+			action.expand_icon = true
+			action.text = "%d" % ship.unlock_cost
 			action.disabled = GameState.coins < ship.unlock_cost
 			action.pressed.connect(_on_unlock_ship_pressed.bind(ship))
 		AudioManager.bind_disabled_sfx(action)
@@ -308,14 +305,36 @@ func _rebuild_medals() -> void:
 		bar.add_theme_stylebox_override("fill", fill)
 		details.add_child(bar)
 
-		var reward_label: Label = Label.new()
-		reward_label.custom_minimum_size = Vector2(150.0, 0.0)
-		reward_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-		reward_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-		reward_label.add_theme_font_size_override("font_size", 15)
-		reward_label.add_theme_color_override("font_color", Color("#FFD166"))
-		reward_label.text = _format_reward(data)
-		row.add_child(reward_label)
+		var reward_col: VBoxContainer = VBoxContainer.new()
+		reward_col.custom_minimum_size = Vector2(124.0, 0.0)
+		reward_col.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		reward_col.add_theme_constant_override("separation", 2)
+		if data.reward_coins > 0:
+			var coin_row: HBoxContainer = HBoxContainer.new()
+			coin_row.alignment = BoxContainer.ALIGNMENT_END
+			coin_row.add_theme_constant_override("separation", 5)
+			var coin_icon: TextureRect = TextureRect.new()
+			coin_icon.custom_minimum_size = Vector2(16.0, 16.0)
+			coin_icon.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+			coin_icon.texture = COIN_ICON
+			coin_icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+			coin_icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+			coin_row.add_child(coin_icon)
+			var coin_text: Label = Label.new()
+			coin_text.text = "+%d" % data.reward_coins
+			coin_text.add_theme_font_size_override("font_size", 15)
+			coin_text.add_theme_color_override("font_color", Color("#FFD166"))
+			coin_row.add_child(coin_text)
+			reward_col.add_child(coin_row)
+		var spell_reward: String = _format_spell_reward(data)
+		if not spell_reward.is_empty():
+			var spell_label: Label = Label.new()
+			spell_label.text = spell_reward
+			spell_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+			spell_label.add_theme_font_size_override("font_size", 14)
+			spell_label.add_theme_color_override("font_color", Color("#93C5FD"))
+			reward_col.add_child(spell_label)
+		row.add_child(reward_col)
 
 		var action: Button = Button.new()
 		action.custom_minimum_size = Vector2(118.0, 46.0)
@@ -334,21 +353,18 @@ func _rebuild_medals() -> void:
 		row.add_child(action)
 
 
-func _format_reward(data: AchievementData) -> String:
-	var parts: Array[String] = []
-	if data.reward_coins > 0:
-		parts.append("+%d Coins" % data.reward_coins)
-	if not data.reward_spell_id.is_empty() and data.reward_spell_count > 0:
-		var spell_name: String = "Spell"
-		match data.reward_spell_id:
-			"nova_bomb":
-				spell_name = "Nova"
-			"emp_zap":
-				spell_name = "EMP"
-			"orbital_wingman":
-				spell_name = "Wingman"
-		parts.append("+%d %s" % [data.reward_spell_count, spell_name])
-	return "\n".join(parts)
+func _format_spell_reward(data: AchievementData) -> String:
+	if data.reward_spell_id.is_empty() or data.reward_spell_count <= 0:
+		return ""
+	var spell_name: String = "Spell"
+	match data.reward_spell_id:
+		"nova_bomb":
+			spell_name = "Nova"
+		"emp_zap":
+			spell_name = "EMP"
+		"orbital_wingman":
+			spell_name = "Wingman"
+	return "+%d %s" % [data.reward_spell_count, spell_name]
 
 
 func _on_equip_ship_pressed(ship_id: String) -> void:

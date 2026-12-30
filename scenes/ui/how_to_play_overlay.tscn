@@ -1,0 +1,232 @@
+[gd_scene load_steps=8 format=3]
+
+[ext_resource type="Script" path="res://scenes/ui/how_to_play_overlay.gd" id="1_script"]
+[ext_resource type="Theme" path="res://scenes/ui/overlay_theme.tres" id="2_theme"]
+[ext_resource type="Texture2D" path="res://assets/sprites/ui/spell_nova_bomb.svg" id="3_spell"]
+[ext_resource type="Texture2D" path="res://assets/sprites/pickups/coin.svg" id="4_coin"]
+[ext_resource type="Texture2D" path="res://assets/sprites/ui/icon_star.svg" id="5_star"]
+[ext_resource type="Texture2D" path="res://assets/sprites/ui/icon_medal.svg" id="6_medal"]
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_card"]
+content_margin_left = 16.0
+content_margin_top = 14.0
+content_margin_right = 16.0
+content_margin_bottom = 14.0
+bg_color = Color(0.102, 0.125, 0.22, 0.94)
+corner_radius_top_left = 12
+corner_radius_top_right = 12
+corner_radius_bottom_right = 12
+corner_radius_bottom_left = 12
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.231, 0.275, 0.459, 1)
+
+[node name="HowToPlayOverlay" type="CanvasLayer"]
+process_mode = 3
+layer = 4
+visible = false
+script = ExtResource("1_script")
+
+[node name="Backdrop" type="ColorRect" parent="."]
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+color = Color(0.019, 0.026, 0.043, 0.90)
+
+[node name="Panel" type="PanelContainer" parent="Backdrop"]
+layout_mode = 1
+anchor_left = 0.12
+anchor_top = 0.5
+anchor_right = 0.88
+anchor_bottom = 0.5
+offset_top = -276.0
+offset_bottom = 276.0
+grow_horizontal = 2
+theme = ExtResource("2_theme")
+
+[node name="Margin" type="MarginContainer" parent="Backdrop/Panel"]
+layout_mode = 2
+theme_override_constants/margin_left = 26
+theme_override_constants/margin_top = 20
+theme_override_constants/margin_right = 26
+theme_override_constants/margin_bottom = 20
+
+[node name="Content" type="VBoxContainer" parent="Backdrop/Panel/Margin"]
+layout_mode = 2
+theme_override_constants/separation = 16
+
+[node name="Title" type="Label" parent="Backdrop/Panel/Margin/Content"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.95, 0.98, 1, 1)
+theme_override_font_sizes/font_size = 28
+text = "HOW TO PLAY"
+horizontal_alignment = 1
+
+[node name="Grid" type="GridContainer" parent="Backdrop/Panel/Margin/Content"]
+layout_mode = 2
+size_flags_vertical = 3
+theme_override_constants/h_separation = 14
+theme_override_constants/v_separation = 14
+columns = 2
+
+[node name="ControlsCard" type="PanelContainer" parent="Backdrop/Panel/Margin/Content/Grid"]
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 3
+theme_override_styles/panel = SubResource("StyleBoxFlat_card")
+
+[node name="Row" type="HBoxContainer" parent="Backdrop/Panel/Margin/Content/Grid/ControlsCard"]
+layout_mode = 2
+theme_override_constants/separation = 14
+
+[node name="Icon" type="TextureRect" parent="Backdrop/Panel/Margin/Content/Grid/ControlsCard/Row"]
+custom_minimum_size = Vector2(54, 54)
+layout_mode = 2
+size_flags_vertical = 4
+texture = ExtResource("3_spell")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="Text" type="VBoxContainer" parent="Backdrop/Panel/Margin/Content/Grid/ControlsCard/Row"]
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 4
+theme_override_constants/separation = 4
+
+[node name="Heading" type="Label" parent="Backdrop/Panel/Margin/Content/Grid/ControlsCard/Row/Text"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.18, 0.769, 0.714, 1)
+theme_override_font_sizes/font_size = 19
+text = "Controls & Spells"
+
+[node name="Body" type="Label" parent="Backdrop/Panel/Margin/Content/Grid/ControlsCard/Row/Text"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.82, 0.87, 0.94, 1)
+theme_override_font_sizes/font_size = 15
+text = "Drag anywhere to steer; ship auto-fires.
+Tap bottom-right spells when charged."
+autowrap_mode = 3
+
+[node name="GrazeCard" type="PanelContainer" parent="Backdrop/Panel/Margin/Content/Grid"]
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 3
+theme_override_styles/panel = SubResource("StyleBoxFlat_card")
+
+[node name="Row" type="HBoxContainer" parent="Backdrop/Panel/Margin/Content/Grid/GrazeCard"]
+layout_mode = 2
+theme_override_constants/separation = 14
+
+[node name="Icon" type="TextureRect" parent="Backdrop/Panel/Margin/Content/Grid/GrazeCard/Row"]
+custom_minimum_size = Vector2(54, 54)
+layout_mode = 2
+size_flags_vertical = 4
+texture = ExtResource("4_coin")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="Text" type="VBoxContainer" parent="Backdrop/Panel/Margin/Content/Grid/GrazeCard/Row"]
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 4
+theme_override_constants/separation = 4
+
+[node name="Heading" type="Label" parent="Backdrop/Panel/Margin/Content/Grid/GrazeCard/Row/Text"]
+layout_mode = 2
+theme_override_colors/font_color = Color(1, 0.82, 0.42, 1)
+theme_override_font_sizes/font_size = 19
+text = "Graze & Combo"
+
+[node name="Body" type="Label" parent="Backdrop/Panel/Margin/Content/Grid/GrazeCard/Row/Text"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.82, 0.87, 0.94, 1)
+theme_override_font_sizes/font_size = 15
+text = "Skim near bullets & meteors for GRAZE score and bonus coins. Chain kills up to 5x."
+autowrap_mode = 3
+
+[node name="DraftCard" type="PanelContainer" parent="Backdrop/Panel/Margin/Content/Grid"]
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 3
+theme_override_styles/panel = SubResource("StyleBoxFlat_card")
+
+[node name="Row" type="HBoxContainer" parent="Backdrop/Panel/Margin/Content/Grid/DraftCard"]
+layout_mode = 2
+theme_override_constants/separation = 14
+
+[node name="Icon" type="TextureRect" parent="Backdrop/Panel/Margin/Content/Grid/DraftCard/Row"]
+custom_minimum_size = Vector2(54, 54)
+layout_mode = 2
+size_flags_vertical = 4
+texture = ExtResource("5_star")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="Text" type="VBoxContainer" parent="Backdrop/Panel/Margin/Content/Grid/DraftCard/Row"]
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 4
+theme_override_constants/separation = 4
+
+[node name="Heading" type="Label" parent="Backdrop/Panel/Margin/Content/Grid/DraftCard/Row/Text"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.376, 0.647, 0.98, 1)
+theme_override_font_sizes/font_size = 19
+text = "Dairy Drafts & Synergies"
+
+[node name="Body" type="Label" parent="Backdrop/Panel/Margin/Content/Grid/DraftCard/Row/Text"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.82, 0.87, 0.94, 1)
+theme_override_font_sizes/font_size = 15
+text = "Clear Waves 2 & 4 to pick run mods.
+Match 2 tags to unlock an Overdrive Synergy."
+autowrap_mode = 3
+
+[node name="ProgressCard" type="PanelContainer" parent="Backdrop/Panel/Margin/Content/Grid"]
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 3
+theme_override_styles/panel = SubResource("StyleBoxFlat_card")
+
+[node name="Row" type="HBoxContainer" parent="Backdrop/Panel/Margin/Content/Grid/ProgressCard"]
+layout_mode = 2
+theme_override_constants/separation = 14
+
+[node name="Icon" type="TextureRect" parent="Backdrop/Panel/Margin/Content/Grid/ProgressCard/Row"]
+custom_minimum_size = Vector2(54, 54)
+layout_mode = 2
+size_flags_vertical = 4
+texture = ExtResource("6_medal")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="Text" type="VBoxContainer" parent="Backdrop/Panel/Margin/Content/Grid/ProgressCard/Row"]
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 4
+theme_override_constants/separation = 4
+
+[node name="Heading" type="Label" parent="Backdrop/Panel/Margin/Content/Grid/ProgressCard/Row/Text"]
+layout_mode = 2
+theme_override_colors/font_color = Color(1, 0.361, 0.467, 1)
+theme_override_font_sizes/font_size = 19
+text = "Ships, Medals & Modes"
+
+[node name="Body" type="Label" parent="Backdrop/Panel/Margin/Content/Grid/ProgressCard/Row/Text"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.82, 0.87, 0.94, 1)
+theme_override_font_sizes/font_size = 15
+text = "Earn stars to unlock ships free in Hangar.
+Switch EASY / NORMAL / HARD on the map."
+autowrap_mode = 3
+
+[node name="Close" type="Button" parent="Backdrop/Panel/Margin/Content"]
+custom_minimum_size = Vector2(180, 50)
+layout_mode = 2
+size_flags_horizontal = 4
+focus_mode = 0
+text = "Close"

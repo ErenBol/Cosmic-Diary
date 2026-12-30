@@ -29,7 +29,6 @@ var _double_attack_remaining: float = 0.0
 var _time_slow_remaining: float = 0.0
 var _weapon_remaining: float = 0.0
 var _banner_tween: Tween
-var _tutorial_tween: Tween
 var _toast_tween: Tween
 var _toast_queue: Array[AchievementData] = []
 var _toast_showing: bool = false
@@ -43,7 +42,7 @@ var _combo_active: bool = false
 @onready var _top_bar: PanelContainer = $TopBar
 @onready var _hearts_container: HBoxContainer = $TopBar/Content/Left/Hearts
 @onready var _health_numeric: Label = $TopBar/Content/Left/HealthNumeric
-@onready var _coin_label: Label = $TopBar/Content/Center/Stats/Coins
+@onready var _coin_label: Label = $TopBar/Content/Center/Stats/CoinBox/Value
 @onready var _score_label: Label = $TopBar/Content/Center/Stats/Score
 @onready var _combo_box: VBoxContainer = $TopBar/Content/Center/Stats/ComboBox
 @onready var _combo_label: Label = $TopBar/Content/Center/Stats/ComboBox/Combo
@@ -59,7 +58,6 @@ var _combo_active: bool = false
 @onready var _weapon_swatch: ColorRect = $CombatStatus/Weapon/Swatch
 @onready var _weapon_name_label: Label = $CombatStatus/Weapon/WeaponName
 @onready var _weapon_countdown: Label = $CombatStatus/Weapon/Countdown
-@onready var _tutorial_hint: PanelContainer = $TutorialHint
 @onready var _boss_health: VBoxContainer = $BossHealth
 @onready var _boss_name_label: Label = $BossHealth/BossName
 @onready var _boss_health_bar: ProgressBar = $BossHealth/Bar
@@ -75,7 +73,8 @@ var _combo_active: bool = false
 @onready var _result_star_3: TextureRect = $ResultOverlay/Center/Card/Margin/Message/Stars/Star3
 @onready var _result_score: Label = $ResultOverlay/Center/Card/Margin/Message/Summary/Score
 @onready var _result_best_badge: Label = $ResultOverlay/Center/Card/Margin/Message/Summary/BestBadge
-@onready var _result_details: Label = $ResultOverlay/Center/Card/Margin/Message/Summary/Details
+@onready var _result_combo_detail: Label = $ResultOverlay/Center/Card/Margin/Message/Summary/DetailsRow/ComboDetail
+@onready var _result_coins_earned: Label = $ResultOverlay/Center/Card/Margin/Message/Summary/DetailsRow/CoinEarnedBox/Value
 @onready var _progress_box: VBoxContainer = $ResultOverlay/Center/Card/Margin/Message/ProgressBox
 @onready var _progress_title: Label = $ResultOverlay/Center/Card/Margin/Message/ProgressBox/Header/Title
 @onready var _progress_new_best: Label = $ResultOverlay/Center/Card/Margin/Message/ProgressBox/Header/NewBestReach
@@ -94,11 +93,13 @@ var _combo_active: bool = false
 @onready var _pause_overlay: ColorRect = $PauseOverlay
 @onready var _resume_button: Button = $PauseOverlay/Center/Panel/Margin/Layout/Buttons/Resume
 @onready var _pause_settings_button: Button = $PauseOverlay/Center/Panel/Margin/Layout/Buttons/Settings
+@onready var _pause_how_to_play_button: Button = $PauseOverlay/Center/Panel/Margin/Layout/Buttons/HowToPlay
 @onready var _restart_button: Button = $PauseOverlay/Center/Panel/Margin/Layout/Buttons/Restart
 @onready var _pause_level_select_button: Button = $PauseOverlay/Center/Panel/Margin/Layout/Buttons/LevelSelect
 @onready var _pause_mods_list: VBoxContainer = $PauseOverlay/Center/Panel/Margin/Layout/ActiveDairies/ModsList
 @onready var _draft_overlay: DraftOverlay = $DraftOverlay
 @onready var _settings_overlay: SettingsOverlay = $SettingsOverlay
+@onready var _how_to_play_overlay: HowToPlayOverlay = $HowToPlayOverlay
 
 
 func _ready() -> void:
@@ -129,6 +130,7 @@ func _ready() -> void:
 	_mute_button.pressed.connect(_on_mute_pressed)
 	_resume_button.pressed.connect(_on_resume_pressed)
 	_pause_settings_button.pressed.connect(_on_pause_settings_pressed)
+	_pause_how_to_play_button.pressed.connect(_on_pause_how_to_play_pressed)
 	_restart_button.pressed.connect(_restart_level)
 	_pause_level_select_button.pressed.connect(_on_level_select_pressed)
 	_spell_buttons = {
@@ -146,7 +148,6 @@ func _ready() -> void:
 	_refresh_difficulty_badge()
 	get_viewport().size_changed.connect(_apply_safe_area)
 	_apply_safe_area()
-	_maybe_show_tutorial_hint()
 
 
 func _apply_safe_area() -> void:
@@ -174,24 +175,6 @@ func _apply_safe_area() -> void:
 
 	_boss_health.offset_top = -32.0 - safe.w
 	_boss_health.offset_bottom = -5.0 - safe.w
-
-	_tutorial_hint.offset_top = -126.0 - safe.w
-	_tutorial_hint.offset_bottom = -86.0 - safe.w
-
-
-func _maybe_show_tutorial_hint() -> void:
-	if DisplayServer.get_name() == "headless":
-		return
-	if GameState.current_level != 1 or GameState.has_seen_tutorial():
-		return
-	GameState.mark_tutorial_seen()
-	_tutorial_hint.modulate.a = 0.0
-	_tutorial_hint.show()
-	_tutorial_tween = create_tween()
-	_tutorial_tween.tween_property(_tutorial_hint, "modulate:a", 1.0, 0.3)
-	_tutorial_tween.tween_interval(3.6)
-	_tutorial_tween.tween_property(_tutorial_hint, "modulate:a", 0.0, 0.4)
-	_tutorial_tween.tween_callback(_tutorial_hint.hide)
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -258,7 +241,7 @@ func _ensure_heart_slots(count: int) -> void:
 
 
 func _on_coins_changed(total: int) -> void:
-	_coin_label.text = "COINS  %d" % total
+	_coin_label.text = str(total)
 
 
 func _on_score_changed(score: int, _combo: int, multiplier: int) -> void:
@@ -315,7 +298,8 @@ func _apply_summary_to_card() -> void:
 
 	_result_score.text = "SCORE  %d" % score
 	_result_best_badge.visible = is_new_best and score > 0
-	_result_details.text = "MAX COMBO  %d   •   COINS  +%d" % [max_combo, coins_earned]
+	_result_combo_detail.text = "MAX COMBO  %d" % max_combo
+	_result_coins_earned.text = "+%d" % coins_earned
 
 
 func _on_wave_started(wave_number: int, wave_count: int) -> void:
@@ -435,7 +419,6 @@ func _show_result(message: String) -> void:
 	_status.hide()
 	_boss_health.hide()
 	_spell_bar.hide()
-	_tutorial_hint.hide()
 	_result_label.text = message
 	_apply_summary_to_card()
 	_overlay.show()
@@ -457,6 +440,7 @@ func reset_for_run() -> void:
 	_progress_box.hide()
 	_pause_overlay.hide()
 	_settings_overlay.hide()
+	_how_to_play_overlay.hide()
 	_draft_overlay.reset_for_run()
 	_boss_health.hide()
 	if _banner_tween != null and _banner_tween.is_running():
@@ -467,9 +451,6 @@ func reset_for_run() -> void:
 	_toast_queue.clear()
 	_toast_showing = false
 	_achievement_toast.hide()
-	if _tutorial_tween != null and _tutorial_tween.is_running():
-		_tutorial_tween.kill()
-	_tutorial_hint.hide()
 	_status.show()
 	_spell_bar.show()
 	_refresh_difficulty_badge()
@@ -590,6 +571,9 @@ func _refresh_mute_button() -> void:
 
 
 func toggle_pause() -> void:
+	if _how_to_play_overlay.visible:
+		_how_to_play_overlay.close_overlay()
+		return
 	if _settings_overlay.visible:
 		_settings_overlay.close_overlay()
 		return
@@ -613,7 +597,7 @@ func _refresh_pause_dairies() -> void:
 	if mods.is_empty():
 		var empty_panel: PanelContainer = _make_pause_card_panel(Color(0.231, 0.275, 0.459, 0.85), Color(0.086, 0.106, 0.192, 0.82))
 		var empty_label: Label = Label.new()
-		empty_label.text = "No Dairy Drafts equipped yet.\nClear Wave 2 to draft your first modifier!"
+		empty_label.text = "No Dairies yet (Wave 2 & 4)"
 		empty_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		empty_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		empty_label.add_theme_font_size_override("font_size", 14)
@@ -716,12 +700,18 @@ func _on_pause_settings_pressed() -> void:
 	_settings_overlay.open()
 
 
+func _on_pause_how_to_play_pressed() -> void:
+	AudioManager.play_sfx("ui_click")
+	_how_to_play_overlay.open()
+
+
 func _on_resume_pressed() -> void:
 	AudioManager.play_sfx("ui_click")
 	_resume_game()
 
 
 func _resume_game() -> void:
+	_how_to_play_overlay.hide()
 	_settings_overlay.hide()
 	_pause_overlay.hide()
 	get_tree().paused = false
@@ -729,6 +719,7 @@ func _resume_game() -> void:
 
 func _restart_level() -> void:
 	AudioManager.play_sfx("ui_click")
+	_how_to_play_overlay.hide()
 	_settings_overlay.hide()
 	_pause_overlay.hide()
 	EventBus.instant_retry_requested.emit()
@@ -768,7 +759,7 @@ func _show_next_toast() -> void:
 	_toast_showing = true
 	var data: AchievementData = _toast_queue.pop_front()
 	_toast_title.text = "MEDAL UNLOCKED!"
-	_toast_subtitle.text = "%s  •  Claim in Hangar" % data.display_name
+	_toast_subtitle.text = data.display_name
 	_achievement_toast.modulate.a = 0.0
 	_achievement_toast.show()
 	AudioManager.play_sfx("powerup", 0.04)

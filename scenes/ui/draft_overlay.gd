@@ -37,7 +37,7 @@ func _on_draft_requested(options: Array[RunModData], matching_tag: int) -> void:
 	_clear_cards()
 	if options.is_empty():
 		return
-	_subtitle_label.text = "MATCH YOUR FIRST TAG FOR A SYNERGY OVERDRIVE!" if matching_tag >= 0 else "PICK ONE MODIFIER FOR THIS RUN"
+	_subtitle_label.text = "MATCH TAG FOR SYNERGY!" if matching_tag >= 0 else "CHOOSE 1"
 	for mod_data: RunModData in options:
 		if mod_data == null:
 			continue
@@ -111,14 +111,6 @@ func _build_card(mod_data: RunModData, is_synergy_match: bool) -> Button:
 	desc.add_theme_color_override("font_color", TEXT_MUTED)
 	desc.add_theme_font_size_override("font_size", 15)
 	body.add_child(desc)
-
-	var cta: Label = Label.new()
-	cta.text = "TAP TO EQUIP"
-	cta.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	cta.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	cta.add_theme_color_override("font_color", SYNERGY_GOLD if is_synergy_match else accent)
-	cta.add_theme_font_size_override("font_size", 14)
-	body.add_child(cta)
 
 	return card
 
