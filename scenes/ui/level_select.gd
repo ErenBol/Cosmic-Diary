@@ -513,7 +513,7 @@ func _refresh_difficulty_button(rebuild_map: bool = false) -> void:
 			_hint_label.add_theme_color_override("font_color", EASY_SOFT_TEXT)
 			_hint_label.show()
 		GameState.Difficulty.HARD:
-			_difficulty_button.text = "HARD 1.5x"
+			_difficulty_button.text = "HARD"
 			border_color = BOSS_CORAL
 			bg_normal = Color(0.32, 0.11, 0.18, 0.94)
 			bg_hover = Color(0.40, 0.14, 0.22, 0.98)
