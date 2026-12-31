@@ -21,6 +21,9 @@ const SFX_PATHS: Dictionary[String, String] = {
 	"spell_nova": "res://assets/audio/sfx/spell_nova.wav",
 	"spell_emp": "res://assets/audio/sfx/spell_emp.wav",
 	"spell_wingman": "res://assets/audio/sfx/spell_wingman.wav",
+	"spell_aegis": "res://assets/audio/sfx/spell_aegis.wav",
+	"spell_vortex": "res://assets/audio/sfx/spell_vortex.wav",
+	"spell_beam": "res://assets/audio/sfx/spell_beam.wav",
 }
 const BGM_PATH: String = "res://assets/audio/music/bgm_space.wav"
 
@@ -203,3 +206,9 @@ func _on_spell_cast(spell_id: String) -> void:
 			play_sfx("spell_emp", 0.04)
 		"orbital_wingman":
 			play_sfx("spell_wingman", 0.04)
+		"mirror_aegis":
+			play_sfx("spell_aegis", 0.04)
+		"cream_vortex":
+			play_sfx("spell_vortex", 0.04)
+		"hyper_beam":
+			play_sfx("spell_beam", 0.04)

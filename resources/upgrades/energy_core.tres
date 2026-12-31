@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="UpgradeData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://resources/upgrade_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "energy_core"
+display_name = "Energy Core"
+description = "+15% faster Energy Bar fill from kills and grazes."
+base_cost = 40
+cost_step = 25
+max_level = 5
+value_per_level = 0.15
+required_level_clear = 6

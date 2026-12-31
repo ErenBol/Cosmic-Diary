@@ -5,6 +5,8 @@ const BACKGROUND_COLOR: Color = Color("#121629")
 const SECTOR_TWO_BACKGROUND: Color = Color("#17142B")
 const SECTOR_THREE_BACKGROUND: Color = Color("#221626")
 const SECTOR_FOUR_BACKGROUND: Color = Color("#0E1C2D")
+const SECTOR_FIVE_BACKGROUND: Color = Color("#241412")
+const SECTOR_SIX_BACKGROUND: Color = Color("#140F29")
 const EASY_MODE_BACKGROUND: Color = Color("#101A2B")
 const HARD_MODE_BACKGROUND: Color = Color("#161124")
 const STAR_COLOR: Color = Color(0.66, 0.71, 0.88, 0.42)
@@ -19,6 +21,8 @@ const PASTEL_PLANET: Texture2D = preload("res://assets/sprites/background/planet
 const ASTEROID_BELT: Texture2D = preload("res://assets/sprites/background/asteroid_belt.svg")
 const CHEDDAR_RING: Texture2D = preload("res://assets/sprites/background/cheddar_ring.svg")
 const ICE_CRYSTALS: Texture2D = preload("res://assets/sprites/background/ice_crystals.svg")
+const CARAMEL_EMBERS: Texture2D = preload("res://assets/sprites/background/caramel_embers.svg")
+const ASTRAL_VORTEX: Texture2D = preload("res://assets/sprites/background/astral_vortex.svg")
 const DUST_SPACING: float = 37.0
 const STAR_SPACING: float = 137.0
 const PLANET_LOOP_MIN: float = 1800.0
@@ -79,6 +83,8 @@ func _draw() -> void:
 		2: sector_color = SECTOR_TWO_BACKGROUND
 		3: sector_color = SECTOR_THREE_BACKGROUND
 		4: sector_color = SECTOR_FOUR_BACKGROUND
+		5: sector_color = SECTOR_FIVE_BACKGROUND
+		6: sector_color = SECTOR_SIX_BACKGROUND
 	var bg_color: Color = sector_color
 	if _difficulty_visual == GameState.Difficulty.HARD:
 		bg_color = HARD_MODE_BACKGROUND
@@ -93,12 +99,16 @@ func _draw() -> void:
 		_draw_sector_feature(viewport_size, CHEDDAR_RING, Color(1.0, 0.66, 0.24, 0.30))
 	elif _sector_theme == 4:
 		_draw_sector_feature(viewport_size, ICE_CRYSTALS, Color(0.35, 0.82, 1.0, 0.25))
+	elif _sector_theme == 5:
+		_draw_sector_feature(viewport_size, CARAMEL_EMBERS, Color(1.0, 0.56, 0.24, 0.30))
+	elif _sector_theme == 6:
+		_draw_sector_feature(viewport_size, ASTRAL_VORTEX, Color(0.70, 0.55, 1.0, 0.28))
 	_draw_dust_layer(viewport_size)
 
 
 func _get_sector_theme() -> int:
 	if GameState.endless_mode_active:
-		return ((GameState.endless_sector - 1) % 4) + 1
+		return ((GameState.endless_sector - 1) % 6) + 1
 	var level_data: LevelData = GameState.get_level_data()
 	if level_data != null and level_data.sector_theme > 0:
 		return level_data.sector_theme
@@ -112,6 +122,8 @@ func _draw_distant_layer(viewport_size: Vector2, sector_theme: int) -> void:
 		2: sector_tint = Color(0.76, 0.66, 0.96, 0.12)
 		3: sector_tint = Color(1.0, 0.58, 0.20, 0.16)
 		4: sector_tint = Color(0.34, 0.82, 1.0, 0.15)
+		5: sector_tint = Color(0.98, 0.45, 0.20, 0.16)
+		6: sector_tint = Color(0.68, 0.50, 0.98, 0.16)
 	var nebula_tint: Color = sector_tint
 	if _difficulty_visual == GameState.Difficulty.HARD:
 		nebula_tint = Color(1.0, 0.36, 0.48, 0.16)

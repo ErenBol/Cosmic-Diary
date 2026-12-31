@@ -1,4 +1,4 @@
-# Campaign Difficulty Audit (Levels 1–12+)
+# Campaign Difficulty Audit (Levels 1–18+)
 
 ## 1–100 Difficulty Rating Formula (30-Level Horizon)
 To keep difficulty ratings objective, consistent, and scalable up to 30+ levels (so Level 12 sits near ~`70–75`, Level 18 near ~`86–90`, and future Levels 19–30 fill `90–100`):
@@ -54,8 +54,39 @@ Where `MeteorHazardScore` is `0` (L1), `3` (L2–3), `7` (L4–6), `10` (L7–9)
 | 11 | Permafrost Armada | S4 | 5 | 60 | 60 | 2 | 922 | ~204 | — | **65** | +1 |
 | 12 | Cryo Sovereign | S4 | 4+B | 44 | 44 | 0 | 1,068 | ~166 | Sovereign (430) | **75** | 0 |
 
-### Curve Consistency Check
+### Curve Consistency Check (Pass 7.1)
 - **Sector Openers (strictly rising):** `L1 (6) < L4 (40) < L7 (49) < L10 (59)`
 - **Mid-Sector Levels (strictly rising):** `L2 (17) < L5 (45) < L8 (60) < L11 (65)`
 - **Boss Levels (strictly rising):** `L3 (29) < L6 (61) < L9 (65) < L12 (75)`
-- **Headroom for Planned Sectors 5–6 (L13–18) & Future 30+ Levels:** `76–89` reserved for L13–18, `90–100` reserved for L19–30.
+
+---
+
+## AFTER Pass 7.2 (Sectors 5–6 Added — Full 18-Level Campaign Curve)
+*(Added Sector 5 "The Caramel Forge" [L13–15], Sector 6 "The Astral Yogurt Rift" [L16–18], 3 new enemy archetypes [`cow_mortar`, `cow_link`, `cow_phaser`], 2 new bosses [`boss_caramel_overlord` 520 HP, `boss_astral_empress` 620 HP], 30-level paced unlock gates, 3 new upgrades [`energy_core`, `lucky_crit`, `spell_mastery`], 3 new spells [`mirror_aegis`, `cream_vortex`, `hyper_beam`] with mobile 3-slot loadout, and 2 new starfighters [`caramel_striker`, `astral_sovereign`].)*
+
+| Lvl | Name | Sector | Waves | Enemies | Shooters / Hazards | Elites | Total HP | Est. Coins | Boss (HP) | Difficulty (1–100) | Gate Unlocks |
+|---:|---|---|---:|---:|---:|---:|---:|---:|---|---:|---|
+| 1 | Milk Run | S1 | 4 | 27 | 5 | 0 | 149 | ~55 | — | **6** | Starter: Shuttle, Nova Bomb, Core 5 Upgrades |
+| 2 | Deep Space Dairy | S1 | 5 | 42 | 9 | 1 | 283 | ~104 | — | **17** | — |
+| 3 | Mega Udder-Cruiser | S1 | 4+B | 38 | 12 | 0 | 404 | ~95 | Cruiser (150) | **29** | Unlocks: Cream Interceptor, EMP Zap, Endless |
+| 4 | Milky Belt Outskirts | S2 | 5 | 61 | 32 | 2 | 605 | ~181 | — | **40** | — |
+| 5 | Pasture Minefield | S2 | 5 | 62 | 38 | 2 | 682 | ~198 | — | **45** | — |
+| 6 | Admiral's Carrier | S2 | 4+B | 53 | 44 | 0 | 918 | ~188 | Carrier (260) | **61** | Unlocks: Butter Dreadnought, Wingman, Energy Core |
+| 7 | Fondue Frontier | S3 | 5 | 60 | 45 | 2 | 670 | ~216 | — | **49** | — |
+| 8 | Golden Bastion | S3 | 5 | 60 | 60 | 2 | 850 | ~255 | — | **60** | — |
+| 9 | Cheddar Dreadnought | S3 | 4+B | 44 | 44 | 0 | 918 | ~179 | Dreadnought (340) | **65** | Unlocks: Nova Valkyrie, Mirror Aegis, Lucky Crit |
+| 10 | Glacier Pasture | S4 | 5 | 52 | 52 | 2 | 826 | ~234 | — | **59** | — |
+| 11 | Permafrost Armada | S4 | 5 | 60 | 60 | 2 | 922 | ~265 | — | **65** | — |
+| 12 | Cryo Sovereign | S4 | 4+B | 44 | 44 | 0 | 1,068 | ~192 | Sovereign (430) | **75** | Unlocks: Caramel Striker, Cream Vortex, Spell Mastery |
+| 13 | Molten Creamway | S5 | 5 | 56 | 56 | 2 | 866 | ~261 | — | **65** | Introduces Caramel Mortar & Forge Striker |
+| 14 | Foundry Crucible | S5 | 5 | 62 | 62 | 2 | 1,024 | ~292 | — | **72** | — |
+| 15 | Forge Overlord | S5 | 4+B | 42 | 42 | 0 | 1,194 | ~198 | Overlord (520) | **83** | Unlocks: Astral Sovereign, Hyper Milk Beam |
+| 16 | Rift Horizon | S6 | 5 | 56 | 56 | 2 | 944 | ~310 | — | **70** | Introduces Astral Phaser |
+| 17 | Nebula Singularity | S6 | 5 | 65 | 65 | 2 | 1,094 | ~344 | — | **78** | — |
+| 18 | Astral Empress | S6 | 4+B | 39 | 39 | 0 | 1,265 | ~208 | Empress (620) | **89** | Sector 6 Boss Finale (headroom `90–100` for L19–30+) |
+
+### Full 18-Level Curve Consistency Check (Pass 7.2)
+- **Sector Openers (strictly rising):** `L1 (6) < L4 (40) < L7 (49) < L10 (59) < L13 (65) < L16 (70)`
+- **Mid-Sector Levels (strictly rising):** `L2 (17) < L5 (45) < L8 (60) < L11 (65) < L14 (72) < L17 (78)`
+- **Boss Levels (strictly rising):** `L3 (29) < L6 (61) < L9 (65) < L12 (75) < L15 (83) < L18 (89)`
+- **Within-Sector Escalation:** Every sector climbs monotonically (`S1: 6→17→29`, `S2: 40→45→61`, `S3: 49→60→65`, `S4: 59→65→75`, `S5: 65→72→83`, `S6: 70→78→89`), leaving `90–100` reserved for future Sectors 7–10 (Levels 19–30+).

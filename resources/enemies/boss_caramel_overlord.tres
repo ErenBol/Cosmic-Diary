@@ -1,0 +1,32 @@
+[gd_resource type="Resource" script_class="BossData" load_steps=5 format=3]
+
+[ext_resource type="Script" path="res://resources/boss_data.gd" id="1"]
+[ext_resource type="Texture2D" path="res://assets/sprites/characters/boss_caramel_overlord.png" id="2"]
+[ext_resource type="Resource" path="res://resources/enemies/cow_mortar.tres" id="3"]
+[ext_resource type="Texture2D" path="res://assets/sprites/projectiles/bullet_caramel_bomb.svg" id="4"]
+
+[resource]
+script = ExtResource("1")
+id = "boss_caramel_overlord"
+max_hp = 520.0
+speed = 225.0
+can_shoot = true
+fire_interval = 1.80
+projectile_speed = 405.0
+coin_value = 30
+contact_damage = 2
+sprite_texture = ExtResource("2")
+target_width = 320.0
+display_name = "CARAMEL FORGE OVERLORD"
+boss_archetype = 4
+patrol_speed = 106.0
+phase_two_speed_multiplier = 1.30
+phase_one_accent = Color(1, 1, 1, 1)
+phase_two_accent = Color(1, 0.76, 0.48, 1)
+volley_step_degrees = 11.0
+beam_width = 62.0
+spawns_minions = true
+minion_data = ExtResource("3")
+max_active_minions = 3
+cannon_muzzle_offset = Vector2(-142, 0)
+projectile_texture = ExtResource("4")

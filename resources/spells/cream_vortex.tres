@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="SpellData" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://resources/spell_data.gd" id="1"]
+[ext_resource type="Texture2D" path="res://assets/sprites/ui/spell_cream_vortex.svg" id="2"]
+
+[resource]
+script = ExtResource("1")
+spell_id = "cream_vortex"
+display_name = "Cream Vortex"
+description = "3.5s cosmic singularity that pulls enemies, erases bullets, and ticks AoE damage."
+icon_texture = ExtResource("2")
+shop_cost = 50
+max_charges = 3
+cooldown = 3.0
+required_level_clear = 12
+accent_color = Color(0.655, 0.545, 0.98, 1)

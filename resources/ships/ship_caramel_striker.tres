@@ -1,0 +1,21 @@
+[gd_resource type="Resource" script_class="ShipData" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://resources/ship_data.gd" id="1"]
+[ext_resource type="Texture2D" path="res://assets/sprites/characters/ship_caramel_striker.png" id="2"]
+
+[resource]
+script = ExtResource("1")
+ship_id = "caramel_striker"
+display_name = "Caramel Striker"
+perk_summary = "+30% Energy Bar charge speed, +10% critical hit chance, +8% agility."
+sprite_texture = ExtResource("2")
+unlock_cost = 420
+unlock_stars = 36
+required_level_clear = 12
+max_hp_mod = 0
+damage_mult = 1.05
+fire_rate_mult = 1.05
+drag_agility_mult = 1.08
+energy_gain_mult = 1.30
+crit_chance_bonus = 0.10
+accent_color = Color(0.976, 0.451, 0.086, 1)

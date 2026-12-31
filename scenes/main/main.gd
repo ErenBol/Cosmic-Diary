@@ -8,6 +8,9 @@ const DRAFT_OPEN_DELAY_SECONDS: float = 0.85
 const NOVA_BOMB_SCENE: PackedScene = preload("res://scenes/spells/nova_bomb.tscn")
 const EMP_PULSE_SCENE: PackedScene = preload("res://scenes/spells/emp_pulse.tscn")
 const ORBITAL_WINGMAN_SCENE: PackedScene = preload("res://scenes/spells/orbital_wingman.tscn")
+const MIRROR_AEGIS_SCENE: PackedScene = preload("res://scenes/spells/mirror_aegis.tscn")
+const CREAM_VORTEX_SCENE: PackedScene = preload("res://scenes/spells/cream_vortex.tscn")
+const HYPER_BEAM_SCENE: PackedScene = preload("res://scenes/spells/hyper_beam.tscn")
 const MAX_ACTIVE_WINGMEN: int = 3
 
 var _run_finished: bool = false
@@ -292,6 +295,23 @@ func _on_spell_cast(spell_id: String) -> void:
 			_spells.add_child(wingman)
 			_active_wingmen.append(wingman)
 			_prune_and_sync_wingmen()
+		"mirror_aegis":
+			var aegis: MirrorAegis = MIRROR_AEGIS_SCENE.instantiate() as MirrorAegis
+			aegis.player = _player
+			aegis.enemy_bullet_pool = _enemy_bullet_pool
+			aegis.bullet_pool = get_node_or_null("BulletPool")
+			aegis.position = _spells.to_local(_player.global_position)
+			_spells.add_child(aegis)
+		"cream_vortex":
+			var vortex: CreamVortex = CREAM_VORTEX_SCENE.instantiate() as CreamVortex
+			vortex.enemy_bullet_pool = _enemy_bullet_pool
+			vortex.position = _spells.to_local(_player.get_muzzle_global_position())
+			_spells.add_child(vortex)
+		"hyper_beam":
+			var beam: HyperBeam = HYPER_BEAM_SCENE.instantiate() as HyperBeam
+			beam.player = _player
+			beam.position = _spells.to_local(_player.get_muzzle_global_position())
+			_spells.add_child(beam)
 
 
 func _on_boss_defeated(_world_position: Vector2) -> void:
@@ -318,7 +338,7 @@ func _on_endless_decision_made(bank_and_exit: bool) -> void:
 	var background: ScrollingBackground = get_node_or_null("ScrollingBackground") as ScrollingBackground
 	if background != null:
 		background.refresh_theme()
-	_meteor_spawner.reset_for_level(mini(GameState.endless_sector * 3, 12))
+	_meteor_spawner.reset_for_level(mini(GameState.endless_sector * 3, 18))
 	_wave_spawner.continue_endless_next_sector()
 	get_tree().paused = false
 

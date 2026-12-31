@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="SpellData" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://resources/spell_data.gd" id="1"]
+[ext_resource type="Texture2D" path="res://assets/sprites/ui/spell_hyper_beam.svg" id="2"]
+
+[resource]
+script = ExtResource("1")
+spell_id = "hyper_beam"
+display_name = "Hyper Milk Beam"
+description = "2.4s wide piercing cosmic dairy laser beam slicing through the entire lane."
+icon_texture = ExtResource("2")
+shop_cost = 55
+max_charges = 3
+cooldown = 3.5
+required_level_clear = 15
+accent_color = Color(1, 0.361, 0.467, 1)

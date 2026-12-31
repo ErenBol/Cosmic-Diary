@@ -1,0 +1,26 @@
+[gd_resource type="Resource" script_class="EnemyData" load_steps=4 format=3]
+
+[ext_resource type="Script" path="res://resources/enemy_data.gd" id="1"]
+[ext_resource type="Texture2D" path="res://assets/sprites/characters/enemy_cow_link.png" id="2"]
+[ext_resource type="Texture2D" path="res://assets/sprites/projectiles/bullet_caramel_bomb.svg" id="3"]
+
+[resource]
+script = ExtResource("1")
+id = "cow_link"
+max_hp = 14.0
+speed = 235.0
+move_pattern = 0
+behavior_type = 8
+can_shoot = true
+fire_interval = 1.65
+projectile_speed = 360.0
+charge_speed = 540.0
+hold_x_min = 880.0
+hold_x_max = 1080.0
+coin_value = 4
+contact_damage = 1
+color = Color(0.984, 0.573, 0.235, 1)
+size = 28.0
+sprite_texture = ExtResource("2")
+target_width = 88.0
+projectile_texture = ExtResource("3")

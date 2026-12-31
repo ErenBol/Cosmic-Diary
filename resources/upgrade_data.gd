@@ -8,3 +8,4 @@ extends Resource
 @export var cost_step: int
 @export var max_level: int
 @export var value_per_level: float
+@export var required_level_clear: int = 0

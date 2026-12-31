@@ -94,16 +94,28 @@ layout_mode = 2
 size_flags_vertical = 3
 theme_override_constants/separation = 0
 
-[node name="UpgradesList" type="VBoxContainer" parent="Backdrop/Panel/Margin/Content/Body"]
+[node name="UpgradesScroll" type="ScrollContainer" parent="Backdrop/Panel/Margin/Content/Body"]
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 3
+horizontal_scroll_mode = 0
+
+[node name="UpgradesList" type="VBoxContainer" parent="Backdrop/Panel/Margin/Content/Body/UpgradesScroll"]
 layout_mode = 2
 size_flags_horizontal = 3
 theme_override_constants/separation = 8
 
-[node name="SpellsList" type="VBoxContainer" parent="Backdrop/Panel/Margin/Content/Body"]
+[node name="SpellsScroll" type="ScrollContainer" parent="Backdrop/Panel/Margin/Content/Body"]
 visible = false
 layout_mode = 2
 size_flags_horizontal = 3
-theme_override_constants/separation = 10
+size_flags_vertical = 3
+horizontal_scroll_mode = 0
+
+[node name="SpellsList" type="VBoxContainer" parent="Backdrop/Panel/Margin/Content/Body/SpellsScroll"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/separation = 8
 
 [node name="Footer" type="HBoxContainer" parent="Backdrop/Panel/Margin/Content"]
 layout_mode = 2

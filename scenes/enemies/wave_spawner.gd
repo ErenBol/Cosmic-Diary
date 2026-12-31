@@ -22,11 +22,18 @@ const ENDLESS_ENEMIES_TIER3: Array[EnemyData] = [
 	preload("res://resources/enemies/cow_paladin.tres"),
 	preload("res://resources/enemies/cow_cryo.tres"),
 ]
+const ENDLESS_ENEMIES_TIER4: Array[EnemyData] = [
+	preload("res://resources/enemies/cow_mortar.tres"),
+	preload("res://resources/enemies/cow_link.tres"),
+	preload("res://resources/enemies/cow_phaser.tres"),
+]
 const ENDLESS_BOSSES: Array[BossData] = [
 	preload("res://resources/enemies/boss_sentinel.tres"),
 	preload("res://resources/enemies/boss_milk_carrier.tres"),
 	preload("res://resources/enemies/boss_cheddar_dreadnought.tres"),
 	preload("res://resources/enemies/boss_cryo_sovereign.tres"),
+	preload("res://resources/enemies/boss_caramel_overlord.tres"),
+	preload("res://resources/enemies/boss_astral_empress.tres"),
 ]
 const WEDGE_X_SETBACK: float = 48.0
 const PINCER_X_SETBACK: float = 28.0
@@ -234,12 +241,15 @@ func _build_endless_wave(sector: int, wave_in_sector: int) -> WaveData:
 	if sector >= 3 or (sector == 2 and wave_in_sector >= 2):
 		for item: EnemyData in ENDLESS_ENEMIES_TIER3:
 			pool.append(item)
+	if sector >= 4 or (sector == 3 and wave_in_sector >= 2):
+		for item: EnemyData in ENDLESS_ENEMIES_TIER4:
+			pool.append(item)
 
 	var count: int = mini(6 + wave_in_sector * 2 + sector, 13)
 	var roster: Array[EnemyData] = []
 	for _i: int in range(count):
 		roster.append(pool[randi() % pool.size()])
-	wave.enemy_roster = roster
+	wave.roster = roster
 	wave.enemy_data = roster[0]
 	wave.count = count
 	var formations: Array[WaveData.FormationType] = [
@@ -440,6 +450,8 @@ func _spawn_enemy(wave: WaveData, index: int, hp_scale: float = 1.0) -> void:
 		or data.behavior_type == EnemyData.BehaviorType.SNIPER_COW
 		or data.behavior_type == EnemyData.BehaviorType.SHIELD_PALADIN
 		or data.behavior_type == EnemyData.BehaviorType.CRYO_COW
+		or data.behavior_type == EnemyData.BehaviorType.CARAMEL_MORTAR
+		or data.behavior_type == EnemyData.BehaviorType.ASTRAL_PHASER
 	):
 		var hold_ratio: float = float(index + 1) / float(_spawn_positions.size() + 1)
 		if wave.formation == WaveData.FormationType.ESCORT_COLUMN:

@@ -26,7 +26,8 @@ var _active_tab: HangarTab = HangarTab.SHIPS
 @onready var _coins_label: Label = $Backdrop/Panel/Margin/Content/Header/CoinBox/Value
 @onready var _ships_tab: Button = $Backdrop/Panel/Margin/Content/Tabs/ShipsTab
 @onready var _medals_tab: Button = $Backdrop/Panel/Margin/Content/Tabs/MedalsTab
-@onready var _ships_grid: GridContainer = $Backdrop/Panel/Margin/Content/Body/ShipsGrid
+@onready var _ships_scroll: ScrollContainer = $Backdrop/Panel/Margin/Content/Body/ShipsScroll
+@onready var _ships_grid: GridContainer = $Backdrop/Panel/Margin/Content/Body/ShipsScroll/ShipsGrid
 @onready var _medals_scroll: ScrollContainer = $Backdrop/Panel/Margin/Content/Body/MedalsScroll
 @onready var _medals_list: VBoxContainer = $Backdrop/Panel/Margin/Content/Body/MedalsScroll/MedalsList
 @onready var _close_button: Button = $Backdrop/Panel/Margin/Content/Footer/Close
@@ -87,7 +88,7 @@ func _on_tab_pressed(tab: HangarTab) -> void:
 
 func _set_active_tab(tab: HangarTab) -> void:
 	_active_tab = tab
-	_ships_grid.visible = tab == HangarTab.SHIPS
+	_ships_scroll.visible = tab == HangarTab.SHIPS
 	_medals_scroll.visible = tab == HangarTab.MEDALS
 	_style_tab_button(_ships_tab, tab == HangarTab.SHIPS)
 	_style_tab_button(_medals_tab, tab == HangarTab.MEDALS)
@@ -137,11 +138,12 @@ func _rebuild_ships() -> void:
 	for ship: ShipData in GameState.SHIP_DEFINITIONS:
 		var unlocked: bool = GameState.is_ship_unlocked(ship.ship_id)
 		var equipped: bool = ship.ship_id == equipped_id
+		var gate_met: bool = GameState.is_ship_gate_met(ship)
 		var free_by_stars: bool = GameState.can_unlock_ship_by_stars(ship)
 
 		var card: PanelContainer = PanelContainer.new()
+		card.custom_minimum_size = Vector2(0.0, 178.0)
 		card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		card.size_flags_vertical = Control.SIZE_EXPAND_FILL
 		var style: StyleBoxFlat = StyleBoxFlat.new()
 		style.bg_color = CARD_BG
 		style.set_corner_radius_all(12)
@@ -194,6 +196,9 @@ func _rebuild_ships() -> void:
 		elif unlocked:
 			req_label.text = "UNLOCKED"
 			req_label.add_theme_color_override("font_color", Color("#94A3B8"))
+		elif not gate_met:
+			req_label.text = "Clear Level %d to unlock" % ship.required_level_clear
+			req_label.add_theme_color_override("font_color", Color("#94A3B8"))
 		elif free_by_stars:
 			req_label.text = "FREE UNLOCK!"
 			req_label.add_theme_color_override("font_color", CLAIMABLE_BORDER)
@@ -211,6 +216,9 @@ func _rebuild_ships() -> void:
 		elif unlocked:
 			action.text = "EQUIP"
 			action.pressed.connect(_on_equip_ship_pressed.bind(ship.ship_id))
+		elif not gate_met:
+			action.text = "CLEAR LVL %d" % ship.required_level_clear
+			action.disabled = true
 		elif free_by_stars:
 			action.text = "CLAIM FREE ★"
 			action.pressed.connect(_on_unlock_ship_pressed.bind(ship))
@@ -364,6 +372,12 @@ func _format_spell_reward(data: AchievementData) -> String:
 			spell_name = "EMP"
 		"orbital_wingman":
 			spell_name = "Wingman"
+		"mirror_aegis":
+			spell_name = "Aegis"
+		"cream_vortex":
+			spell_name = "Vortex"
+		"hyper_beam":
+			spell_name = "Beam"
 	return "+%d %s" % [data.reward_spell_count, spell_name]
 
 

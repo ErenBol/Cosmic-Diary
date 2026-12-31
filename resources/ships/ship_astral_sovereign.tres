@@ -1,0 +1,21 @@
+[gd_resource type="Resource" script_class="ShipData" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://resources/ship_data.gd" id="1"]
+[ext_resource type="Texture2D" path="res://assets/sprites/characters/ship_astral_sovereign.png" id="2"]
+
+[resource]
+script = ExtResource("1")
+ship_id = "astral_sovereign"
+display_name = "Astral Sovereign"
+perk_summary = "-20% spell cooldowns, +1 Max HP, +10% score, starts with +1 free Mirror Aegis."
+sprite_texture = ExtResource("2")
+unlock_cost = 560
+unlock_stars = 45
+required_level_clear = 15
+max_hp_mod = 1
+damage_mult = 1.08
+fire_rate_mult = 1.05
+score_mult = 1.10
+spell_cooldown_mult = 0.80
+starting_free_spell_id = "mirror_aegis"
+accent_color = Color(0.655, 0.545, 0.98, 1)

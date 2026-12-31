@@ -32,32 +32,53 @@ const LEVELS: Array[LevelData] = [
 	preload("res://resources/levels/level_10.tres"),
 	preload("res://resources/levels/level_11.tres"),
 	preload("res://resources/levels/level_12.tres"),
+	preload("res://resources/levels/level_13.tres"),
+	preload("res://resources/levels/level_14.tres"),
+	preload("res://resources/levels/level_15.tres"),
+	preload("res://resources/levels/level_16.tres"),
+	preload("res://resources/levels/level_17.tres"),
+	preload("res://resources/levels/level_18.tres"),
 ]
 const MAX_HP_UPGRADE: UpgradeData = preload("res://resources/upgrades/max_hp.tres")
 const FIREPOWER_UPGRADE: UpgradeData = preload("res://resources/upgrades/firepower.tres")
 const FIRE_RATE_UPGRADE: UpgradeData = preload("res://resources/upgrades/fire_rate.tres")
 const COIN_MAGNET_UPGRADE: UpgradeData = preload("res://resources/upgrades/coin_magnet.tres")
 const POWERUP_DURATION_UPGRADE: UpgradeData = preload("res://resources/upgrades/powerup_duration.tres")
+const ENERGY_CORE_UPGRADE: UpgradeData = preload("res://resources/upgrades/energy_core.tres")
+const LUCKY_CRIT_UPGRADE: UpgradeData = preload("res://resources/upgrades/lucky_crit.tres")
+const SPELL_MASTERY_UPGRADE: UpgradeData = preload("res://resources/upgrades/spell_mastery.tres")
 const UPGRADE_DEFINITIONS: Array[UpgradeData] = [
 	MAX_HP_UPGRADE,
 	FIREPOWER_UPGRADE,
 	FIRE_RATE_UPGRADE,
 	COIN_MAGNET_UPGRADE,
 	POWERUP_DURATION_UPGRADE,
+	ENERGY_CORE_UPGRADE,
+	LUCKY_CRIT_UPGRADE,
+	SPELL_MASTERY_UPGRADE,
 ]
 const NOVA_BOMB_SPELL: SpellData = preload("res://resources/spells/nova_bomb.tres")
 const EMP_ZAP_SPELL: SpellData = preload("res://resources/spells/emp_zap.tres")
 const ORBITAL_WINGMAN_SPELL: SpellData = preload("res://resources/spells/orbital_wingman.tres")
+const MIRROR_AEGIS_SPELL: SpellData = preload("res://resources/spells/mirror_aegis.tres")
+const CREAM_VORTEX_SPELL: SpellData = preload("res://resources/spells/cream_vortex.tres")
+const HYPER_BEAM_SPELL: SpellData = preload("res://resources/spells/hyper_beam.tres")
 const SPELL_DEFINITIONS: Array[SpellData] = [
 	NOVA_BOMB_SPELL,
 	EMP_ZAP_SPELL,
 	ORBITAL_WINGMAN_SPELL,
+	MIRROR_AEGIS_SPELL,
+	CREAM_VORTEX_SPELL,
+	HYPER_BEAM_SPELL,
 ]
+const MAX_EQUIPPED_SPELLS: int = 3
 const SHIP_DEFINITIONS: Array[ShipData] = [
 	preload("res://resources/ships/ship_starter.tres"),
 	preload("res://resources/ships/ship_interceptor.tres"),
 	preload("res://resources/ships/ship_tanker.tres"),
 	preload("res://resources/ships/ship_valkyrie.tres"),
+	preload("res://resources/ships/ship_caramel_striker.tres"),
+	preload("res://resources/ships/ship_astral_sovereign.tres"),
 ]
 const ACHIEVEMENT_DEFINITIONS: Array[AchievementData] = [
 	preload("res://resources/achievements/first_milk_run.tres"),
@@ -74,6 +95,10 @@ const ACHIEVEMENT_DEFINITIONS: Array[AchievementData] = [
 	preload("res://resources/achievements/sovereign_slayer.tres"),
 	preload("res://resources/achievements/cosmos_master.tres"),
 	preload("res://resources/achievements/overdrive_ace.tres"),
+	preload("res://resources/achievements/overlord_breaker.tres"),
+	preload("res://resources/achievements/empress_vanquisher.tres"),
+	preload("res://resources/achievements/astral_collector.tres"),
+	preload("res://resources/achievements/arsenal_master.tres"),
 ]
 const DEFAULT_CAREER_STATS: Dictionary = {
 	"meteors_destroyed": 0,
@@ -83,6 +108,8 @@ const DEFAULT_CAREER_STATS: Dictionary = {
 	"boss_2_defeated": 0,
 	"boss_3_defeated": 0,
 	"boss_4_defeated": 0,
+	"boss_5_defeated": 0,
+	"boss_6_defeated": 0,
 	"hard_mode_clears": 0,
 	"zero_damage_clears": 0,
 	"best_combo": 0,
@@ -99,6 +126,7 @@ var highest_unlocked_level: int = 0
 var completed_levels: Array[int] = []
 var upgrades: Dictionary = {}
 var spell_charges: Dictionary = {}
+var equipped_spells: Array[String] = ["nova_bomb", "", ""]
 var level_stars: Dictionary = {}
 var level_best_scores: Dictionary = {}
 var level_best_progress: Dictionary = {}
@@ -186,25 +214,30 @@ func debug_grant_resources() -> void:
 		return
 	coins += 500
 	for spell_data: SpellData in SPELL_DEFINITIONS:
-		spell_charges[spell_data.spell_id] = spell_data.max_charges
-		EventBus.spell_charges_changed.emit(spell_data.spell_id, spell_data.max_charges)
+		var cap: int = get_effective_spell_max_charges(spell_data)
+		spell_charges[spell_data.spell_id] = cap
+		EventBus.spell_charges_changed.emit(spell_data.spell_id, cap)
 	save_game()
 	AudioManager.play_sfx("powerup", 0.04)
 	EventBus.debug_state_changed.emit()
-	print("[DEV] Granted +500 coins and max spells (3/3).")
+	print("[DEV] Granted +500 coins and max spells.")
 
 
 func debug_unlock_all() -> void:
 	if not is_pc_debug_enabled():
 		return
 	highest_unlocked_level = LEVELS.size() - 1
+	for idx: int in range(LEVELS.size()):
+		if not completed_levels.has(idx):
+			completed_levels.append(idx)
+	completed_levels.sort()
 	for ship_data: ShipData in SHIP_DEFINITIONS:
 		if not unlocked_ships.has(ship_data.ship_id):
 			unlocked_ships.append(ship_data.ship_id)
 	save_game()
 	AudioManager.play_sfx("powerup", 0.04)
 	EventBus.debug_state_changed.emit()
-	print("[DEV] Unlocked all %d levels and all %d ships." % [LEVELS.size(), SHIP_DEFINITIONS.size()])
+	print("[DEV] Unlocked all %d levels, upgrades, spells, and %d ships." % [LEVELS.size(), SHIP_DEFINITIONS.size()])
 
 
 func get_level_data() -> LevelData:
@@ -375,6 +408,88 @@ func advance_level() -> Error:
 	return result
 
 
+func is_requirement_met(required_level_clear: int) -> bool:
+	return required_level_clear <= 0 or is_level_completed(required_level_clear - 1)
+
+
+func is_upgrade_unlocked(data: UpgradeData) -> bool:
+	if data == null:
+		return false
+	return get_upgrade_level(data.id) > 0 or is_requirement_met(data.required_level_clear)
+
+
+func is_spell_unlocked(data: SpellData) -> bool:
+	if data == null:
+		return false
+	return get_spell_charges(data.spell_id) > 0 or is_requirement_met(data.required_level_clear)
+
+
+func is_ship_gate_met(data: ShipData) -> bool:
+	if data == null:
+		return false
+	return is_ship_unlocked(data.ship_id) or is_requirement_met(data.required_level_clear)
+
+
+func get_unlocked_spells() -> Array[SpellData]:
+	var result: Array[SpellData] = []
+	for data: SpellData in SPELL_DEFINITIONS:
+		if is_spell_unlocked(data):
+			result.append(data)
+	return result
+
+
+func get_equipped_spells() -> Array[String]:
+	while equipped_spells.size() < MAX_EQUIPPED_SPELLS:
+		equipped_spells.append("")
+	if equipped_spells.size() > MAX_EQUIPPED_SPELLS:
+		equipped_spells = equipped_spells.slice(0, MAX_EQUIPPED_SPELLS)
+	return equipped_spells.duplicate()
+
+
+func is_spell_equipped(spell_id: String) -> bool:
+	return not spell_id.is_empty() and equipped_spells.has(spell_id)
+
+
+func get_spell_slot_index(spell_id: String) -> int:
+	if spell_id.is_empty():
+		return -1
+	return equipped_spells.find(spell_id)
+
+
+func toggle_equip_spell(spell_id: String) -> bool:
+	var data: SpellData = get_spell_data(spell_id)
+	if data == null or not is_spell_unlocked(data):
+		return false
+	var next_equipped: Array[String] = get_equipped_spells()
+	var existing_slot: int = next_equipped.find(spell_id)
+	if existing_slot != -1:
+		next_equipped[existing_slot] = ""
+	else:
+		var empty_slot: int = next_equipped.find("")
+		if empty_slot != -1:
+			next_equipped[empty_slot] = spell_id
+		else:
+			next_equipped[MAX_EQUIPPED_SPELLS - 1] = spell_id
+	var meta: Dictionary = {"equipped_spells": next_equipped}
+	if _write_save(coins, current_level, upgrades, highest_unlocked_level, completed_levels, spell_charges, level_stars, level_best_scores, level_best_progress, settings, career_stats, unlocked_achievements, claimed_achievements, unlocked_ships, equipped_ship_id, meta) != OK:
+		return false
+	equipped_spells = next_equipped
+	EventBus.equipped_spells_changed.emit(equipped_spells.duplicate())
+	return true
+
+
+func _auto_equip_if_slot_free(spell_id: String, current_equipped: Array[String]) -> Array[String]:
+	var next_equipped: Array[String] = current_equipped.duplicate()
+	while next_equipped.size() < MAX_EQUIPPED_SPELLS:
+		next_equipped.append("")
+	if next_equipped.has(spell_id):
+		return next_equipped
+	var empty_slot: int = next_equipped.find("")
+	if empty_slot != -1:
+		next_equipped[empty_slot] = spell_id
+	return next_equipped
+
+
 func get_upgrade_level(id: String) -> int:
 	var saved_level: Variant = upgrades.get(id, 0)
 	return int(saved_level) if _is_saved_integer(saved_level, 0) else 0
@@ -385,6 +500,8 @@ func get_upgrade_cost(data: UpgradeData) -> int:
 
 
 func purchase_upgrade(data: UpgradeData) -> bool:
+	if data == null or not is_upgrade_unlocked(data):
+		return false
 	var upgrade_level: int = get_upgrade_level(data.id)
 	var cost: int = get_upgrade_cost(data)
 	if upgrade_level >= data.max_level or coins < cost:
@@ -425,11 +542,11 @@ func is_ship_unlocked(ship_id: String) -> bool:
 
 
 func can_unlock_ship_by_stars(data: ShipData) -> bool:
-	return data != null and data.unlock_stars > 0 and get_total_stars() >= data.unlock_stars
+	return data != null and is_ship_gate_met(data) and data.unlock_stars > 0 and get_total_stars() >= data.unlock_stars
 
 
 func unlock_ship(data: ShipData) -> bool:
-	if data == null or is_ship_unlocked(data.ship_id):
+	if data == null or is_ship_unlocked(data.ship_id) or not is_ship_gate_met(data):
 		return false
 	var free_unlock: bool = can_unlock_ship_by_stars(data)
 	if not free_unlock and coins < data.unlock_cost:
@@ -481,6 +598,10 @@ func get_achievement_progress(data: AchievementData) -> int:
 			progress = _get_career_stat("boss_3_defeated")
 		AchievementData.MetricType.BOSS_FOUR_DEFEATED:
 			progress = _get_career_stat("boss_4_defeated")
+		AchievementData.MetricType.BOSS_FIVE_DEFEATED:
+			progress = _get_career_stat("boss_5_defeated")
+		AchievementData.MetricType.BOSS_SIX_DEFEATED:
+			progress = _get_career_stat("boss_6_defeated")
 		AchievementData.MetricType.HARD_MODE_CLEAR:
 			progress = _get_career_stat("hard_mode_clears")
 		AchievementData.MetricType.TOTAL_STARS:
@@ -516,18 +637,27 @@ func claim_achievement(data: AchievementData) -> bool:
 	if not data.reward_spell_id.is_empty() and data.reward_spell_count > 0:
 		var spell_data: SpellData = get_spell_data(data.reward_spell_id)
 		if spell_data != null:
+			var max_cap: int = get_effective_spell_max_charges(spell_data)
 			var current_count: int = get_spell_charges(data.reward_spell_id)
-			if current_count >= spell_data.max_charges:
+			if current_count >= max_cap:
 				next_coins += FULL_SPELL_COIN_BONUS
 			else:
-				spell_count = mini(current_count + data.reward_spell_count, spell_data.max_charges)
+				spell_count = mini(current_count + data.reward_spell_count, max_cap)
 				next_spell_charges[data.reward_spell_id] = spell_count
 				changed_spell = true
-	if _write_save(next_coins, current_level, upgrades, highest_unlocked_level, completed_levels, next_spell_charges, level_stars, level_best_scores, level_best_progress, settings, career_stats, unlocked_achievements, next_claimed, unlocked_ships, equipped_ship_id) != OK:
+	var next_equipped_claim: Array[String] = equipped_spells
+	if changed_spell:
+		next_equipped_claim = _auto_equip_if_slot_free(data.reward_spell_id, equipped_spells)
+	var claim_meta: Dictionary = {"equipped_spells": next_equipped_claim}
+	if _write_save(next_coins, current_level, upgrades, highest_unlocked_level, completed_levels, next_spell_charges, level_stars, level_best_scores, level_best_progress, settings, career_stats, unlocked_achievements, next_claimed, unlocked_ships, equipped_ship_id, claim_meta) != OK:
 		return false
 	claimed_achievements = next_claimed
 	spell_charges = next_spell_charges
+	var claim_equip_changed: bool = next_equipped_claim != equipped_spells
+	equipped_spells = next_equipped_claim
 	coins = next_coins
+	if claim_equip_changed:
+		EventBus.equipped_spells_changed.emit(equipped_spells.duplicate())
 	if changed_spell:
 		EventBus.spell_charges_changed.emit(data.reward_spell_id, spell_count)
 	EventBus.achievement_claimed.emit(data.id)
@@ -539,44 +669,65 @@ func _get_career_stat(stat_id: String) -> int:
 	return int(value) if _is_saved_integer(value, 0) else 0
 
 
+func get_effective_spell_max_charges(data: SpellData) -> int:
+	if data == null:
+		return 0
+	var mastery_lvl: int = get_upgrade_level(SPELL_MASTERY_UPGRADE.id)
+	var bonus: int = 2 if mastery_lvl >= 5 else (1 if mastery_lvl >= 3 else 0)
+	return data.max_charges + bonus
+
+
 func get_spell_charges(spell_id: String) -> int:
 	var data: SpellData = get_spell_data(spell_id)
 	if data == null:
 		return 0
 	var saved_count: Variant = spell_charges.get(spell_id, 0)
 	var count: int = int(saved_count) if _is_saved_integer(saved_count, 0) else 0
-	return clampi(count, 0, data.max_charges)
+	return clampi(count, 0, get_effective_spell_max_charges(data))
 
 
 func add_spell_charge(spell_id: String, amount: int = 1) -> bool:
 	var data: SpellData = get_spell_data(spell_id)
 	if data == null or amount <= 0:
 		return false
+	var max_cap: int = get_effective_spell_max_charges(data)
 	var current_count: int = get_spell_charges(spell_id)
-	if current_count >= data.max_charges:
+	if current_count >= max_cap:
 		return false
-	var next_count: int = mini(current_count + amount, data.max_charges)
+	var next_count: int = mini(current_count + amount, max_cap)
 	spell_charges[spell_id] = next_count
+	var next_equipped: Array[String] = _auto_equip_if_slot_free(spell_id, equipped_spells)
+	if next_equipped != equipped_spells:
+		equipped_spells = next_equipped
+		save_game()
+		EventBus.equipped_spells_changed.emit(equipped_spells.duplicate())
 	EventBus.spell_charges_changed.emit(spell_id, next_count)
 	return true
 
 
 func buy_spell(data: SpellData) -> bool:
-	if data == null:
+	if data == null or not is_spell_unlocked(data):
 		return false
+	var max_cap: int = get_effective_spell_max_charges(data)
 	var current_count: int = get_spell_charges(data.spell_id)
-	if current_count >= data.max_charges or coins < data.shop_cost:
+	if current_count >= max_cap or coins < data.shop_cost:
 		return false
 
 	var next_coins: int = coins - data.shop_cost
 	var next_charges: Dictionary = spell_charges.duplicate()
 	var next_count: int = current_count + 1
 	next_charges[data.spell_id] = next_count
-	if _write_save(next_coins, current_level, upgrades, highest_unlocked_level, completed_levels, next_charges, level_stars, level_best_scores, level_best_progress, settings, career_stats, unlocked_achievements, claimed_achievements, unlocked_ships, equipped_ship_id) != OK:
+	var next_equipped: Array[String] = _auto_equip_if_slot_free(data.spell_id, equipped_spells)
+	var meta: Dictionary = {"equipped_spells": next_equipped}
+	if _write_save(next_coins, current_level, upgrades, highest_unlocked_level, completed_levels, next_charges, level_stars, level_best_scores, level_best_progress, settings, career_stats, unlocked_achievements, claimed_achievements, unlocked_ships, equipped_ship_id, meta) != OK:
 		return false
 
 	spell_charges = next_charges
+	var equip_changed: bool = next_equipped != equipped_spells
+	equipped_spells = next_equipped
 	coins = next_coins
+	if equip_changed:
+		EventBus.equipped_spells_changed.emit(equipped_spells.duplicate())
 	EventBus.spell_charges_changed.emit(data.spell_id, next_count)
 	return true
 
@@ -613,6 +764,24 @@ func get_coin_magnet_bonus() -> float:
 
 func get_powerup_duration_mult() -> float:
 	return 1.0 + _upgrade_value(POWERUP_DURATION_UPGRADE)
+
+
+func get_energy_gain_mult() -> float:
+	var ship: ShipData = get_equipped_ship()
+	var ship_mult: float = ship.energy_gain_mult if ship != null else 1.0
+	return (1.0 + _upgrade_value(ENERGY_CORE_UPGRADE)) * ship_mult
+
+
+func get_crit_chance() -> float:
+	var ship: ShipData = get_equipped_ship()
+	var ship_bonus: float = ship.crit_chance_bonus if ship != null else 0.0
+	return clampf(_upgrade_value(LUCKY_CRIT_UPGRADE) + ship_bonus, 0.0, 0.75)
+
+
+func get_spell_cooldown_mult() -> float:
+	var ship: ShipData = get_equipped_ship()
+	var ship_mult: float = ship.spell_cooldown_mult if ship != null else 1.0
+	return clampf((1.0 - _upgrade_value(SPELL_MASTERY_UPGRADE)) * ship_mult, 0.35, 1.0)
 
 
 func _upgrade_value(data: UpgradeData) -> float:
@@ -865,6 +1034,7 @@ func reset_save() -> Error:
 		"endless_best_wave": 0,
 		"endless_best_sector": 0,
 		"endless_best_score": 0,
+		"equipped_spells": ["nova_bomb", "", ""],
 	}
 	var result: Error = _write_save(STARTING_COINS, STARTING_LEVEL, empty_upgrades, 0, empty_completed_levels, empty_spell_charges, {}, {}, {}, reset_settings, DEFAULT_CAREER_STATS, [], [], ["starter"], "starter", reset_meta)
 	if result != OK:
@@ -875,6 +1045,7 @@ func reset_save() -> Error:
 	completed_levels.clear()
 	upgrades = empty_upgrades
 	spell_charges = empty_spell_charges
+	equipped_spells = ["nova_bomb", "", ""]
 	level_stars = {}
 	level_best_scores = {}
 	level_best_progress = {}
@@ -895,6 +1066,7 @@ func reset_save() -> Error:
 	endless_sector = 1
 	for data: SpellData in SPELL_DEFINITIONS:
 		EventBus.spell_charges_changed.emit(data.spell_id, 0)
+	EventBus.equipped_spells_changed.emit(equipped_spells.duplicate())
 	if coins == STARTING_COINS:
 		EventBus.coins_changed.emit(coins)
 	else:
@@ -945,6 +1117,7 @@ func _write_save(
 		"endless_best_wave": int(extra_meta.get("endless_best_wave", endless_best_wave)),
 		"endless_best_sector": int(extra_meta.get("endless_best_sector", endless_best_sector)),
 		"endless_best_score": int(extra_meta.get("endless_best_score", endless_best_score)),
+		"equipped_spells": extra_meta.get("equipped_spells", equipped_spells),
 	}
 	var written: bool = file.store_string(JSON.stringify(data))
 	file.close()
@@ -1009,13 +1182,40 @@ func load_game() -> Error:
 
 	var next_spell_charges: Dictionary = {}
 	var raw_spell_charges: Dictionary = saved_spell_charges as Dictionary
+	var raw_upgrades_dict: Dictionary = saved_upgrades as Dictionary
+	var raw_mastery_val: Variant = raw_upgrades_dict.get(SPELL_MASTERY_UPGRADE.id, 0)
+	var loaded_mastery_lvl: int = int(raw_mastery_val) if _is_saved_integer(raw_mastery_val, 0) else 0
+	var mastery_charge_bonus: int = 2 if loaded_mastery_lvl >= 5 else (1 if loaded_mastery_lvl >= 3 else 0)
 	for spell_data: SpellData in SPELL_DEFINITIONS:
 		var raw_count: Variant = raw_spell_charges.get(spell_data.spell_id, 0)
 		if not _is_saved_integer(raw_count, 0):
 			return ERR_INVALID_DATA
-		var clamped_count: int = clampi(int(raw_count), 0, spell_data.max_charges)
+		var clamped_count: int = clampi(int(raw_count), 0, spell_data.max_charges + mastery_charge_bonus)
 		if clamped_count > 0:
 			next_spell_charges[spell_data.spell_id] = clamped_count
+
+	var next_equipped_spells: Array[String] = []
+	var saved_equipped_raw: Variant = data.get("equipped_spells", null)
+	if saved_equipped_raw is Array:
+		for entry: Variant in saved_equipped_raw as Array:
+			if next_equipped_spells.size() >= MAX_EQUIPPED_SPELLS:
+				break
+			var sid: String = str(entry) if entry is String else ""
+			if sid.is_empty():
+				next_equipped_spells.append("")
+			elif get_spell_data(sid) != null and not next_equipped_spells.has(sid):
+				next_equipped_spells.append(sid)
+		while next_equipped_spells.size() < MAX_EQUIPPED_SPELLS:
+			next_equipped_spells.append("")
+	else:
+		for fallback_id: String in ["nova_bomb", "emp_zap", "orbital_wingman"]:
+			var sdata: SpellData = get_spell_data(fallback_id)
+			var has_stock: bool = int(next_spell_charges.get(fallback_id, 0)) > 0
+			var cleared_req: bool = sdata != null and (sdata.required_level_clear <= 0 or next_completed_levels.has(sdata.required_level_clear - 1))
+			if has_stock or cleared_req:
+				next_equipped_spells.append(fallback_id)
+		while next_equipped_spells.size() < MAX_EQUIPPED_SPELLS:
+			next_equipped_spells.append("")
 
 	var next_level_stars: Dictionary = {}
 	var raw_level_stars: Dictionary = saved_level_stars as Dictionary
@@ -1103,6 +1303,7 @@ func load_game() -> Error:
 	completed_levels = next_completed_levels
 	upgrades = saved_upgrades as Dictionary
 	spell_charges = next_spell_charges
+	equipped_spells = next_equipped_spells
 	level_stars = next_level_stars
 	level_best_scores = next_level_best_scores
 	level_best_progress = next_level_best_progress
@@ -1118,6 +1319,7 @@ func load_game() -> Error:
 	endless_best_score = int(saved_endless_best_score) if _is_saved_integer(saved_endless_best_score, 0) else 0
 	for spell_data: SpellData in SPELL_DEFINITIONS:
 		EventBus.spell_charges_changed.emit(spell_data.spell_id, get_spell_charges(spell_data.spell_id))
+	EventBus.equipped_spells_changed.emit(equipped_spells.duplicate())
 	coins = int(saved_coins)
 	_evaluate_achievements(false)
 	return OK
@@ -1184,6 +1386,10 @@ func _on_enemy_killed(enemy_data: EnemyData, _world_position: Vector2) -> void:
 				_increment_career_stat("boss_3_defeated")
 			BossData.BossArchetype.SOVEREIGN:
 				_increment_career_stat("boss_4_defeated")
+			BossData.BossArchetype.FORGE_OVERLORD:
+				_increment_career_stat("boss_5_defeated")
+			BossData.BossArchetype.ASTRAL_EMPRESS:
+				_increment_career_stat("boss_6_defeated")
 	_evaluate_achievements()
 
 

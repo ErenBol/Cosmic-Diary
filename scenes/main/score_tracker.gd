@@ -6,6 +6,8 @@ const BOSS_BASE_SCORE: int = 1500
 const CARRIER_BOSS_BASE_SCORE: int = 2500
 const DREADNOUGHT_BOSS_BASE_SCORE: int = 3500
 const SOVEREIGN_BOSS_BASE_SCORE: int = 4500
+const OVERLORD_BOSS_BASE_SCORE: int = 5500
+const EMPRESS_BOSS_BASE_SCORE: int = 6500
 const METEOR_BASE_SCORE: int = 75
 const MINE_BASE_SCORE: int = 75
 const GRAZE_BASE_SCORE: int = 60
@@ -210,6 +212,10 @@ func _on_enemy_killed(enemy_data: EnemyData, world_position: Vector2) -> void:
 				boss_base = DREADNOUGHT_BOSS_BASE_SCORE
 			BossData.BossArchetype.SOVEREIGN:
 				boss_base = SOVEREIGN_BOSS_BASE_SCORE
+			BossData.BossArchetype.FORGE_OVERLORD:
+				boss_base = OVERLORD_BOSS_BASE_SCORE
+			BossData.BossArchetype.ASTRAL_EMPRESS:
+				boss_base = EMPRESS_BOSS_BASE_SCORE
 		_award_score(boss_base, world_position)
 	else:
 		if _current_wave_enemies > 0 and not _boss_spawned and _current_wave_kills < _current_wave_enemies:

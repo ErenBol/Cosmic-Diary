@@ -3,8 +3,10 @@ extends Area2D
 
 enum BullState { ENTERING, TELEGRAPH, CHARGING }
 enum SniperState { ENTERING, TRACKING, LOCKED, COOLDOWN }
+enum PhaserState { ENTERING, IDLE, TELEGRAPH }
 
 const MILK_MINE_SCENE: PackedScene = preload("res://scenes/enemies/milk_mine.tscn")
+const CARAMEL_MORTAR_SCENE: PackedScene = preload("res://scenes/enemies/caramel_mortar_bomb.tscn")
 const HIT_FLASH_DURATION: float = 0.08
 const ENTRY_OFFSET: float = 60.0
 const HUD_MARGIN: float = 72.0
@@ -61,6 +63,9 @@ var _visual_elapsed: float
 var _stun_remaining: float = 0.0
 var _bull_state: BullState = BullState.ENTERING
 var _sniper_state: SniperState = SniperState.ENTERING
+var _phaser_state: PhaserState = PhaserState.ENTERING
+var _phaser_target_y: float = 0.0
+var _striker_fired: bool = false
 var _behavior_timer: float = 0.0
 var _paladin_shield_up: bool = true
 var _cryo_direction: float = 1.0
@@ -81,6 +86,10 @@ func _ready() -> void:
 		_behavior_timer = randf_range(0.75, 1.35)
 	elif enemy_data.behavior_type == EnemyData.BehaviorType.SHIELD_PALADIN:
 		_behavior_timer = PALADIN_SHIELD_SECONDS
+	elif enemy_data.behavior_type == EnemyData.BehaviorType.CARAMEL_MORTAR:
+		_seconds_until_shot = randf_range(0.75, 1.25)
+	elif enemy_data.behavior_type == EnemyData.BehaviorType.ASTRAL_PHASER:
+		_behavior_timer = randf_range(0.95, 1.45)
 	_visual.texture = enemy_data.sprite_texture
 	var texture_size: Vector2 = _visual.texture.get_size()
 	var visual_scale: float = get_effective_width() / texture_size.x
@@ -120,6 +129,12 @@ func _physics_process(delta: float) -> void:
 			_process_paladin(world_delta)
 		EnemyData.BehaviorType.CRYO_COW:
 			_process_cryo(world_delta)
+		EnemyData.BehaviorType.CARAMEL_MORTAR:
+			_process_caramel_mortar(world_delta)
+		EnemyData.BehaviorType.FORGE_STRIKER:
+			_process_forge_striker(world_delta)
+		EnemyData.BehaviorType.ASTRAL_PHASER:
+			_process_astral_phaser(world_delta)
 		_:
 			_process_standard_enemy(world_delta)
 
@@ -190,6 +205,139 @@ func _process_cryo(world_delta: float) -> void:
 	global_position = Vector2(next_x, _spawn_y)
 	if absf(next_x - _hold_x) <= 0.5:
 		_fire_cryo_fan(world_delta)
+
+
+func _process_caramel_mortar(world_delta: float) -> void:
+	_apply_idle_motion()
+	var next_x: float = _get_approach_x(_hold_x, world_delta)
+	global_position = Vector2(next_x, _spawn_y + sin(_visual_elapsed * 2.0) * 6.0)
+	if absf(next_x - _hold_x) > 2.0:
+		return
+	global_position.x = _hold_x
+	_seconds_until_shot -= world_delta
+	if _seconds_until_shot <= 0.0:
+		_launch_caramel_mortar()
+		_seconds_until_shot = maxf(_get_effective_fire_interval(enemy_data.fire_interval), 0.9)
+
+
+func _launch_caramel_mortar() -> void:
+	var container: Node2D = mines_container if is_instance_valid(mines_container) else get_parent() as Node2D
+	if container == null or not is_instance_valid(enemy_bullet_pool):
+		return
+	var viewport: Rect2 = get_viewport_rect()
+	var aim_pos: Vector2 = Vector2(viewport.position.x + viewport.size.x * 0.34, viewport.get_center().y)
+	if is_instance_valid(player) and not player.is_queued_for_deletion():
+		aim_pos = player.global_position + Vector2(randf_range(35.0, 120.0), randf_range(-40.0, 40.0))
+	var min_x: float = viewport.position.x + 160.0
+	var max_x: float = viewport.position.x + viewport.size.x * 0.65
+	var min_y: float = viewport.position.y + HUD_MARGIN + 44.0
+	var max_y: float = viewport.end.y - BOTTOM_MARGIN - 44.0
+	var offsets: Array[float] = [0.0]
+	if is_elite:
+		offsets = [-70.0, 70.0]
+	for offset_y: float in offsets:
+		var bomb: CaramelMortarBomb = CARAMEL_MORTAR_SCENE.instantiate() as CaramelMortarBomb
+		bomb.start_pos = global_position + Vector2.LEFT * (get_effective_width() * 0.35)
+		bomb.target_pos = Vector2(clampf(aim_pos.x, min_x, max_x), clampf(aim_pos.y + offset_y, min_y, max_y))
+		bomb.enemy_bullet_pool = enemy_bullet_pool
+		bomb.projectile_texture = enemy_data.projectile_texture
+		container.add_child(bomb)
+	AudioManager.play_sfx("shoot", 0.06, -5.0)
+
+
+func _process_forge_striker(world_delta: float) -> void:
+	_apply_idle_motion()
+	_update_chase_lane(world_delta)
+	_elapsed += world_delta
+	var movement_y: float = sin(_elapsed * TAU * enemy_data.sine_frequency) * enemy_data.sine_amplitude
+	var viewport: Rect2 = get_viewport_rect()
+	var difficulty_surge: float = 0.88 if GameState.is_easy_mode() else (1.10 if GameState.is_hard_mode() else 1.0)
+	var move_speed: float = enemy_data.speed
+	if _striker_fired:
+		move_speed = maxf(enemy_data.charge_speed * 0.85, enemy_data.speed * 1.65) * difficulty_surge
+	var next_x: float = global_position.x - move_speed * world_delta
+	global_position = Vector2(next_x, _spawn_y + movement_y)
+	_apply_enemy_separation(world_delta, movement_y)
+
+	if not _striker_fired and global_position.x <= viewport.position.x + viewport.size.x * 0.76:
+		_striker_fired = true
+		_fire_striker_burst()
+	elif global_position.x < viewport.position.x - ENTRY_OFFSET:
+		global_position = get_spawn_position(viewport, enemy_data, player, ELITE_SCALE_MULT if is_elite else 1.0)
+		_spawn_y = global_position.y
+		_elapsed = 0.0
+		_striker_fired = false
+
+
+func _fire_striker_burst() -> void:
+	if not is_instance_valid(enemy_bullet_pool):
+		return
+	var muzzle: Vector2 = global_position + Vector2.LEFT * (get_effective_width() * 0.42)
+	var direction: Vector2 = Vector2.LEFT
+	if is_instance_valid(player) and not player.is_queued_for_deletion():
+		direction = muzzle.direction_to(player.global_position)
+	var angles: Array[float] = [-8.0, 8.0]
+	if is_elite:
+		angles = [-15.0, 0.0, 15.0]
+	var speed: float = _get_effective_projectile_speed(enemy_data.projectile_speed)
+	for angle: float in angles:
+		enemy_bullet_pool.spawn_bullet(muzzle, direction.rotated(deg_to_rad(angle)) * speed, enemy_data.projectile_texture)
+	AudioManager.play_sfx("shoot", 0.06, -5.0)
+
+
+func _process_astral_phaser(world_delta: float) -> void:
+	match _phaser_state:
+		PhaserState.ENTERING:
+			_apply_idle_motion()
+			var next_x: float = _get_approach_x(_hold_x, world_delta)
+			global_position = Vector2(next_x, _spawn_y)
+			if absf(global_position.x - _hold_x) <= 2.0:
+				global_position.x = _hold_x
+				_phaser_state = PhaserState.IDLE
+				_behavior_timer = randf_range(0.65, 1.15)
+		PhaserState.IDLE:
+			_apply_idle_motion()
+			global_position = Vector2(_hold_x, _spawn_y)
+			_behavior_timer -= world_delta
+			if _behavior_timer <= 0.0:
+				var bounds: Vector2 = get_spawn_y_bounds(get_viewport_rect(), enemy_data, ELITE_SCALE_MULT if is_elite else 1.0)
+				var chosen_y: float = randf_range(bounds.x, bounds.y)
+				for _attempt: int in range(5):
+					if absf(chosen_y - global_position.y) >= 110.0:
+						break
+					chosen_y = randf_range(bounds.x, bounds.y)
+				_phaser_target_y = chosen_y
+				_phaser_state = PhaserState.TELEGRAPH
+				_behavior_timer = maxf(enemy_data.telegraph_duration, 0.50)
+				queue_redraw()
+		PhaserState.TELEGRAPH:
+			_visual.position = Vector2(randf_range(-1.5, 1.5), randf_range(-1.5, 1.5))
+			_behavior_timer = maxf(_behavior_timer - world_delta, 0.0)
+			queue_redraw()
+			if _behavior_timer <= 0.0:
+				_visual.position = Vector2.ZERO
+				_spawn_y = _phaser_target_y
+				global_position = Vector2(_hold_x, _spawn_y)
+				_fire_astral_fan()
+				_phaser_state = PhaserState.IDLE
+				_behavior_timer = maxf(_get_effective_fire_interval(enemy_data.fire_interval), 0.95)
+				queue_redraw()
+
+
+func _fire_astral_fan() -> void:
+	if not is_instance_valid(enemy_bullet_pool):
+		return
+	var muzzle: Vector2 = global_position + Vector2.LEFT * (get_effective_width() * 0.42)
+	var direction: Vector2 = Vector2.LEFT
+	if is_instance_valid(player) and not player.is_queued_for_deletion():
+		direction = muzzle.direction_to(player.global_position)
+	var angles: Array[float] = [-14.0, 0.0, 14.0]
+	if is_elite:
+		angles = [-24.0, -12.0, 0.0, 12.0, 24.0]
+	var speed: float = _get_effective_projectile_speed(enemy_data.projectile_speed)
+	for angle: float in angles:
+		enemy_bullet_pool.spawn_bullet(muzzle, direction.rotated(deg_to_rad(angle)) * speed, enemy_data.projectile_texture)
+	AudioManager.play_sfx("shoot", 0.06, -5.0)
 
 
 func _fire_cryo_fan(world_delta: float) -> void:
@@ -330,6 +478,8 @@ func _uses_hold_column() -> bool:
 		or enemy_data.behavior_type == EnemyData.BehaviorType.SNIPER_COW
 		or enemy_data.behavior_type == EnemyData.BehaviorType.SHIELD_PALADIN
 		or enemy_data.behavior_type == EnemyData.BehaviorType.CRYO_COW
+		or enemy_data.behavior_type == EnemyData.BehaviorType.CARAMEL_MORTAR
+		or enemy_data.behavior_type == EnemyData.BehaviorType.ASTRAL_PHASER
 	)
 
 
@@ -441,6 +591,14 @@ func _draw() -> void:
 			shield_points.append(Vector2.LEFT * (get_effective_width() * 0.52) + Vector2.from_angle(angle) * 38.0)
 		for index: int in range(shield_points.size() - 1):
 			draw_line(shield_points[index], shield_points[index + 1], shield_color, 7.0, true)
+	elif enemy_data.behavior_type == EnemyData.BehaviorType.ASTRAL_PHASER and _phaser_state == PhaserState.TELEGRAPH:
+		var dy: float = _phaser_target_y - global_position.y
+		var pulse: float = 0.5 + 0.5 * absf(sin(_visual_elapsed * TAU * 8.0))
+		var ring_col: Color = Color("#A78BFA")
+		ring_col.a = 0.45 + 0.45 * pulse
+		draw_line(Vector2.ZERO, Vector2(0.0, dy), Color(0.65, 0.55, 0.98, 0.35), 2.0, true)
+		draw_arc(Vector2(0.0, dy), 26.0 + pulse * 6.0, 0.0, TAU, 24, ring_col, 3.0, true)
+		draw_circle(Vector2(0.0, dy), 8.0, Color(1.0, 0.85, 0.45, 0.75 * pulse))
 
 
 func _update_chase_lane(world_delta: float) -> void:
@@ -565,6 +723,10 @@ func apply_stun(duration: float) -> void:
 		elif enemy_data.behavior_type == EnemyData.BehaviorType.SHIELD_PALADIN:
 			_paladin_shield_up = false
 			_behavior_timer = PALADIN_VULNERABLE_SECONDS
+		elif enemy_data.behavior_type == EnemyData.BehaviorType.ASTRAL_PHASER:
+			if _phaser_state == PhaserState.TELEGRAPH:
+				_phaser_state = PhaserState.IDLE
+				_behavior_timer = 1.0
 	queue_redraw()
 
 

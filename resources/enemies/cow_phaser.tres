@@ -1,0 +1,26 @@
+[gd_resource type="Resource" script_class="EnemyData" load_steps=4 format=3]
+
+[ext_resource type="Script" path="res://resources/enemy_data.gd" id="1"]
+[ext_resource type="Texture2D" path="res://assets/sprites/characters/enemy_cow_phaser.png" id="2"]
+[ext_resource type="Texture2D" path="res://assets/sprites/projectiles/bullet_astral_bolt.svg" id="3"]
+
+[resource]
+script = ExtResource("1")
+id = "cow_phaser"
+max_hp = 17.0
+speed = 225.0
+move_pattern = 2
+behavior_type = 9
+can_shoot = true
+fire_interval = 2.15
+projectile_speed = 375.0
+telegraph_duration = 0.65
+hold_x_min = 780.0
+hold_x_max = 1090.0
+coin_value = 5
+contact_damage = 1
+color = Color(0.655, 0.545, 0.98, 1)
+size = 30.0
+sprite_texture = ExtResource("2")
+target_width = 92.0
+projectile_texture = ExtResource("3")

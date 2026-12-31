@@ -39,7 +39,8 @@ var _toast_queue: Array[AchievementData] = []
 var _toast_showing: bool = false
 var _run_active: bool = true
 var _spell_cooldowns: Dictionary[String, float] = {}
-var _spell_buttons: Dictionary[String, Button] = {}
+var _spell_max_cooldowns: Dictionary[String, float] = {}
+var _slot_buttons: Array[Button] = []
 var _heart_slots: Array[TextureRect] = []
 var _last_summary: Dictionary = {}
 var _combo_active: bool = false
@@ -133,6 +134,8 @@ func _ready() -> void:
 	EventBus.player_died.connect(_on_player_died)
 	EventBus.spell_charges_changed.connect(_on_spell_charges_changed)
 	EventBus.spell_cast.connect(_on_spell_cast)
+	EventBus.equipped_spells_changed.connect(_on_equipped_spells_changed)
+	EventBus.debug_state_changed.connect(_on_debug_state_changed)
 	EventBus.achievement_unlocked.connect(_on_achievement_unlocked)
 	EventBus.run_synergy_unlocked.connect(_on_run_synergy_unlocked)
 	EventBus.energy_changed.connect(_on_energy_changed)
@@ -150,17 +153,15 @@ func _ready() -> void:
 	_pause_how_to_play_button.pressed.connect(_on_pause_how_to_play_pressed)
 	_restart_button.pressed.connect(_restart_level)
 	_pause_level_select_button.pressed.connect(_on_level_select_pressed)
-	_spell_buttons = {
-		"nova_bomb": _nova_button,
-		"emp_zap": _emp_button,
-		"orbital_wingman": _wingman_button,
-	}
-	for spell_id: String in _spell_buttons:
-		var button: Button = _spell_buttons[spell_id]
-		button.pressed.connect(_try_cast_spell.bind(spell_id))
+	_slot_buttons = [_nova_button, _emp_button, _wingman_button]
+	for slot_idx: int in range(_slot_buttons.size()):
+		var button: Button = _slot_buttons[slot_idx]
+		button.pressed.connect(_try_cast_spell_slot.bind(slot_idx))
 		AudioManager.bind_disabled_sfx(button)
-		_spell_cooldowns[spell_id] = 0.0
-		_refresh_spell_button(spell_id)
+	for spell_data: SpellData in GameState.SPELL_DEFINITIONS:
+		_spell_cooldowns[spell_data.spell_id] = 0.0
+		_spell_max_cooldowns[spell_data.spell_id] = spell_data.cooldown
+	_refresh_all_spell_slots()
 	_repair_button.pressed.connect(_on_repair_pressed)
 	_overdrive_button.pressed.connect(_on_overdrive_pressed)
 	AudioManager.bind_disabled_sfx(_repair_button)
@@ -209,13 +210,13 @@ func _unhandled_input(event: InputEvent) -> void:
 	if not _run_active or get_tree().paused:
 		return
 	if event.is_action_pressed(&"spell_1"):
-		_try_cast_spell("nova_bomb")
+		_try_cast_spell_slot(0)
 		get_viewport().set_input_as_handled()
 	elif event.is_action_pressed(&"spell_2"):
-		_try_cast_spell("emp_zap")
+		_try_cast_spell_slot(1)
 		get_viewport().set_input_as_handled()
 	elif event.is_action_pressed(&"spell_3"):
-		_try_cast_spell("orbital_wingman")
+		_try_cast_spell_slot(2)
 		get_viewport().set_input_as_handled()
 	else:
 		var key_event: InputEventKey = event as InputEventKey
@@ -240,7 +241,7 @@ func _process(delta: float) -> void:
 		var remaining: float = _spell_cooldowns[spell_id]
 		if remaining > 0.0:
 			_spell_cooldowns[spell_id] = maxf(remaining - delta, 0.0)
-			_refresh_spell_button(spell_id)
+			_refresh_spell_by_id(spell_id)
 	if _combo_active:
 		var tracker: ScoreTracker = get_tree().get_first_node_in_group(&"score_tracker") as ScoreTracker
 		if tracker != null:
@@ -471,16 +472,14 @@ func _on_boss_defeated(_world_position: Vector2) -> void:
 func _on_level_clear_started(_level_number: int) -> void:
 	_run_active = false
 	_refresh_energy_ui()
-	for spell_id: String in _spell_buttons:
-		_refresh_spell_button(spell_id)
+	_refresh_all_spell_slots()
 
 
 func _on_endless_decision_made(bank_and_exit: bool) -> void:
 	if bank_and_exit:
 		_run_active = false
 		_refresh_energy_ui()
-		for spell_id: String in _spell_buttons:
-			_refresh_spell_button(spell_id)
+		_refresh_all_spell_slots()
 
 
 func _on_level_completed(level_number: int) -> void:
@@ -531,7 +530,7 @@ func reset_for_run() -> void:
 	_last_summary.clear()
 	for spell_id: String in _spell_cooldowns:
 		_spell_cooldowns[spell_id] = 0.0
-		_refresh_spell_button(spell_id)
+	_refresh_all_spell_slots()
 	_overlay.hide()
 	_progress_box.hide()
 	_pause_overlay.hide()
@@ -633,6 +632,16 @@ func _refresh_difficulty_badge() -> void:
 	_hard_badge.show()
 
 
+func _try_cast_spell_slot(slot_idx: int) -> void:
+	var equipped: Array[String] = GameState.get_equipped_spells()
+	if slot_idx < 0 or slot_idx >= equipped.size():
+		return
+	var spell_id: String = equipped[slot_idx]
+	if spell_id.is_empty():
+		return
+	_try_cast_spell(spell_id)
+
+
 func _try_cast_spell(spell_id: String) -> void:
 	if not _run_active or get_tree().paused:
 		return
@@ -643,15 +652,25 @@ func _try_cast_spell(spell_id: String) -> void:
 
 
 func _on_spell_charges_changed(spell_id: String, _count: int) -> void:
-	_refresh_spell_button(spell_id)
+	_refresh_spell_by_id(spell_id)
+
+
+func _on_equipped_spells_changed(_equipped: Array[String]) -> void:
+	_refresh_all_spell_slots()
+
+
+func _on_debug_state_changed() -> void:
+	_refresh_all_spell_slots()
 
 
 func _on_spell_cast(spell_id: String) -> void:
 	var data: SpellData = GameState.get_spell_data(spell_id)
 	if data == null:
 		return
-	_spell_cooldowns[spell_id] = data.cooldown
-	_refresh_spell_button(spell_id)
+	var scaled_cd: float = maxf(data.cooldown * GameState.get_spell_cooldown_mult(), 0.25)
+	_spell_cooldowns[spell_id] = scaled_cd
+	_spell_max_cooldowns[spell_id] = scaled_cd
+	_refresh_spell_by_id(spell_id)
 	_refresh_timers()
 
 
@@ -662,19 +681,44 @@ func _has_active_spell_cooldown() -> bool:
 	return false
 
 
-func _refresh_spell_button(spell_id: String) -> void:
-	var button: Button = _spell_buttons.get(spell_id)
-	if button == null:
+func _refresh_all_spell_slots() -> void:
+	for slot_idx: int in range(_slot_buttons.size()):
+		_refresh_spell_slot(slot_idx)
+
+
+func _refresh_spell_by_id(spell_id: String) -> void:
+	var slot_idx: int = GameState.get_spell_slot_index(spell_id)
+	if slot_idx >= 0 and slot_idx < _slot_buttons.size():
+		_refresh_spell_slot(slot_idx)
+
+
+func _refresh_spell_slot(slot_idx: int) -> void:
+	if slot_idx < 0 or slot_idx >= _slot_buttons.size():
 		return
-	var data: SpellData = GameState.get_spell_data(spell_id)
-	var count: int = GameState.get_spell_charges(spell_id)
-	var cooldown_left: float = _spell_cooldowns.get(spell_id, 0.0)
-	var on_cooldown: bool = cooldown_left > 0.0
+	var button: Button = _slot_buttons[slot_idx]
+	var equipped: Array[String] = GameState.get_equipped_spells()
+	var spell_id: String = equipped[slot_idx] if slot_idx < equipped.size() else ""
+	var data: SpellData = GameState.get_spell_data(spell_id) if not spell_id.is_empty() else null
 
 	var icon: TextureRect = button.get_node("Icon") as TextureRect
 	var cooldown_overlay: ColorRect = button.get_node("CooldownOverlay") as ColorRect
 	var cooldown_label: Label = button.get_node("CooldownLabel") as Label
 	var count_label: Label = button.get_node("Badge/Count") as Label
+
+	if data == null:
+		button.disabled = true
+		icon.visible = false
+		cooldown_overlay.visible = false
+		cooldown_label.visible = false
+		count_label.text = "-"
+		count_label.add_theme_color_override("font_color", SPELL_MUTED_TEXT)
+		return
+
+	icon.texture = data.icon_texture
+	icon.visible = true
+	var count: int = GameState.get_spell_charges(spell_id)
+	var cooldown_left: float = _spell_cooldowns.get(spell_id, 0.0)
+	var on_cooldown: bool = cooldown_left > 0.0
 
 	button.disabled = (not _run_active) or count <= 0 or on_cooldown
 	count_label.text = str(count)
@@ -688,8 +732,9 @@ func _refresh_spell_button(spell_id: String) -> void:
 
 	cooldown_overlay.visible = on_cooldown
 	cooldown_label.visible = on_cooldown
-	if on_cooldown and data != null and data.cooldown > 0.0:
-		var fraction: float = clampf(cooldown_left / data.cooldown, 0.0, 1.0)
+	var max_cd: float = _spell_max_cooldowns.get(spell_id, data.cooldown)
+	if on_cooldown and max_cd > 0.0:
+		var fraction: float = clampf(cooldown_left / max_cd, 0.0, 1.0)
 		cooldown_overlay.anchor_top = 1.0 - fraction
 		cooldown_label.text = "%.1f" % (ceilf(cooldown_left * TENTHS_PER_SECOND) / TENTHS_PER_SECOND)
 

@@ -12,4 +12,5 @@ icon_texture = ExtResource("2_icon")
 shop_cost = 30
 max_charges = 3
 cooldown = 2.0
+required_level_clear = 3
 accent_color = Color(0.376, 0.647, 0.98, 1)

@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="UpgradeData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://resources/upgrade_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "spell_mastery"
+display_name = "Spell Mastery"
+description = "-10% spell cooldown per level (+1 max charges at Lv.3 & Lv.5)."
+base_cost = 60
+cost_step = 35
+max_level = 5
+value_per_level = 0.10
+required_level_clear = 12

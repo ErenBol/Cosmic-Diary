@@ -101,7 +101,17 @@ func _schedule_warning() -> void:
 	else:
 		entry = Vector2(viewport.end.x - 3.0, viewport.position.y + randf_range(viewport.size.y * RIGHT_ENTRY_MIN, viewport.size.y * RIGHT_ENTRY_MAX))
 		angle = deg_to_rad(randf_range(145.0, 168.0))
-	var speed: float = randf_range(470.0, 565.0) if level_number >= 10 else (randf_range(450.0, 540.0) if level_number >= 7 else (randf_range(420.0, 510.0) if level_number >= 4 else randf_range(330.0, 400.0)))
+	var speed: float = randf_range(330.0, 400.0)
+	if level_number >= 16:
+		speed = randf_range(510.0, 610.0)
+	elif level_number >= 13:
+		speed = randf_range(490.0, 585.0)
+	elif level_number >= 10:
+		speed = randf_range(470.0, 565.0)
+	elif level_number >= 7:
+		speed = randf_range(450.0, 540.0)
+	elif level_number >= 4:
+		speed = randf_range(420.0, 510.0)
 	if GameState.is_hard_mode():
 		speed *= 1.12
 	elif GameState.is_easy_mode():
@@ -116,7 +126,15 @@ func _spawn_meteor(warning: Dictionary) -> void:
 	var entry: Vector2 = warning["entry"] as Vector2
 	var velocity: Vector2 = warning["velocity"] as Vector2
 	var meteor: Meteor = METEOR_SCENE.instantiate() as Meteor
-	var milk_block_chance: float = 0.42 if level_number >= 10 else (0.35 if level_number >= 7 else 0.30)
+	var milk_block_chance: float = 0.30
+	if level_number >= 16:
+		milk_block_chance = 0.48
+	elif level_number >= 13:
+		milk_block_chance = 0.45
+	elif level_number >= 10:
+		milk_block_chance = 0.42
+	elif level_number >= 7:
+		milk_block_chance = 0.35
 	var is_milk_block: bool = randf() < milk_block_chance
 	hazards_container.add_child(meteor)
 	meteor.global_position = entry - velocity.normalized() * 88.0
@@ -127,7 +145,11 @@ func _get_interval() -> float:
 	if GameState.is_hard_mode() and level_number == 1:
 		return randf_range(4.2, 5.6)
 	var base_interval: float
-	if level_number >= 10:
+	if level_number >= 16:
+		base_interval = randf_range(1.65, 2.50)
+	elif level_number >= 13:
+		base_interval = randf_range(1.75, 2.65)
+	elif level_number >= 10:
 		base_interval = randf_range(1.9, 2.9)
 	elif level_number >= 7:
 		base_interval = randf_range(2.1, 3.2)

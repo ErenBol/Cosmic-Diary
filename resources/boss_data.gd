@@ -1,7 +1,7 @@
 class_name BossData
 extends EnemyData
 
-enum BossArchetype { CRUISER, CARRIER, DREADNOUGHT, SOVEREIGN }
+enum BossArchetype { CRUISER, CARRIER, DREADNOUGHT, SOVEREIGN, FORGE_OVERLORD, ASTRAL_EMPRESS }
 
 @export var display_name: String
 @export var boss_archetype: BossArchetype = BossArchetype.CRUISER

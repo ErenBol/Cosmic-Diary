@@ -260,9 +260,11 @@ func _fire() -> void:
 	var bounces: int = 1 if _has_mod("ricochet_milk") else 0
 	var overclock_active: bool = _has_mod("combo_overclock") and score_tracker != null and score_tracker.get_multiplier() >= 3
 	var overdrive_active: bool = _overdrive_remaining > 0.0
-	var damage: float = weapon.damage * _damage_mult * (1.40 if _has_mod("glass_cannon") else 1.0) * (1.35 if overdrive_active else 1.0)
+	var crit_chance: float = GameState.get_crit_chance()
+	var is_crit: bool = crit_chance > 0.0 and randf() < crit_chance
+	var damage: float = weapon.damage * _damage_mult * (1.40 if _has_mod("glass_cannon") else 1.0) * (1.35 if overdrive_active else 1.0) * (2.0 if is_crit else 1.0)
 	var spread: float = deg_to_rad(weapon.spread_angle)
-	var bullet_tint: Color = Color("#FFD166") if overdrive_active else (Color("#FFE082") if overclock_active else Color.WHITE)
+	var bullet_tint: Color = Color("#FFD166") if (overdrive_active or is_crit) else (Color("#FFE082") if overclock_active else Color.WHITE)
 	for index: int in range(count):
 		var origin: Vector2 = _muzzle.global_position
 		var angle: float = 0.0
@@ -384,6 +386,12 @@ func _apply_powerup(data: PickupData) -> void:
 						spell_label = "EMP +1"
 					"orbital_wingman":
 						spell_label = "WINGMAN +1"
+					"mirror_aegis":
+						spell_label = "AEGIS +1"
+					"cream_vortex":
+						spell_label = "VORTEX +1"
+					"hyper_beam":
+						spell_label = "BEAM +1"
 				var spell_data: SpellData = GameState.get_spell_data(data.spell_id)
 				var callout_color: Color = spell_data.accent_color if spell_data != null else data.color
 				EventBus.callout_requested.emit(global_position + Vector2(0.0, -34.0), spell_label, callout_color)
@@ -565,7 +573,8 @@ func _on_boss_hp_changed_energy(current_boss_hp: float, _max_boss_hp: float) -> 
 func _add_energy(amount: float) -> void:
 	if amount <= 0.0 or _overdrive_remaining > 0.0 or current_hp <= 0 or _level_clear_active:
 		return
-	var next_energy: float = minf(_energy + amount, ENERGY_MAX)
+	var scaled_amount: float = amount * GameState.get_energy_gain_mult()
+	var next_energy: float = minf(_energy + scaled_amount, ENERGY_MAX)
 	if not is_equal_approx(next_energy, _energy):
 		_energy = next_energy
 		EventBus.energy_changed.emit(_energy, ENERGY_MAX)
@@ -609,8 +618,8 @@ func trigger_energy_overdrive() -> bool:
 
 func _grant_random_jackpot_spell() -> String:
 	var candidates: Array[SpellData] = []
-	for spell_data: SpellData in GameState.SPELL_DEFINITIONS:
-		if GameState.get_spell_charges(spell_data.spell_id) < spell_data.max_charges:
+	for spell_data: SpellData in GameState.get_unlocked_spells():
+		if GameState.get_spell_charges(spell_data.spell_id) < GameState.get_effective_spell_max_charges(spell_data):
 			candidates.append(spell_data)
 	if candidates.is_empty():
 		GameState.add_coins(FULL_SPELL_COIN_BONUS)
@@ -623,6 +632,12 @@ func _grant_random_jackpot_spell() -> String:
 			return "EMP +1 & SHIELD!"
 		"orbital_wingman":
 			return "WINGMAN +1 & SHIELD!"
+		"mirror_aegis":
+			return "AEGIS +1 & SHIELD!"
+		"cream_vortex":
+			return "VORTEX +1 & SHIELD!"
+		"hyper_beam":
+			return "BEAM +1 & SHIELD!"
 		_:
 			return "NOVA +1 & SHIELD!"
 

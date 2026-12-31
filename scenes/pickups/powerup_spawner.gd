@@ -17,6 +17,9 @@ const SPELL_DROP_TABLE: Array[PickupData] = [
 	preload("res://resources/pickups/spell_nova_bomb.tres"),
 	preload("res://resources/pickups/spell_emp_zap.tres"),
 	preload("res://resources/pickups/spell_orbital_wingman.tres"),
+	preload("res://resources/pickups/spell_mirror_aegis.tres"),
+	preload("res://resources/pickups/spell_cream_vortex.tres"),
+	preload("res://resources/pickups/spell_hyper_beam.tres"),
 ]
 
 var _enemies_remaining: int
@@ -56,7 +59,7 @@ func _on_enemy_killed(enemy_data: EnemyData, world_position: Vector2) -> void:
 		return
 	var roll: float = randf()
 	if roll < SPELL_DROP_CHANCE:
-		var spell_or_jackpot: PickupData = JACKPOT_PICKUP if GameState.roll_jackpot_pickup() else _roll_from_table(SPELL_DROP_TABLE)
+		var spell_or_jackpot: PickupData = JACKPOT_PICKUP if GameState.roll_jackpot_pickup() else _roll_unlocked_spell_pickup()
 		_spawn_pickup.call_deferred(world_position, spell_or_jackpot)
 	elif roll < SPELL_DROP_CHANCE + DROP_CHANCE:
 		_spawn_pickup.call_deferred(world_position, _roll_standard_or_jackpot())
@@ -73,6 +76,17 @@ func _roll_standard_or_jackpot() -> PickupData:
 	if GameState.roll_jackpot_pickup():
 		return JACKPOT_PICKUP
 	return _roll_from_table(DROP_TABLE)
+
+
+func _roll_unlocked_spell_pickup() -> PickupData:
+	var eligible: Array[PickupData] = []
+	for data: PickupData in SPELL_DROP_TABLE:
+		var spell_data: SpellData = GameState.get_spell_data(data.spell_id)
+		if spell_data != null and GameState.is_spell_unlocked(spell_data):
+			eligible.append(data)
+	if eligible.is_empty():
+		return SPELL_DROP_TABLE[0]
+	return _roll_from_table(eligible)
 
 
 func _spawn_pickup(world_position: Vector2, data: PickupData) -> void:
