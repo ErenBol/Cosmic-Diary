@@ -1,8 +1,8 @@
 class_name ShieldBubble
 extends Node2D
 
-const RADIUS_X: float = 68.0
-const RADIUS_Y: float = 46.0
+const RADIUS_X: float = 76.0
+const RADIUS_Y: float = 52.0
 const RING_SEGMENTS: int = 44
 const POP_DURATION: float = 0.28
 const POP_DROPLET_COUNT: int = 10

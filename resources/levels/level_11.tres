@@ -49,7 +49,7 @@ guaranteed_drop = true
 
 [sub_resource type="Resource" id="wave_5"]
 script = ExtResource("2")
-roster = Array[ExtResource("3")]([ExtResource("4"), ExtResource("4"), ExtResource("5"), ExtResource("6"), ExtResource("7"), ExtResource("6"), ExtResource("4"), ExtResource("5"), ExtResource("6"), ExtResource("7"), ExtResource("8"), ExtResource("4"), ExtResource("5"), ExtResource("6"), ExtResource("7"), ExtResource("8")])
+roster = Array[ExtResource("3")]([ExtResource("8"), ExtResource("4"), ExtResource("5"), ExtResource("6"), ExtResource("7"), ExtResource("8"), ExtResource("4"), ExtResource("5"), ExtResource("6"), ExtResource("7"), ExtResource("8"), ExtResource("4"), ExtResource("5"), ExtResource("6"), ExtResource("7"), ExtResource("8")])
 spawn_interval = 0.420
 delay_after_wave = 3.00
 formation = 4

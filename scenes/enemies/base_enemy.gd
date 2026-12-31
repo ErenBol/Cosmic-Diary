@@ -536,7 +536,7 @@ func _fire_when_ready(world_delta: float) -> void:
 	elif is_elite:
 		for angle: float in [-14.0, 0.0, 14.0]:
 			enemy_bullet_pool.spawn_bullet(muzzle, direction.rotated(deg_to_rad(angle)) * speed)
-	elif not GameState.is_easy_mode() and (wave_number >= 4 or GameState.is_hard_mode()):
+	elif not GameState.is_easy_mode() and ((wave_number >= 4 and (GameState.current_level >= 2 or GameState.endless_mode_active)) or GameState.is_hard_mode()):
 		for angle: float in [-9.0, 9.0]:
 			enemy_bullet_pool.spawn_bullet(muzzle, direction.rotated(deg_to_rad(angle)) * speed)
 	else:

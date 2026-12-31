@@ -19,7 +19,7 @@ const RECOIL_RECOVERY_SECONDS: float = 0.08
 const METEOR_INVULN_SECONDS: float = 0.65
 const SHIELD_DURATION: float = 12.0
 const SHIELD_WARNING_SECONDS: float = 2.5
-const TARGET_SHIP_WIDTH: float = 88.0
+const TARGET_SHIP_WIDTH: float = 116.0
 const GRAZE_SHIELD_INTERVAL: int = 6
 const VAMPIRE_KILL_INTERVAL: int = 8
 const BONUS_COIN_INTERVAL: int = 4
@@ -635,8 +635,8 @@ func _draw() -> void:
 	var ring_color: Color = Color(1.0, 0.36, 0.46, 0.45 + pulse * 0.35) if warn else Color(1.0, 0.82, 0.42, 0.45 + pulse * 0.35)
 	var fill_color: Color = ring_color
 	fill_color.a *= 0.22
-	draw_circle(Vector2(14.0, 0.0), 50.0 + pulse * 5.0, fill_color)
-	draw_arc(Vector2(14.0, 0.0), 50.0 + pulse * 5.0, 0.0, TAU, 32, ring_color, 3.0, true)
+	draw_circle(Vector2(2.0, 0.0), 60.0 + pulse * 5.0, fill_color)
+	draw_arc(Vector2(2.0, 0.0), 60.0 + pulse * 5.0, 0.0, TAU, 32, ring_color, 3.0, true)
 
 
 func _on_run_mod_selected(mod_data: RunModData) -> void:

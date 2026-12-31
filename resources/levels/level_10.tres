@@ -10,7 +10,7 @@
 [ext_resource type="Texture2D" path="res://assets/sprites/ui/planet_10.png" id="planet"]
 [sub_resource type="Resource" id="wave_1"]
 script = ExtResource("2")
-roster = Array[ExtResource("3")]([ExtResource("4"), ExtResource("5"), ExtResource("6"), ExtResource("7"), ExtResource("4"), ExtResource("5"), ExtResource("6"), ExtResource("7")])
+roster = Array[ExtResource("3")]([ExtResource("4"), ExtResource("7"), ExtResource("6"), ExtResource("7"), ExtResource("4"), ExtResource("7"), ExtResource("6"), ExtResource("4")])
 spawn_interval = 0.280
 delay_after_wave = 1.05
 formation = 0
@@ -19,7 +19,7 @@ vertical_spacing = 78.0
 
 [sub_resource type="Resource" id="wave_2"]
 script = ExtResource("2")
-roster = Array[ExtResource("3")]([ExtResource("5"), ExtResource("6"), ExtResource("7"), ExtResource("4"), ExtResource("5"), ExtResource("6"), ExtResource("7"), ExtResource("4"), ExtResource("5"), ExtResource("6")])
+roster = Array[ExtResource("3")]([ExtResource("4"), ExtResource("6"), ExtResource("7"), ExtResource("4"), ExtResource("5"), ExtResource("7"), ExtResource("4"), ExtResource("6"), ExtResource("7")])
 spawn_interval = 0.315
 delay_after_wave = 1.05
 formation = 1
@@ -29,7 +29,7 @@ guaranteed_drop = true
 
 [sub_resource type="Resource" id="wave_3"]
 script = ExtResource("2")
-roster = Array[ExtResource("3")]([ExtResource("6"), ExtResource("7"), ExtResource("4"), ExtResource("5"), ExtResource("6"), ExtResource("7"), ExtResource("4"), ExtResource("5"), ExtResource("6"), ExtResource("7"), ExtResource("4"), ExtResource("5")])
+roster = Array[ExtResource("3")]([ExtResource("6"), ExtResource("7"), ExtResource("4"), ExtResource("5"), ExtResource("7"), ExtResource("4"), ExtResource("6"), ExtResource("7"), ExtResource("4"), ExtResource("5")])
 spawn_interval = 0.350
 delay_after_wave = 1.05
 formation = 2
@@ -38,7 +38,7 @@ vertical_spacing = 78.0
 
 [sub_resource type="Resource" id="wave_4"]
 script = ExtResource("2")
-roster = Array[ExtResource("3")]([ExtResource("7"), ExtResource("4"), ExtResource("5"), ExtResource("6"), ExtResource("7"), ExtResource("4"), ExtResource("5"), ExtResource("6"), ExtResource("7"), ExtResource("4"), ExtResource("5"), ExtResource("6"), ExtResource("7"), ExtResource("4")])
+roster = Array[ExtResource("3")]([ExtResource("7"), ExtResource("4"), ExtResource("5"), ExtResource("6"), ExtResource("7"), ExtResource("4"), ExtResource("6"), ExtResource("7"), ExtResource("4"), ExtResource("5"), ExtResource("7"), ExtResource("4")])
 spawn_interval = 0.385
 delay_after_wave = 1.05
 formation = 3
@@ -48,7 +48,7 @@ guaranteed_drop = true
 
 [sub_resource type="Resource" id="wave_5"]
 script = ExtResource("2")
-roster = Array[ExtResource("3")]([ExtResource("4"), ExtResource("5"), ExtResource("6"), ExtResource("7"), ExtResource("4"), ExtResource("5"), ExtResource("6"), ExtResource("7"), ExtResource("4"), ExtResource("5"), ExtResource("6"), ExtResource("7"), ExtResource("4"), ExtResource("5"), ExtResource("6"), ExtResource("7")])
+roster = Array[ExtResource("3")]([ExtResource("4"), ExtResource("7"), ExtResource("6"), ExtResource("7"), ExtResource("4"), ExtResource("5"), ExtResource("6"), ExtResource("7"), ExtResource("4"), ExtResource("7"), ExtResource("6"), ExtResource("4"), ExtResource("7")])
 spawn_interval = 0.420
 delay_after_wave = 3.00
 formation = 4

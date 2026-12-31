@@ -6,7 +6,7 @@
 [resource]
 script = ExtResource("1_boss")
 id = "boss_sentinel"
-max_hp = 165.0
+max_hp = 150.0
 sprite_texture = ExtResource("2_sprite")
 target_width = 280.0
 speed = 250.0

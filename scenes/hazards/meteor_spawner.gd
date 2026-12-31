@@ -134,7 +134,7 @@ func _get_interval() -> float:
 	elif level_number >= 4:
 		base_interval = randf_range(2.4, 3.6)
 	else:
-		base_interval = randf_range(4.2, 5.8)
+		base_interval = randf_range(4.8, 6.4)
 	if GameState.is_hard_mode():
 		return base_interval * (0.78 if level_number >= 2 else 1.0)
 	if GameState.is_easy_mode():
