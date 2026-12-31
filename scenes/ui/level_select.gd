@@ -479,8 +479,13 @@ func _on_achievement_claimed(_achievement_id: String) -> void:
 
 
 func _on_debug_state_changed() -> void:
+	_stars_button.text = "★ %d / %d" % [GameState.get_total_stars(), GameState.get_max_total_stars()]
 	_build_level_map()
-	_update_scroll_bounds(false)
+	if GameState.highest_unlocked_level == 0:
+		_initial_focus_done = false
+		_update_scroll_bounds(true)
+	else:
+		_update_scroll_bounds(false)
 	_refresh_hangar_badge()
 	_refresh_endless_button()
 

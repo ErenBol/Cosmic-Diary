@@ -207,6 +207,23 @@ func _unhandled_input(event: InputEvent) -> void:
 		KEY_F3:
 			debug_unlock_all()
 			get_viewport().set_input_as_handled()
+		KEY_F9:
+			debug_reset_save()
+			get_viewport().set_input_as_handled()
+
+
+func debug_reset_save() -> void:
+	if not is_pc_debug_enabled():
+		return
+	var result: Error = reset_save()
+	if result != OK:
+		push_error("Could not reset the save (%s)." % error_string(result))
+		return
+	AudioManager.play_sfx("ui_click")
+	print("[DEV] Save reset to fresh defaults.")
+	var scene: Node = get_tree().current_scene
+	if scene != null and scene.has_method("reset_run_in_memory"):
+		scene.call("reset_run_in_memory", false)
 
 
 func debug_grant_resources() -> void:
@@ -1064,6 +1081,7 @@ func reset_save() -> Error:
 	endless_unbanked_coins = 0
 	endless_pot_multiplier = 1.0
 	endless_sector = 1
+	debug_god_mode = false
 	for data: SpellData in SPELL_DEFINITIONS:
 		EventBus.spell_charges_changed.emit(data.spell_id, 0)
 	EventBus.equipped_spells_changed.emit(equipped_spells.duplicate())
@@ -1072,6 +1090,7 @@ func reset_save() -> Error:
 	else:
 		coins = STARTING_COINS
 	EventBus.ship_equipped.emit("starter")
+	EventBus.debug_state_changed.emit()
 	return OK
 
 

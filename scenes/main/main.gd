@@ -95,13 +95,6 @@ func _notification(what: int) -> void:
 
 func _unhandled_input(event: InputEvent) -> void:
 	if GameState.is_pc_debug_enabled():
-		if event.is_action_pressed(&"debug_reset_save"):
-			var result: Error = GameState.reset_save()
-			if result != OK:
-				push_error("Could not reset the save (%s)." % error_string(result))
-				return
-			_restart_run()
-			return
 		if event.is_action_pressed(&"debug_boss_level"):
 			var boss_levels: Array[int] = []
 			for index: int in range(GameState.LEVELS.size()):
@@ -443,10 +436,6 @@ func _clear_active_hazards() -> void:
 	_meteor_spawner.stop_and_clear()
 	for child: Node in _hazards.get_children():
 		child.queue_free()
-
-
-func _restart_run() -> void:
-	reset_run_in_memory()
 
 
 func reset_run_in_memory(grant_starting_spell: bool = false) -> void:

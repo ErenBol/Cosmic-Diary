@@ -31,6 +31,7 @@ func _ready() -> void:
 	_settings_button.pressed.connect(_open_settings)
 	EventBus.ship_equipped.connect(_on_ship_equipped)
 	EventBus.achievement_claimed.connect(_on_achievement_changed)
+	EventBus.debug_state_changed.connect(_on_debug_state_changed)
 	_refresh_audio_button()
 	_refresh_ship_preview()
 	_refresh_hangar_badge()
@@ -121,6 +122,11 @@ func _on_ship_equipped(_ship_id: String) -> void:
 
 
 func _on_achievement_changed(_achievement_id: String) -> void:
+	_refresh_hangar_badge()
+
+
+func _on_debug_state_changed() -> void:
+	_refresh_ship_preview()
 	_refresh_hangar_badge()
 
 
