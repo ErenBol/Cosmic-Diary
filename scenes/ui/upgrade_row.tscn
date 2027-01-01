@@ -20,6 +20,7 @@ border_color = Color(0.231, 0.275, 0.459, 1)
 
 [node name="UpgradeRow" type="PanelContainer"]
 custom_minimum_size = Vector2(0, 70)
+mouse_filter = 2
 theme_override_styles/panel = SubResource("StyleBoxFlat_row")
 
 [node name="Content" type="HBoxContainer" parent="."]
@@ -75,5 +76,6 @@ vertical_alignment = 1
 custom_minimum_size = Vector2(92, 48)
 layout_mode = 2
 size_flags_vertical = 4
+mouse_filter = 1
 focus_mode = 0
 text = "Buy"

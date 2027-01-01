@@ -22,9 +22,9 @@ var _active_tab: ShopTab = ShopTab.UPGRADES
 @onready var _coins_label: Label = $Backdrop/Panel/Margin/Content/Header/CoinBox/Value
 @onready var _upgrades_tab: Button = $Backdrop/Panel/Margin/Content/Tabs/UpgradesTab
 @onready var _spells_tab: Button = $Backdrop/Panel/Margin/Content/Tabs/SpellsTab
-@onready var _upgrades_scroll: ScrollContainer = $Backdrop/Panel/Margin/Content/Body/UpgradesScroll
+@onready var _upgrades_scroll: TouchScrollContainer = $Backdrop/Panel/Margin/Content/Body/UpgradesScroll
 @onready var _upgrades_list: VBoxContainer = $Backdrop/Panel/Margin/Content/Body/UpgradesScroll/UpgradesList
-@onready var _spells_scroll: ScrollContainer = $Backdrop/Panel/Margin/Content/Body/SpellsScroll
+@onready var _spells_scroll: TouchScrollContainer = $Backdrop/Panel/Margin/Content/Body/SpellsScroll
 @onready var _spells_list: VBoxContainer = $Backdrop/Panel/Margin/Content/Body/SpellsScroll/SpellsList
 @onready var _purchase_error: Label = $Backdrop/Panel/Margin/Content/Footer/PurchaseError
 @onready var _continue_button: Button = $Backdrop/Panel/Margin/Content/Footer/Continue
@@ -69,6 +69,8 @@ func _ready() -> void:
 	_continue_button.pressed.connect(_on_continue_pressed)
 	get_viewport().size_changed.connect(_apply_safe_area)
 	_set_active_tab(ShopTab.UPGRADES)
+	_upgrades_scroll.prepare_children_for_touch()
+	_spells_scroll.prepare_children_for_touch()
 	_apply_safe_area()
 
 
@@ -100,6 +102,8 @@ func open(won: bool, sector_end: bool) -> void:
 	else:
 		_continue_button.text = "Retry Level"
 	_set_active_tab(ShopTab.UPGRADES)
+	_upgrades_scroll.reset_scroll()
+	_spells_scroll.reset_scroll()
 	_refresh(GameState.coins)
 	_purchase_error.hide()
 	show()
@@ -109,6 +113,8 @@ func open_menu() -> void:
 	_menu_mode = true
 	_continue_button.text = "Back"
 	_set_active_tab(ShopTab.UPGRADES)
+	_upgrades_scroll.reset_scroll()
+	_spells_scroll.reset_scroll()
 	_refresh(GameState.coins)
 	_purchase_error.hide()
 	show()

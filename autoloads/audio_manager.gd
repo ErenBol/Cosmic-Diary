@@ -127,8 +127,9 @@ func _on_disabled_button_gui_input(event: InputEvent, button: BaseButton) -> voi
 	if not is_instance_valid(button) or not button.disabled:
 		return
 	var mouse_button: InputEventMouseButton = event as InputEventMouseButton
-	if mouse_button != null and mouse_button.pressed and mouse_button.button_index == MOUSE_BUTTON_LEFT:
-		play_sfx("ui_denied", 0.04, -3.0)
+	if mouse_button != null and not mouse_button.pressed and mouse_button.button_index == MOUSE_BUTTON_LEFT:
+		if Rect2(Vector2.ZERO, button.size).has_point(mouse_button.position):
+			play_sfx("ui_denied", 0.04, -3.0)
 
 
 func _get_stream(key: String) -> AudioStream:

@@ -4,6 +4,7 @@
 [ext_resource type="Theme" path="res://scenes/ui/overlay_theme.tres" id="2_theme"]
 [ext_resource type="Texture2D" path="res://assets/sprites/pickups/coin.svg" id="3_coin"]
 [ext_resource type="FontFile" path="res://assets/fonts/ChakraPetch-Bold.ttf" id="4_bold"]
+[ext_resource type="Script" path="res://scenes/ui/touch_scroll_container.gd" id="5_touch_scroll"]
 
 [node name="UpgradeShop" type="CanvasLayer"]
 layer = 2
@@ -101,6 +102,7 @@ layout_mode = 2
 size_flags_horizontal = 3
 size_flags_vertical = 3
 horizontal_scroll_mode = 0
+script = ExtResource("5_touch_scroll")
 
 [node name="UpgradesList" type="VBoxContainer" parent="Backdrop/Panel/Margin/Content/Body/UpgradesScroll"]
 layout_mode = 2
@@ -113,6 +115,7 @@ layout_mode = 2
 size_flags_horizontal = 3
 size_flags_vertical = 3
 horizontal_scroll_mode = 0
+script = ExtResource("5_touch_scroll")
 
 [node name="SpellsList" type="VBoxContainer" parent="Backdrop/Panel/Margin/Content/Body/SpellsScroll"]
 layout_mode = 2

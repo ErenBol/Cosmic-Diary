@@ -27,9 +27,9 @@ var _active_tab: HangarTab = HangarTab.SHIPS
 @onready var _coins_label: Label = $Backdrop/Panel/Margin/Content/Header/CoinBox/Value
 @onready var _ships_tab: Button = $Backdrop/Panel/Margin/Content/Tabs/ShipsTab
 @onready var _medals_tab: Button = $Backdrop/Panel/Margin/Content/Tabs/MedalsTab
-@onready var _ships_scroll: ScrollContainer = $Backdrop/Panel/Margin/Content/Body/ShipsScroll
+@onready var _ships_scroll: TouchScrollContainer = $Backdrop/Panel/Margin/Content/Body/ShipsScroll
 @onready var _ships_grid: GridContainer = $Backdrop/Panel/Margin/Content/Body/ShipsScroll/ShipsGrid
-@onready var _medals_scroll: ScrollContainer = $Backdrop/Panel/Margin/Content/Body/MedalsScroll
+@onready var _medals_scroll: TouchScrollContainer = $Backdrop/Panel/Margin/Content/Body/MedalsScroll
 @onready var _medals_list: VBoxContainer = $Backdrop/Panel/Margin/Content/Body/MedalsScroll/MedalsList
 @onready var _close_button: Button = $Backdrop/Panel/Margin/Content/Footer/Close
 
@@ -51,6 +51,8 @@ func open(initial_tab: HangarTab = HangarTab.SHIPS) -> void:
 	if initial_tab == HangarTab.SHIPS and GameState.get_unclaimed_achievement_count() > 0:
 		target_tab = HangarTab.MEDALS
 	_set_active_tab(target_tab)
+	_ships_scroll.reset_scroll()
+	_medals_scroll.reset_scroll()
 	_refresh_all()
 	show()
 
@@ -130,6 +132,8 @@ func _refresh_all() -> void:
 	_medals_tab.text = "MEDALS (%d)" % unclaimed if unclaimed > 0 else "MEDALS"
 	_rebuild_ships()
 	_rebuild_medals()
+	_ships_scroll.prepare_children_for_touch()
+	_medals_scroll.prepare_children_for_touch()
 
 
 func _rebuild_ships() -> void:
