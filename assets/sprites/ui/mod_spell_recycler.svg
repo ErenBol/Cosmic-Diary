@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256">
+  <defs>
+    <radialGradient id="g_rec" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#FFD166" stop-opacity="0.34"/>
+      <stop offset="72%" stop-color="#F59E0B" stop-opacity="0.08"/>
+      <stop offset="100%" stop-color="#F59E0B" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="g_gold" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#FEF08A"/>
+      <stop offset="50%" stop-color="#FACC15"/>
+      <stop offset="100%" stop-color="#D97706"/>
+    </linearGradient>
+  </defs>
+  <circle cx="128" cy="128" r="108" fill="url(#g_rec)"/>
+  <!-- Outer recycle arrows -->
+  <path d="M58 112 A74 74 0 0 1 174 64" fill="none" stroke="url(#g_gold)" stroke-width="18" stroke-linecap="round"/>
+  <polygon points="186,74 178,40 150,62" fill="#FEF08A"/>
+  <path d="M198 144 A74 74 0 0 1 82 192" fill="none" stroke="url(#g_gold)" stroke-width="18" stroke-linecap="round"/>
+  <polygon points="70,182 78,216 106,194" fill="#FACC15"/>
+  <!-- Inner subtle orbit -->
+  <circle cx="128" cy="128" r="52" fill="none" stroke="#FEF08A" stroke-width="3" stroke-dasharray="14 10" stroke-opacity="0.5"/>
+  <!-- Tilted arcane spell rocket -->
+  <g transform="translate(128 128) rotate(42)">
+    <path d="M0 -46 C18 -26 20 8 14 26 L-14 26 C-20 8 -18 -26 0 -46 Z" fill="url(#g_gold)" stroke="#1E1B2E" stroke-width="4" stroke-linejoin="round"/>
+    <path d="M-14 8 L-28 28 L-11 24 Z" fill="#F59E0B" stroke="#1E1B2E" stroke-width="3.5" stroke-linejoin="round"/>
+    <path d="M14 8 L28 28 L11 24 Z" fill="#F59E0B" stroke="#1E1B2E" stroke-width="3.5" stroke-linejoin="round"/>
+    <circle cx="0" cy="-10" r="8.5" fill="#1E1B2E" stroke="#FEF08A" stroke-width="3"/>
+    <path d="M-9 28 L0 52 L9 28 Z" fill="#FFF7E8"/>
+    <path d="M-5 28 L0 44 L5 28 Z" fill="#FB923C"/>
+  </g>
+</svg>

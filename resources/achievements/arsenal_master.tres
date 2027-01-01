@@ -6,7 +6,7 @@
 script = ExtResource("1")
 id = "arsenal_master"
 display_name = "Arsenal Master"
-description = "Cast 30 active spells across runs."
+description = "Cast 30 spells."
 metric = 5
 target_value = 30
 reward_coins = 250

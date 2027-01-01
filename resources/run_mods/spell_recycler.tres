@@ -1,13 +1,13 @@
 [gd_resource type="Resource" script_class="RunModData" load_steps=3 format=3]
 
 [ext_resource type="Script" path="res://resources/run_mod_data.gd" id="1"]
-[ext_resource type="Texture2D" path="res://assets/sprites/ui/spell_nova_bomb.svg" id="2"]
+[ext_resource type="Texture2D" path="res://assets/sprites/ui/mod_spell_recycler.svg" id="2"]
 
 [resource]
 script = ExtResource("1")
 id = "spell_recycler"
 display_name = "Spell Recycler"
-description = "40% chance to refund spells (+1 Nova if empty now)."
+description = "40% chance to refund any spell."
 tag = 2
 accent_color = Color(1, 0.819608, 0.4, 1)
 icon_texture = ExtResource("2")

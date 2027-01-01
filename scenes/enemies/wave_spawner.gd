@@ -370,7 +370,9 @@ func _prepare_formation(wave: WaveData) -> void:
 			WaveData.FormationType.DIAGONAL_CASCADE:
 				offset.y = _get_centered_offset(index, spawn_count) * spacing
 			WaveData.FormationType.SINE_TRAIN:
-				pass
+				var lane_pattern: Array[float] = [-1.15, 1.15, -0.45, 0.45]
+				offset.y = lane_pattern[index % lane_pattern.size()] * spacing
+				offset.x = float(index % 2) * PINCER_X_SETBACK
 			WaveData.FormationType.PINCER_SPLIT:
 				var pair: int = floori(float(index) * 0.5)
 				var side: float = -1.0 if pair % 2 == 0 else 1.0
@@ -398,12 +400,18 @@ func _prepare_formation(wave: WaveData) -> void:
 		_spawn_positions.append(offset)
 
 	# Fit the entire pattern before placing any member, preserving its proportions.
+	if bounds.y < bounds.x:
+		var mid_bound: float = (bounds.x + bounds.y) * 0.5
+		bounds = Vector2(mid_bound, mid_bound)
 	var span: float = max_offset - min_offset
-	var scale_y: float = minf(1.0, (bounds.y - bounds.x) / span) if span > 0.0 else 1.0
+	var usable_span: float = maxf(bounds.y - bounds.x, 0.0)
+	var scale_y: float = clampf(usable_span / span, 0.0, 1.0) if span > 0.0 else 1.0
+	var min_center: float = bounds.x - min_offset * scale_y
+	var max_center: float = maxf(min_center, bounds.y - max_offset * scale_y)
 	var center_y: float = clampf(
 		viewport.position.y + viewport.size.y * wave.center_y_ratio,
-		bounds.x - min_offset * scale_y,
-		bounds.y - max_offset * scale_y,
+		min_center,
+		max_center,
 	)
 	var entry_x: float = viewport.end.x + BaseEnemy.ENTRY_OFFSET
 	for index: int in range(spawn_count):
@@ -443,6 +451,8 @@ func _spawn_enemy(wave: WaveData, index: int, hp_scale: float = 1.0) -> void:
 	enemy.is_elite = wave.is_elite_index(index)
 	enemy.wave_number = _endless_total_wave if endless_mode else (_wave_index + 1)
 	enemy.hp_scale_override = hp_scale
+	if wave.formation == WaveData.FormationType.SINE_TRAIN:
+		enemy.sine_phase_offset = (PI if index % 2 == 1 else 0.0) + float(floori(float(index) * 0.5)) * 0.45
 	enemy.position = to_local(_spawn_positions[index])
 	if (
 		data.move_pattern == EnemyData.MovePattern.FORMATION_SHOOTER

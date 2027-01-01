@@ -6,7 +6,7 @@
 script = ExtResource("1")
 id = "carrier_admiral"
 display_name = "Carrier Admiral"
-description = "Defeat Boss 2: Milk-Tank Carrier."
+description = "Defeat Milk-Tank Carrier."
 metric = 7
 target_value = 1
 reward_coins = 120

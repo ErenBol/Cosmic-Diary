@@ -6,7 +6,7 @@
 script = ExtResource("1")
 id = "empress_vanquisher"
 display_name = "Empress Vanquisher"
-description = "Defeat the Astral Milk-Empress."
+description = "Defeat Astral Milk-Empress."
 metric = 13
 target_value = 1
 reward_coins = 500

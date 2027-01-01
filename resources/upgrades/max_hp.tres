@@ -6,7 +6,7 @@
 script = ExtResource("1_upgrade")
 id = "max_hp"
 display_name = "Max HP"
-description = "+1 maximum HP per level."
+description = "+1 Max HP per level."
 base_cost = 30
 cost_step = 22
 max_level = 5

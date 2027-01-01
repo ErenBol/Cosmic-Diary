@@ -7,7 +7,7 @@
 script = ExtResource("1_spell")
 spell_id = "nova_bomb"
 display_name = "Nova Milk-Bomb"
-description = "Launches a blast bomb that deals heavy AoE damage and erases enemy bullets."
+description = "Heavy blast. Clears enemy bullets."
 icon_texture = ExtResource("2_icon")
 shop_cost = 35
 max_charges = 3

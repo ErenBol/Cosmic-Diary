@@ -7,7 +7,7 @@
 script = ExtResource("1_spell")
 spell_id = "orbital_wingman"
 display_name = "Orbital Wingman"
-description = "Summons a companion drone for 10s that fires homing bolts."
+description = "Homing drone fires for 10s."
 icon_texture = ExtResource("2_icon")
 shop_cost = 40
 max_charges = 3

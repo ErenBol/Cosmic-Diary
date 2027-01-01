@@ -6,7 +6,7 @@
 script = ExtResource("1")
 id = "sharpshooter"
 display_name = "Sharpshooter"
-description = "Reach an 8x kill combo in a run."
+description = "Reach an 8x combo."
 metric = 1
 target_value = 8
 reward_coins = 40

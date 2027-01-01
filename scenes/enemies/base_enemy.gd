@@ -51,6 +51,7 @@ var formation_hold_x: float = INF
 var is_elite: bool = false
 var wave_number: int = 1
 var hp_scale_override: float = 1.0
+var sine_phase_offset: float = 0.0
 
 var _hp: float
 var _max_hp: float = 1.0
@@ -146,7 +147,7 @@ func _process_standard_enemy(world_delta: float) -> void:
 	var movement_y: float = 0.0
 	if enemy_data.move_pattern != EnemyData.MovePattern.STRAIGHT:
 		_elapsed += world_delta
-		movement_y = sin(_elapsed * TAU * enemy_data.sine_frequency) * enemy_data.sine_amplitude
+		movement_y = sin(_elapsed * TAU * enemy_data.sine_frequency + sine_phase_offset) * enemy_data.sine_amplitude
 
 	var next_x: float = global_position.x - enemy_data.speed * world_delta
 	if formation_shooter:
@@ -249,7 +250,7 @@ func _process_forge_striker(world_delta: float) -> void:
 	_apply_idle_motion()
 	_update_chase_lane(world_delta)
 	_elapsed += world_delta
-	var movement_y: float = sin(_elapsed * TAU * enemy_data.sine_frequency) * enemy_data.sine_amplitude
+	var movement_y: float = sin(_elapsed * TAU * enemy_data.sine_frequency + sine_phase_offset) * enemy_data.sine_amplitude
 	var viewport: Rect2 = get_viewport_rect()
 	var difficulty_surge: float = 0.88 if GameState.is_easy_mode() else (1.10 if GameState.is_hard_mode() else 1.0)
 	var move_speed: float = enemy_data.speed
@@ -405,7 +406,7 @@ func _process_bull_charger(world_delta: float) -> void:
 func _process_milk_bomber(world_delta: float) -> void:
 	_apply_idle_motion()
 	_elapsed += world_delta
-	var movement_y: float = sin(_elapsed * TAU * enemy_data.sine_frequency) * enemy_data.sine_amplitude
+	var movement_y: float = sin(_elapsed * TAU * enemy_data.sine_frequency + sine_phase_offset) * enemy_data.sine_amplitude
 	var next_x: float = global_position.x - enemy_data.speed * world_delta
 	global_position = Vector2(next_x, _spawn_y + movement_y)
 	_apply_enemy_separation(world_delta, movement_y)

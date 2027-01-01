@@ -6,7 +6,7 @@
 script = ExtResource("1")
 id = "galactic_legend"
 display_name = "Galactic Legend"
-description = "Earn 15 total stars across sectors."
+description = "Earn 15 stars."
 metric = 8
 target_value = 15
 reward_coins = 150

@@ -9,6 +9,7 @@
 [ext_resource type="PackedScene" path="res://scenes/ui/hangar_overlay.tscn" id="7_hangar"]
 [ext_resource type="Texture2D" path="res://assets/sprites/ui/icon_medal.svg" id="8_medal"]
 [ext_resource type="PackedScene" path="res://scenes/ui/how_to_play_overlay.tscn" id="9_how_to_play"]
+[ext_resource type="FontFile" path="res://assets/fonts/ChakraPetch-Bold.ttf" id="10_bold"]
 
 [node name="MainMenu" type="Node2D"]
 script = ExtResource("1_menu")
@@ -47,8 +48,11 @@ theme_override_constants/separation = 14
 
 [node name="Title" type="Label" parent="UI/Panel/Margin/Content"]
 layout_mode = 2
-theme_override_colors/font_color = Color(0.96, 0.98, 1, 1)
-theme_override_font_sizes/font_size = 42
+theme_override_colors/font_color = Color(0.97, 0.99, 1, 1)
+theme_override_colors/font_outline_color = Color(0.11, 0.45, 0.50, 0.85)
+theme_override_constants/outline_size = 4
+theme_override_fonts/font = ExtResource("10_bold")
+theme_override_font_sizes/font_size = 46
 text = "COSMIC DAIRY"
 horizontal_alignment = 1
 autowrap_mode = 3

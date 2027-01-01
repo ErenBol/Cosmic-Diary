@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256">
+  <defs>
+    <radialGradient id="g_vamp" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#F43F5E" stop-opacity="0.36"/>
+      <stop offset="100%" stop-color="#F43F5E" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="g_vheart" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#FB7185"/>
+      <stop offset="100%" stop-color="#BE123C"/>
+    </linearGradient>
+  </defs>
+  <circle cx="128" cy="128" r="108" fill="url(#g_vamp)"/>
+  <!-- Bat wings behind heart -->
+  <path d="M90 112 C62 84 34 86 24 108 C42 110 52 122 44 138 C58 134 72 138 82 148 Z" fill="#9F1239" stroke="#FDA4AF" stroke-width="3.5" stroke-linejoin="round"/>
+  <path d="M166 112 C194 84 222 86 232 108 C214 110 204 122 212 138 C198 134 184 138 174 148 Z" fill="#9F1239" stroke="#FDA4AF" stroke-width="3.5" stroke-linejoin="round"/>
+  <!-- Glowing crimson heart -->
+  <path d="M128 194 C128 194 68 156 68 112 C68 86 88 70 108 70 C119 70 125 76 128 84 C131 76 137 70 148 70 C168 70 188 86 188 112 C188 156 128 194 128 194 Z"
+        fill="url(#g_vheart)" stroke="#FFE4E6" stroke-width="4.5" stroke-linejoin="round"/>
+  <!-- Crisp vampire fangs -->
+  <polygon points="102,116 116,116 109,144" fill="#FFF7E8" stroke="#4C0519" stroke-width="3" stroke-linejoin="round"/>
+  <polygon points="140,116 154,116 147,144" fill="#FFF7E8" stroke="#4C0519" stroke-width="3" stroke-linejoin="round"/>
+  <!-- Plus life spark -->
+  <path d="M128 40 L128 58 M119 49 L137 49" stroke="#4ADE80" stroke-width="6" stroke-linecap="round"/>
+</svg>

@@ -6,7 +6,7 @@
 script = ExtResource("1")
 id = "untouchable_ace"
 display_name = "Untouchable Ace"
-description = "Clear any level without taking HP damage."
+description = "Clear any level with 0 hits."
 metric = 2
 target_value = 1
 reward_coins = 60

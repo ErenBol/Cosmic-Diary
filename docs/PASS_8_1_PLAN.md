@@ -1,0 +1,16 @@
+# Pass 8.1 Implementation Plan — Visual Dairy Drafts, ASD-STE100 UI Polish, Hangar Stat Bars, Arcade Fonts, Distinct Sector Backgrounds & Anti-AFK Wave Formations
+
+## Goal Description
+Elevate Cosmic Dairy's mobile visual presentation, readability, and wave combat engagement across 5 areas:
+1. **Visual Dairy Draft Overhaul & `spell_recycler` Update:** Replace boxed cards, reused generic icons, and wordy descriptions with a sleek borderless 3-column dark layout featuring 9 custom glowing vector-illustrated emblems (`256×256` SVGs), subtle hairline dividers, bold display titles, and ultra-short ASD-STE100 lines. Update `spell_recycler` to work across all 6 spells and equipped slots (no longer hardcoded to Nova Bomb).
+2. **Game-Wide ASD-STE100 Text Reduction & Hangar Stat Bars:** Replace verbose ship perk paragraphs in `HangarOverlay` with clean visual stat bars (`HULL`, `POWER`, `FIRE RATE`, `AGILITY`) plus compact passive chips; tighten all Upgrade, Spell, Medal, How To Play, Endless Checkpoint, and Pause copy to concise ASD-STE100 (Simplified Technical English).
+3. **Rich, Distinct Sector Backgrounds (6 Cosmic Vistas):** Upgrade `scrolling_background.gd` from flat solid fills + repetitive planets to 6 distinct multi-layered parallax space vistas with smooth sky gradients, 3-depth twinkling starfields with cross-glints, sector-unique nebula/aurora/ember/rift bands, rim-lit atmospheric moons/planets, and animated foreground sparks/motes — preserving crisp foreground bullet contrast.
+4. **Stylish Space-Arcade Typography:** Bundle SIL OFL geometric fonts (`ChakraPetch-Bold.ttf` for display titles/HUD numbers, `Outfit-Medium.ttf` & `Outfit-Bold.ttf` for mobile-legible UI body/buttons) in `assets/fonts/` and wire them across `project.godot`, `overlay_theme.tres`, HUD, menus, and overlays.
+5. **Fix Single-Line / AFK-Clearable Waves:** Upgrade `WaveData.FormationType.SINE_TRAIN` in `wave_spawner.gd` (affecting Level 2 W1, Level 5 W1, Levels 8–18 W3, and Endless Mode) from a single-file `offset = Vector2.ZERO` conga line into a sweeping multi-lane counter-phase ribbon (`sine_phase_offset` in `base_enemy.gd`), and reduce aggressive first-pass `chase_y_speed` on `weaver_sine.tres` / `drone_straight.tres` so enemies hold wide multi-lane formations instead of funneling into a stationary player's gun barrel.
+
+## Execution Waves
+- **Wave A:** Bundle SIL OFL fonts (`assets/fonts/`), create 9 bespoke Dairy Draft SVG emblems (`assets/sprites/ui/mod_*.svg`), upgrade `project.godot` & `scenes/ui/overlay_theme.tres`.
+- **Wave B:** Redesign `draft_overlay.tscn/.gd`, update `run_mods/*.tres` + `spell_recycler` logic (`player.gd`, `run_mod_manager.gd`), add Hangar visual stat bars (`hangar_overlay.gd`), tighten ASD-STE100 copy across Shop, Medals, How To Play, Endless Checkpoint, and apply display font headers on Main Menu, Level Select, and HUD.
+- **Wave C:** Overhaul `scrolling_background.gd` with 6 distinct cosmic sector vistas.
+- **Wave D:** Fix `SINE_TRAIN` multi-lane counter-phase ribbons + `sine_phase_offset` (`wave_spawner.gd`, `base_enemy.gd`, `weaver_sine.tres`, `drone_straight.tres`).
+- **Wave E:** Run all 4 Godot 4.8 headless gates, Codex CLI read-only diff audit, update `docs/changelog.md` & `walkthrough.md`, and commit cleanly.

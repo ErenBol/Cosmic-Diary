@@ -35,9 +35,9 @@ func _on_checkpoint_reached(sector: int, unbanked_coins: int, current_mult: floa
 	var banked_now: int = int(roundf(float(unbanked_coins) * current_mult))
 	_title_label.text = "SECTOR %d CLEARED!" % sector
 	_pot_value_label.text = "+%d" % banked_now
-	_pot_detail_label.text = "%d base  x%.1f   •   Next sector raises pot to x%.1f" % [unbanked_coins, current_mult, next_mult]
-	_bank_button.text = "STOP & TAKE  +%d" % banked_now
-	_push_button.text = "KEEP GOING  (x%.1f)" % next_mult
+	_pot_detail_label.text = "%d x %.1f  •  Next sector: x%.1f" % [unbanked_coins, current_mult, next_mult]
+	_bank_button.text = "BANK  +%d" % banked_now
+	_push_button.text = "CONTINUE  (x%.1f)" % next_mult
 	show()
 
 

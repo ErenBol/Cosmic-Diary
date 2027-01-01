@@ -1,13 +1,13 @@
 [gd_resource type="Resource" script_class="RunModData" load_steps=3 format=3]
 
 [ext_resource type="Script" path="res://resources/run_mod_data.gd" id="1"]
-[ext_resource type="Texture2D" path="res://assets/sprites/pickups/coin.svg" id="2"]
+[ext_resource type="Texture2D" path="res://assets/sprites/ui/mod_lucky_magnet.svg" id="2"]
 
 [resource]
 script = ExtResource("1")
 id = "lucky_magnet"
 display_name = "Turbo Vacuum"
-description = "+70px pickup magnet & every 4th coin pays double."
+description = "Wider magnet. 4th coin pays 2x."
 tag = 2
 accent_color = Color(1, 0.819608, 0.4, 1)
 icon_texture = ExtResource("2")

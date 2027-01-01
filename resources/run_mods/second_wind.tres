@@ -1,13 +1,13 @@
 [gd_resource type="Resource" script_class="RunModData" load_steps=3 format=3]
 
 [ext_resource type="Script" path="res://resources/run_mod_data.gd" id="1"]
-[ext_resource type="Texture2D" path="res://assets/sprites/ui/icon_pause.svg" id="2"]
+[ext_resource type="Texture2D" path="res://assets/sprites/ui/mod_second_wind.svg" id="2"]
 
 [resource]
 script = ExtResource("1")
 id = "second_wind"
 display_name = "Cream Barrier"
-description = "Taking hull damage clears nearby bullets + 1.2s invuln."
+description = "Hull hit clears nearby bullets."
 tag = 1
 accent_color = Color(0.290196, 0.870588, 0.501961, 1)
 icon_texture = ExtResource("2")

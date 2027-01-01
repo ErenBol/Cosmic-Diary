@@ -6,7 +6,7 @@
 script = ExtResource("1")
 id = "astral_collector"
 display_name = "Astral Collector"
-description = "Earn 45 total campaign stars."
+description = "Earn 45 stars."
 metric = 8
 target_value = 45
 reward_coins = 450

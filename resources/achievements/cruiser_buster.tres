@@ -6,7 +6,7 @@
 script = ExtResource("1")
 id = "cruiser_buster"
 display_name = "Cruiser Buster"
-description = "Defeat Boss 1: Mega Udder-Cruiser."
+description = "Defeat Mega Udder-Cruiser."
 metric = 6
 target_value = 1
 reward_coins = 75

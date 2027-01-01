@@ -7,7 +7,7 @@
 script = ExtResource("1")
 spell_id = "cream_vortex"
 display_name = "Cream Vortex"
-description = "3.5s cosmic singularity that pulls enemies, erases bullets, and ticks AoE damage."
+description = "3.5s vortex pulls foes, clears shots."
 icon_texture = ExtResource("2")
 shop_cost = 50
 max_charges = 3

@@ -6,7 +6,7 @@
 script = ExtResource("1")
 id = "spellcaster"
 display_name = "Spellcaster"
-description = "Cast 5 active spells in combat."
+description = "Cast 5 spells."
 metric = 5
 target_value = 5
 reward_coins = 50

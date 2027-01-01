@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256">
+  <defs>
+    <radialGradient id="g_ric" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#38BDF8" stop-opacity="0.34"/>
+      <stop offset="100%" stop-color="#38BDF8" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <circle cx="128" cy="128" r="108" fill="url(#g_ric)"/>
+  <!-- Top & bottom bounce rails -->
+  <rect x="34" y="48" width="188" height="12" rx="6" fill="#38BDF8" stroke="#E0F2FE" stroke-width="2.5"/>
+  <rect x="34" y="196" width="188" height="12" rx="6" fill="#38BDF8" stroke="#E0F2FE" stroke-width="2.5"/>
+  <!-- Zig-zag ricochet trail -->
+  <polyline points="42,136 96,62 162,194 214,96" fill="none" stroke="#38BDF8" stroke-width="14" stroke-linecap="round" stroke-linejoin="round" stroke-opacity="0.35"/>
+  <polyline points="42,136 96,62 162,194 214,96" fill="none" stroke="#FFF7E8" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>
+  <!-- Arrowhead bolt -->
+  <polygon points="224,78 194,94 218,112" fill="#FFF7E8" stroke="#38BDF8" stroke-width="3" stroke-linejoin="round"/>
+  <!-- Bounce impact stars -->
+  <polygon points="96,42 102,56 118,62 102,68 96,82 90,68 74,62 90,56" fill="#FFD166"/>
+  <polygon points="162,174 168,188 184,194 168,200 162,214 156,200 140,194 156,188" fill="#FFD166"/>
+</svg>

@@ -6,6 +6,7 @@
 [ext_resource type="Texture2D" path="res://assets/sprites/pickups/coin.svg" id="4_coin"]
 [ext_resource type="Texture2D" path="res://assets/sprites/ui/icon_star.svg" id="5_star"]
 [ext_resource type="Texture2D" path="res://assets/sprites/ui/icon_medal.svg" id="6_medal"]
+[ext_resource type="FontFile" path="res://assets/fonts/ChakraPetch-Bold.ttf" id="7_bold"]
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_card"]
 content_margin_left = 16.0
@@ -62,7 +63,8 @@ theme_override_constants/separation = 16
 [node name="Title" type="Label" parent="Backdrop/Panel/Margin/Content"]
 layout_mode = 2
 theme_override_colors/font_color = Color(0.95, 0.98, 1, 1)
-theme_override_font_sizes/font_size = 28
+theme_override_fonts/font = ExtResource("7_bold")
+theme_override_font_sizes/font_size = 30
 text = "HOW TO PLAY"
 horizontal_alignment = 1
 
@@ -100,14 +102,16 @@ theme_override_constants/separation = 4
 [node name="Heading" type="Label" parent="Backdrop/Panel/Margin/Content/Grid/ControlsCard/Row/Text"]
 layout_mode = 2
 theme_override_colors/font_color = Color(0.18, 0.769, 0.714, 1)
+theme_override_fonts/font = ExtResource("7_bold")
 theme_override_font_sizes/font_size = 19
-text = "Controls & Spells"
+text = "STEER & ENERGY"
 
 [node name="Body" type="Label" parent="Backdrop/Panel/Margin/Content/Grid/ControlsCard/Row/Text"]
 layout_mode = 2
 theme_override_colors/font_color = Color(0.82, 0.87, 0.94, 1)
 theme_override_font_sizes/font_size = 15
-text = "Drag to steer; ship auto-fires. Charge the bottom-left bar to Heal or trigger Super-Mode."
+text = "Drag to move. Ship auto-fires.
+Fill Energy to Heal or trigger Super."
 autowrap_mode = 3
 
 [node name="GrazeCard" type="PanelContainer" parent="Backdrop/Panel/Margin/Content/Grid"]
@@ -137,14 +141,16 @@ theme_override_constants/separation = 4
 [node name="Heading" type="Label" parent="Backdrop/Panel/Margin/Content/Grid/GrazeCard/Row/Text"]
 layout_mode = 2
 theme_override_colors/font_color = Color(1, 0.82, 0.42, 1)
+theme_override_fonts/font = ExtResource("7_bold")
 theme_override_font_sizes/font_size = 19
-text = "Graze & Combo"
+text = "GRAZE & COMBO"
 
 [node name="Body" type="Label" parent="Backdrop/Panel/Margin/Content/Grid/GrazeCard/Row/Text"]
 layout_mode = 2
 theme_override_colors/font_color = Color(0.82, 0.87, 0.94, 1)
 theme_override_font_sizes/font_size = 15
-text = "Skim near bullets & meteors for GRAZE score and bonus coins. Chain kills up to 5x."
+text = "Skim bullets for Graze coins and Energy.
+Chain kills up to 5x score."
 autowrap_mode = 3
 
 [node name="DraftCard" type="PanelContainer" parent="Backdrop/Panel/Margin/Content/Grid"]
@@ -174,15 +180,16 @@ theme_override_constants/separation = 4
 [node name="Heading" type="Label" parent="Backdrop/Panel/Margin/Content/Grid/DraftCard/Row/Text"]
 layout_mode = 2
 theme_override_colors/font_color = Color(0.376, 0.647, 0.98, 1)
+theme_override_fonts/font = ExtResource("7_bold")
 theme_override_font_sizes/font_size = 19
-text = "Dairy Drafts & Synergies"
+text = "DAIRY DRAFTS"
 
 [node name="Body" type="Label" parent="Backdrop/Panel/Margin/Content/Grid/DraftCard/Row/Text"]
 layout_mode = 2
 theme_override_colors/font_color = Color(0.82, 0.87, 0.94, 1)
 theme_override_font_sizes/font_size = 15
-text = "Clear Waves 2 & 4 to pick run mods.
-Match 2 tags to unlock an Overdrive Synergy."
+text = "Pick run upgrades after Waves 2 & 4.
+Match 2 types for Synergy power."
 autowrap_mode = 3
 
 [node name="ProgressCard" type="PanelContainer" parent="Backdrop/Panel/Margin/Content/Grid"]
@@ -212,15 +219,16 @@ theme_override_constants/separation = 4
 [node name="Heading" type="Label" parent="Backdrop/Panel/Margin/Content/Grid/ProgressCard/Row/Text"]
 layout_mode = 2
 theme_override_colors/font_color = Color(1, 0.361, 0.467, 1)
+theme_override_fonts/font = ExtResource("7_bold")
 theme_override_font_sizes/font_size = 19
-text = "Ships, Medals & Modes"
+text = "SPELLS & HANGAR"
 
 [node name="Body" type="Label" parent="Backdrop/Panel/Margin/Content/Grid/ProgressCard/Row/Text"]
 layout_mode = 2
 theme_override_colors/font_color = Color(0.82, 0.87, 0.94, 1)
 theme_override_font_sizes/font_size = 15
-text = "Earn stars to unlock ships free in Hangar.
-Clear Level 3 to unlock Endless bounty runs."
+text = "Equip 3 spells in Shop.
+Beat bosses to unlock ships and Endless."
 autowrap_mode = 3
 
 [node name="Close" type="Button" parent="Backdrop/Panel/Margin/Content"]

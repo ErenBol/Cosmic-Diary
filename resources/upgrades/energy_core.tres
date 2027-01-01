@@ -6,7 +6,7 @@
 script = ExtResource("1")
 id = "energy_core"
 display_name = "Energy Core"
-description = "+15% faster Energy Bar fill from kills and grazes."
+description = "+15% faster Energy charge."
 base_cost = 40
 cost_step = 25
 max_level = 5

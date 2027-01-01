@@ -6,7 +6,7 @@
 script = ExtResource("1")
 id = "overlord_breaker"
 display_name = "Overlord Breaker"
-description = "Defeat the Caramel Forge Overlord."
+description = "Defeat Caramel Forge Overlord."
 metric = 12
 target_value = 1
 reward_coins = 400

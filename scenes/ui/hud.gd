@@ -20,6 +20,7 @@ const ENERGY_PANEL_HEIGHT: float = 80.0
 const MAX_HEART_ICONS: int = 8
 const HEART_ICON_SIZE: Vector2 = Vector2(28.0, 28.0)
 
+const BOLD_FONT: FontFile = preload("res://assets/fonts/ChakraPetch-Bold.ttf")
 const HEART_FULL_TEXTURE: Texture2D = preload("res://assets/sprites/ui/heart_full.svg")
 const HEART_EMPTY_TEXTURE: Texture2D = preload("res://assets/sprites/ui/heart_empty.svg")
 const AUDIO_ON_TEXTURE: Texture2D = preload("res://assets/sprites/ui/icon_audio_on.svg")
@@ -170,6 +171,8 @@ func _ready() -> void:
 	_refresh_coin_display()
 	_refresh_mute_button()
 	_refresh_difficulty_badge()
+	for bold_label: Label in [_score_label, _combo_label, _wave_label, _boss_name_label, _banner, _result_label]:
+		bold_label.add_theme_font_override("font", BOLD_FONT)
 	get_viewport().size_changed.connect(_apply_safe_area)
 	_apply_safe_area()
 
@@ -793,7 +796,7 @@ func _refresh_pause_dairies() -> void:
 	if mods.is_empty():
 		var empty_panel: PanelContainer = _make_pause_card_panel(Color(0.231, 0.275, 0.459, 0.85), Color(0.086, 0.106, 0.192, 0.82))
 		var empty_label: Label = Label.new()
-		empty_label.text = "No Dairies yet (Wave 2 & 4)"
+		empty_label.text = "No active Dairies."
 		empty_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		empty_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		empty_label.add_theme_font_size_override("font_size", 14)

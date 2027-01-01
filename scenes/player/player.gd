@@ -659,9 +659,10 @@ func _on_run_mod_selected(mod_data: RunModData) -> void:
 		return
 	if mod_data.id == "lucky_magnet":
 		(_magnet_shape.shape as CircleShape2D).radius += 70.0
-	elif mod_data.id == "spell_recycler" and _total_spell_charges() == 0:
-		GameState.add_spell_charge("nova_bomb", 1)
-		EventBus.callout_requested.emit(global_position + Vector2(0.0, -34.0), "FREE NOVA +1", Color("#FFD166"))
+	elif mod_data.id == "spell_recycler" and _total_equipped_spell_charges() == 0:
+		var target_spell_id: String = _get_first_equipped_spell_id()
+		GameState.add_spell_charge(target_spell_id, 1)
+		EventBus.callout_requested.emit(global_position + Vector2(0.0, -34.0), "+1 FREE SPELL", Color("#FFD166"))
 
 
 func _on_run_synergy_unlocked(synergy_id: String, _title: String, _description: String, _accent_color: Color) -> void:
@@ -690,11 +691,19 @@ func _sync_shield_visual(immediate: bool) -> void:
 		_shield_bubble.set_shield_active(_has_shield, immediate)
 
 
-func _total_spell_charges() -> int:
+func _total_equipped_spell_charges() -> int:
 	var total: int = 0
-	for spell_data: SpellData in GameState.SPELL_DEFINITIONS:
-		total += GameState.get_spell_charges(spell_data.spell_id)
+	for spell_id: String in GameState.get_equipped_spells():
+		if not spell_id.is_empty():
+			total += GameState.get_spell_charges(spell_id)
 	return total
+
+
+func _get_first_equipped_spell_id() -> String:
+	for spell_id: String in GameState.get_equipped_spells():
+		if not spell_id.is_empty():
+			return spell_id
+	return "nova_bomb"
 
 
 func _graze_shield_zap() -> void:

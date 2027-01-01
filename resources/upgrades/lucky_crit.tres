@@ -6,7 +6,7 @@
 script = ExtResource("1")
 id = "lucky_crit"
 display_name = "Lucky Crit"
-description = "+8% chance per level for 2x golden critical shots."
+description = "+8% chance for 2x damage."
 base_cost = 50
 cost_step = 30
 max_level = 5

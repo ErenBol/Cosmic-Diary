@@ -7,7 +7,7 @@
 script = ExtResource("1_spell")
 spell_id = "emp_zap"
 display_name = "EMP Chain-Zap"
-description = "Electric ring that zaps all on-screen enemies and stuns them."
+description = "Stuns all enemies on screen."
 icon_texture = ExtResource("2_icon")
 shop_cost = 30
 max_charges = 3

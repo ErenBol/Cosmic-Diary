@@ -6,7 +6,7 @@
 script = ExtResource("1")
 id = "mine_sweeper"
 display_name = "Mine Sweeper"
-description = "Destroy 8 floating Milk Mines."
+description = "Destroy 8 milk mines."
 metric = 4
 target_value = 8
 reward_coins = 45

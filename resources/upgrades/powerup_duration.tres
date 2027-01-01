@@ -6,7 +6,7 @@
 script = ExtResource("1_upgrade")
 id = "powerup_duration"
 display_name = "Power-Up Duration"
-description = "+15% timed power-up and weapon crate duration per level."
+description = "+15% buff time per level."
 base_cost = 20
 cost_step = 18
 max_level = 5

@@ -17,4 +17,4 @@ color = Color(0.77, 0.56, 1, 1)
 size = 25.0
 sprite_texture = ExtResource("2_sprite")
 target_width = 76.0
-chase_y_speed = 55.0
+chase_y_speed = 0.0

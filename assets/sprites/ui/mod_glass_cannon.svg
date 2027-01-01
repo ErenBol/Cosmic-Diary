@@ -1,0 +1,36 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256">
+  <defs>
+    <radialGradient id="g_can" cx="56%" cy="46%" r="52%">
+      <stop offset="0%" stop-color="#FF5C77" stop-opacity="0.36"/>
+      <stop offset="70%" stop-color="#EF4444" stop-opacity="0.08"/>
+      <stop offset="100%" stop-color="#EF4444" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="g_barrel" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#FDA4AF" stop-opacity="0.92"/>
+      <stop offset="50%" stop-color="#F43F5E" stop-opacity="0.72"/>
+      <stop offset="100%" stop-color="#881337" stop-opacity="0.88"/>
+    </linearGradient>
+    <linearGradient id="g_blast" x1="0" y1="1" x2="1" y2="0">
+      <stop offset="0%" stop-color="#FFF1F2"/>
+      <stop offset="50%" stop-color="#FB7185"/>
+      <stop offset="100%" stop-color="#EF4444"/>
+    </linearGradient>
+  </defs>
+  <circle cx="134" cy="120" r="106" fill="url(#g_can)"/>
+  <!-- Blazing blast from muzzle -->
+  <polygon points="154,104 232,48 206,92 238,88 186,120 218,136 164,126" fill="url(#g_blast)"/>
+  <!-- Glass cannon barrel -->
+  <g transform="translate(116 124) rotate(-28)">
+    <path d="M-56 -24 L48 -20 C56 -20 58 20 48 20 L-56 24 C-70 24 -70 -24 -56 -24 Z" fill="url(#g_barrel)" stroke="#FFE4E6" stroke-width="4"/>
+    <ellipse cx="48" cy="0" rx="10" ry="20" fill="#4C0519" stroke="#FFE4E6" stroke-width="3.5"/>
+    <!-- Glass fracture lines -->
+    <path d="M-32 -22 L-16 -4 L-26 12 L-10 21 M-16 -4 L6 -12 L18 4 L8 19 M6 -12 L22 -18" fill="none" stroke="#FFF1F2" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" stroke-opacity="0.92"/>
+    <!-- Fuse + spark -->
+    <path d="M-64 -8 C-82 -24 -74 -44 -56 -42" fill="none" stroke="#FDA4AF" stroke-width="4" stroke-linecap="round"/>
+    <polygon points="-54,-54 -48,-43 -37,-44 -46,-36 -43,-25 -54,-32 -65,-25 -62,-36 -71,-44 -60,-43" fill="#FFD166"/>
+  </g>
+  <!-- Cannon mount -->
+  <path d="M68 198 L94 140 L126 140 L150 198 Z" fill="#EF4444" stroke="#1E1B2E" stroke-width="4.5" stroke-linejoin="round"/>
+  <rect x="56" y="192" width="106" height="16" rx="8" fill="#B91C1C" stroke="#1E1B2E" stroke-width="4"/>
+  <circle cx="110" cy="156" r="14" fill="#FCA5A5" stroke="#1E1B2E" stroke-width="4"/>
+</svg>

@@ -7,7 +7,7 @@
 script = ExtResource("1")
 spell_id = "mirror_aegis"
 display_name = "Mirror Aegis"
-description = "4s barrier dome that absorbs enemy bullets and fires golden counter-bolts."
+description = "4s dome reflects enemy bullets."
 icon_texture = ExtResource("2")
 shop_cost = 45
 max_charges = 3

@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256">
+  <defs>
+    <radialGradient id="g_halo" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#4ADE80" stop-opacity="0.34"/>
+      <stop offset="68%" stop-color="#22C55E" stop-opacity="0.10"/>
+      <stop offset="100%" stop-color="#22C55E" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="g_heart" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#86EFAC"/>
+      <stop offset="100%" stop-color="#16A34A"/>
+    </linearGradient>
+  </defs>
+  <circle cx="128" cy="128" r="106" fill="url(#g_halo)"/>
+  <circle cx="128" cy="128" r="72" fill="none" stroke="#4ADE80" stroke-width="5" stroke-opacity="0.55"/>
+  <path d="M128 46 L138 58 L156 54 L162 72 L182 76 L180 96 L198 110 L188 128 L198 146 L180 160 L182 180 L162 184 L156 202 L138 198 L128 210 L118 198 L100 202 L94 184 L74 180 L76 160 L58 146 L68 128 L58 110 L76 96 L74 76 L94 72 L100 54 L118 58 Z"
+        fill="none" stroke="#86EFAC" stroke-width="5.5" stroke-linejoin="round"/>
+  <path d="M128 164 C128 164 88 138 88 110 C88 94 100 84 114 84 C121 84 126 88 128 93 C130 88 135 84 142 84 C156 84 168 94 168 110 C168 138 128 164 128 164 Z"
+        fill="url(#g_heart)" stroke="#DCFCE7" stroke-width="4" stroke-linejoin="round"/>
+  <!-- 4 corner grazing bolts -->
+  <g stroke="#DCFCE7" stroke-width="3" stroke-linecap="round">
+    <path d="M40 40 L68 68" stroke="#4ADE80" stroke-width="6"/>
+    <ellipse cx="72" cy="72" rx="14" ry="7" transform="rotate(45 72 72)" fill="#4ADE80" stroke="#DCFCE7" stroke-width="2.5"/>
+    <path d="M216 40 L188 68" stroke="#4ADE80" stroke-width="6"/>
+    <ellipse cx="184" cy="72" rx="14" ry="7" transform="rotate(-45 184 72)" fill="#4ADE80" stroke="#DCFCE7" stroke-width="2.5"/>
+    <path d="M40 216 L68 188" stroke="#4ADE80" stroke-width="6"/>
+    <ellipse cx="72" cy="184" rx="14" ry="7" transform="rotate(-45 72 184)" fill="#4ADE80" stroke="#DCFCE7" stroke-width="2.5"/>
+    <path d="M216 216 L188 188" stroke="#4ADE80" stroke-width="6"/>
+    <ellipse cx="184" cy="184" rx="14" ry="7" transform="rotate(45 184 184)" fill="#4ADE80" stroke="#DCFCE7" stroke-width="2.5"/>
+  </g>
+</svg>

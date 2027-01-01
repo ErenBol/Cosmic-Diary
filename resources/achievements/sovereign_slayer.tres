@@ -4,7 +4,7 @@
 script = ExtResource("1")
 id = "sovereign_slayer"
 display_name = "Sovereign Slayer"
-description = "Defeat the Cryo-Cream Sovereign."
+description = "Defeat Cryo-Cream Sovereign."
 metric = 10
 target_value = 1
 reward_coins = 350

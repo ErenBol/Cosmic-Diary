@@ -4,7 +4,7 @@
 script = ExtResource("1")
 id = "overdrive_ace"
 display_name = "Overdrive Ace"
-description = "Clear a level in Hard Mode."
+description = "Clear any level on Hard."
 metric = 11
 target_value = 1
 reward_coins = 200

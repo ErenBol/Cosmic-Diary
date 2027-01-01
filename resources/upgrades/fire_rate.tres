@@ -6,7 +6,7 @@
 script = ExtResource("1_upgrade")
 id = "fire_rate"
 display_name = "Fire Rate"
-description = "+10% fire rate per level."
+description = "+10% fire speed per level."
 base_cost = 25
 cost_step = 20
 max_level = 5

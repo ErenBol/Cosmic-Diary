@@ -20,8 +20,9 @@ const MUTED_SLATE: Color = Color("#334155")
 const BOSS_CORAL: Color = Color("#FF5C77")
 const GOLD: Color = Color("#FFD166")
 const HINT_NORMAL_COLOR: Color = Color(0.58, 0.66, 0.78, 1.0)
-const EASY_HINT_TEXT: String = "+1 Max HP  •  0.72x Enemy HP  •  Calmer Projectiles & Hazards"
-const HARD_HINT_TEXT: String = "1.45x Enemy HP  •  Faster Hazards  •  1.5x Coins & Score"
+const BOLD_FONT: FontFile = preload("res://assets/fonts/ChakraPetch-Bold.ttf")
+const EASY_HINT_TEXT: String = "+1 HP  •  0.72x Enemy HP  •  Slower Hazards"
+const HARD_HINT_TEXT: String = "1.45x Enemy HP  •  Faster Hazards  •  1.5x Score & Coins"
 const TOP_BAR_NORMAL_ACCENT: Color = Color(0.231, 0.275, 0.459, 0.85)
 const LOCKED_PLANET_TINT: Color = Color(0.36, 0.40, 0.54, 0.76)
 const UNEARNED_STAR_TINT: Color = Color(0.24, 0.28, 0.40, 0.65)
@@ -211,7 +212,8 @@ func _add_sector_label(text: String, center_x: float, color: Color) -> void:
 	header.size = Vector2(360.0, 26.0)
 	header.position = Vector2(center_x - 180.0, 10.0)
 	header.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	header.add_theme_font_size_override("font_size", 16)
+	header.add_theme_font_override("font", BOLD_FONT)
+	header.add_theme_font_size_override("font_size", 17)
 	header.add_theme_color_override("font_color", color)
 	header.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_map_canvas.add_child(header)
@@ -350,7 +352,8 @@ func _add_planet_node(index: int, center: Vector2) -> void:
 	var header_label: Label = Label.new()
 	header_label.text = ("LVL %02d  •  BOSS" % (index + 1)) if boss else ("LVL %02d" % (index + 1))
 	header_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	header_label.add_theme_font_size_override("font_size", 15)
+	header_label.add_theme_font_override("font", BOLD_FONT)
+	header_label.add_theme_font_size_override("font_size", 16)
 	var header_color: Color = BOSS_CORAL if boss else (Color("#F8FAFC") if unlocked else Color("#94A3B8"))
 	if not unlocked and boss:
 		header_color = Color(0.76, 0.42, 0.48, 0.85)

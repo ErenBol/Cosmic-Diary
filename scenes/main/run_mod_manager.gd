@@ -47,19 +47,19 @@ func get_active_synergy_info() -> Dictionary:
 		"super_nova_rounds":
 			return {
 				"title": "SUPER NOVA ROUNDS",
-				"description": "Every 5th shot fires a 2.2x piercing mega-bolt!",
+				"description": "Every 5th shot pierces for 2.2x damage.",
 				"color": Color("#FF5C77"),
 			}
 		"fortress_cream":
 			return {
 				"title": "FORTRESS CREAM",
-				"description": "Instant Shield + heals trigger mini Time Slow!",
+				"description": "Instant Shield. Heals slow time.",
 				"color": Color("#4ADE80"),
 			}
 		"jackpot_cascade":
 			return {
 				"title": "JACKPOT CASCADE",
-				"description": "20% bonus coin burst on kills + 2x shrapnel!",
+				"description": "20% coin burst on kill. 2x shrapnel.",
 				"color": Color("#FFD166"),
 			}
 	return {}
@@ -138,13 +138,13 @@ func _unlock_synergy(tag: int) -> void:
 	match tag:
 		RunModData.Tag.STRIKE:
 			active_synergy_id = "super_nova_rounds"
-			EventBus.run_synergy_unlocked.emit("super_nova_rounds", "SYNERGY: SUPER NOVA ROUNDS", "Every 5th shot fires a 2.2x piercing mega-bolt!", Color("#FF5C77"))
+			EventBus.run_synergy_unlocked.emit("super_nova_rounds", "SYNERGY: SUPER NOVA ROUNDS", "Every 5th shot pierces for 2.2x damage.", Color("#FF5C77"))
 		RunModData.Tag.GUARD:
 			active_synergy_id = "fortress_cream"
-			EventBus.run_synergy_unlocked.emit("fortress_cream", "SYNERGY: FORTRESS CREAM", "Instant Shield + heals trigger mini Time Slow!", Color("#4ADE80"))
+			EventBus.run_synergy_unlocked.emit("fortress_cream", "SYNERGY: FORTRESS CREAM", "Instant Shield. Heals slow time.", Color("#4ADE80"))
 		RunModData.Tag.CHAOS:
 			active_synergy_id = "jackpot_cascade"
-			EventBus.run_synergy_unlocked.emit("jackpot_cascade", "SYNERGY: JACKPOT CASCADE", "20% bonus coin burst on kills + 2x shrapnel!", Color("#FFD166"))
+			EventBus.run_synergy_unlocked.emit("jackpot_cascade", "SYNERGY: JACKPOT CASCADE", "20% coin burst on kill. 2x shrapnel.", Color("#FFD166"))
 
 
 func _on_enemy_killed(enemy_data: EnemyData, world_position: Vector2) -> void:

@@ -3,6 +3,7 @@
 [ext_resource type="Script" path="res://scenes/ui/hangar_overlay.gd" id="1_hangar"]
 [ext_resource type="Theme" path="res://scenes/ui/overlay_theme.tres" id="2_theme"]
 [ext_resource type="Texture2D" path="res://assets/sprites/pickups/coin.svg" id="3_coin"]
+[ext_resource type="FontFile" path="res://assets/fonts/ChakraPetch-Bold.ttf" id="4_bold"]
 
 [node name="HangarOverlay" type="CanvasLayer"]
 process_mode = 3
@@ -48,7 +49,8 @@ theme_override_constants/separation = 16
 layout_mode = 2
 size_flags_horizontal = 3
 theme_override_colors/font_color = Color(0.95, 0.98, 1, 1)
-theme_override_font_sizes/font_size = 28
+theme_override_fonts/font = ExtResource("4_bold")
+theme_override_font_sizes/font_size = 30
 text = "HANGAR"
 
 [node name="Stars" type="Label" parent="Backdrop/Panel/Margin/Content/Header"]

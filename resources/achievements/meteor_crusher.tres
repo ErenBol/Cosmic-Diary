@@ -6,7 +6,7 @@
 script = ExtResource("1")
 id = "meteor_crusher"
 display_name = "Meteor Crusher"
-description = "Destroy 10 space meteors."
+description = "Destroy 10 meteors."
 metric = 3
 target_value = 10
 reward_coins = 45

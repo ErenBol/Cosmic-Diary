@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256">
+  <defs>
+    <radialGradient id="g_bar" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#2EC4B6" stop-opacity="0.38"/>
+      <stop offset="72%" stop-color="#38BDF8" stop-opacity="0.10"/>
+      <stop offset="100%" stop-color="#38BDF8" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="g_shd" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#99F6E4"/>
+      <stop offset="50%" stop-color="#2EC4B6"/>
+      <stop offset="100%" stop-color="#0284C7"/>
+    </linearGradient>
+  </defs>
+  <circle cx="128" cy="128" r="108" fill="url(#g_bar)"/>
+  <!-- Outward blast ring -->
+  <circle cx="128" cy="128" r="88" fill="none" stroke="#60A5FA" stroke-width="4.5" stroke-dasharray="18 12" stroke-opacity="0.75"/>
+  <!-- Shield emblem -->
+  <path d="M128 56 L186 80 L182 132 C178 168 156 190 128 204 C100 190 78 168 74 132 L70 80 Z"
+        fill="url(#g_shd)" stroke="#E0F2FE" stroke-width="5" stroke-linejoin="round"/>
+  <path d="M128 74 L168 91 L165 130 C162 156 146 173 128 184 C110 173 94 156 91 130 L88 91 Z"
+        fill="#0F172A" fill-opacity="0.28"/>
+  <!-- Cream star core -->
+  <polygon points="128,96 136,118 160,120 141,135 147,158 128,144 109,158 115,135 96,120 120,118" fill="#FFF7E8"/>
+  <!-- Shattered enemy orbs bouncing off rim -->
+  <circle cx="48" cy="78" r="9" fill="#FF5C77" stroke="#FFE4E6" stroke-width="2.5"/>
+  <circle cx="208" cy="78" r="9" fill="#FF5C77" stroke="#FFE4E6" stroke-width="2.5"/>
+  <circle cx="206" cy="176" r="8" fill="#FF5C77" stroke="#FFE4E6" stroke-width="2.5"/>
+</svg>

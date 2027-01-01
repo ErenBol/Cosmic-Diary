@@ -1,7 +1,8 @@
-[gd_scene load_steps=3 format=3]
+[gd_scene load_steps=4 format=3]
 
 [ext_resource type="Script" path="res://scenes/ui/draft_overlay.gd" id="1_draft"]
 [ext_resource type="Theme" path="res://scenes/ui/overlay_theme.tres" id="2_theme"]
+[ext_resource type="FontFile" path="res://assets/fonts/ChakraPetch-Bold.ttf" id="3_bold"]
 
 [node name="DraftOverlay" type="ColorRect"]
 process_mode = 3
@@ -12,7 +13,8 @@ anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
 mouse_filter = 0
-color = Color(0.02, 0.027, 0.042, 0.86)
+theme = ExtResource("2_theme")
+color = Color(0.039, 0.055, 0.094, 0.94)
 script = ExtResource("1_draft")
 
 [node name="SafeMargin" type="MarginContainer" parent="."]
@@ -22,45 +24,39 @@ anchor_right = 1.0
 anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
-theme_override_constants/margin_left = 24
-theme_override_constants/margin_top = 20
-theme_override_constants/margin_right = 24
-theme_override_constants/margin_bottom = 20
+theme_override_constants/margin_left = 40
+theme_override_constants/margin_top = 36
+theme_override_constants/margin_right = 40
+theme_override_constants/margin_bottom = 36
 
 [node name="Center" type="CenterContainer" parent="SafeMargin"]
 layout_mode = 2
 
-[node name="Panel" type="PanelContainer" parent="SafeMargin/Center"]
-custom_minimum_size = Vector2(860, 0)
+[node name="Content" type="VBoxContainer" parent="SafeMargin/Center"]
+custom_minimum_size = Vector2(980, 0)
 layout_mode = 2
-theme = ExtResource("2_theme")
+theme_override_constants/separation = 12
 
-[node name="Margin" type="MarginContainer" parent="SafeMargin/Center/Panel"]
+[node name="Title" type="Label" parent="SafeMargin/Center/Content"]
 layout_mode = 2
-theme_override_constants/margin_left = 24
-theme_override_constants/margin_top = 20
-theme_override_constants/margin_right = 24
-theme_override_constants/margin_bottom = 22
-
-[node name="Content" type="VBoxContainer" parent="SafeMargin/Center/Panel/Margin"]
-layout_mode = 2
-theme_override_constants/separation = 14
-
-[node name="Title" type="Label" parent="SafeMargin/Center/Panel/Margin/Content"]
-layout_mode = 2
-theme_override_colors/font_color = Color(1, 0.82, 0.42, 1)
-theme_override_font_sizes/font_size = 30
+theme_override_colors/font_color = Color(0.97, 0.98, 1, 1)
+theme_override_fonts/font = ExtResource("3_bold")
+theme_override_font_sizes/font_size = 42
 text = "DAIRY DRAFT"
 horizontal_alignment = 1
 
-[node name="Subtitle" type="Label" parent="SafeMargin/Center/Panel/Margin/Content"]
+[node name="Subtitle" type="Label" parent="SafeMargin/Center/Content"]
 layout_mode = 2
-theme_override_colors/font_color = Color(0.78, 0.85, 0.93, 1)
-theme_override_font_sizes/font_size = 15
-text = "CHOOSE 1"
+theme_override_colors/font_color = Color(0.60, 0.67, 0.78, 1)
+theme_override_font_sizes/font_size = 18
+text = "CHOOSE ONE UPGRADE"
 horizontal_alignment = 1
 
-[node name="Cards" type="HBoxContainer" parent="SafeMargin/Center/Panel/Margin/Content"]
+[node name="Spacer" type="Control" parent="SafeMargin/Center/Content"]
+custom_minimum_size = Vector2(0, 18)
 layout_mode = 2
-theme_override_constants/separation = 16
+
+[node name="Cards" type="HBoxContainer" parent="SafeMargin/Center/Content"]
+layout_mode = 2
+theme_override_constants/separation = 0
 alignment = 1

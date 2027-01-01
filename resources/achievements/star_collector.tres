@@ -6,7 +6,7 @@
 script = ExtResource("1")
 id = "star_collector"
 display_name = "Star Collector"
-description = "Earn 9 total stars across sectors."
+description = "Earn 9 stars."
 metric = 8
 target_value = 9
 reward_coins = 80

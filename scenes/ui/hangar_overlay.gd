@@ -3,6 +3,7 @@ extends CanvasLayer
 
 enum HangarTab { SHIPS, MEDALS }
 
+const BOLD_FONT: FontFile = preload("res://assets/fonts/ChakraPetch-Bold.ttf")
 const MEDAL_ICON: Texture2D = preload("res://assets/sprites/ui/icon_medal.svg")
 const COIN_ICON: Texture2D = preload("res://assets/sprites/pickups/coin.svg")
 const ACTIVE_TAB_BG: Color = Color("#2EC4B6")
@@ -142,7 +143,7 @@ func _rebuild_ships() -> void:
 		var free_by_stars: bool = GameState.can_unlock_ship_by_stars(ship)
 
 		var card: PanelContainer = PanelContainer.new()
-		card.custom_minimum_size = Vector2(0.0, 178.0)
+		card.custom_minimum_size = Vector2(0.0, 206.0)
 		card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		var style: StyleBoxFlat = StyleBoxFlat.new()
 		style.bg_color = CARD_BG
@@ -175,18 +176,32 @@ func _rebuild_ships() -> void:
 		row.add_child(info)
 
 		var name_label: Label = Label.new()
-		name_label.text = ship.display_name
-		name_label.add_theme_font_size_override("font_size", 20)
+		name_label.text = ship.display_name.to_upper()
+		name_label.add_theme_font_override("font", BOLD_FONT)
+		name_label.add_theme_font_size_override("font_size", 19)
 		name_label.add_theme_color_override("font_color", ship.accent_color if equipped else Color("#F8FAFC"))
 		info.add_child(name_label)
 
-		var perk_label: Label = Label.new()
-		perk_label.text = ship.perk_summary
-		perk_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		perk_label.size_flags_vertical = Control.SIZE_EXPAND_FILL
-		perk_label.add_theme_font_size_override("font_size", 14)
-		perk_label.add_theme_color_override("font_color", Color("#CBD5E1"))
-		info.add_child(perk_label)
+		var stats_box: VBoxContainer = VBoxContainer.new()
+		stats_box.add_theme_constant_override("separation", 4)
+		stats_box.size_flags_vertical = Control.SIZE_EXPAND_FILL
+		var hull_ratio: float = clampf(float(5 + ship.max_hp_mod) / 7.0, 0.20, 1.0)
+		var power_ratio: float = clampf((ship.damage_mult - 0.80) / 0.40, 0.20, 1.0)
+		var rate_ratio: float = clampf((ship.fire_rate_mult - 0.80) / 0.42, 0.20, 1.0)
+		var speed_ratio: float = clampf((ship.drag_agility_mult - 0.85) / 0.35, 0.20, 1.0)
+		stats_box.add_child(_make_stat_bar("HULL", hull_ratio, Color("#4ADE80")))
+		stats_box.add_child(_make_stat_bar("POWER", power_ratio, Color("#FF5C77")))
+		stats_box.add_child(_make_stat_bar("FIRE", rate_ratio, Color("#FFD166")))
+		stats_box.add_child(_make_stat_bar("SPEED", speed_ratio, Color("#38BDF8")))
+		info.add_child(stats_box)
+
+		var perks: Array[String] = _get_ship_perk_tags(ship)
+		if not perks.is_empty():
+			var perk_row: HBoxContainer = HBoxContainer.new()
+			perk_row.add_theme_constant_override("separation", 6)
+			for tag_text: String in perks:
+				perk_row.add_child(_make_perk_chip(tag_text, ship.accent_color))
+			info.add_child(perk_row)
 
 		var req_label: Label = Label.new()
 		req_label.add_theme_font_size_override("font_size", 13)
@@ -197,10 +212,10 @@ func _rebuild_ships() -> void:
 			req_label.text = "UNLOCKED"
 			req_label.add_theme_color_override("font_color", Color("#94A3B8"))
 		elif not gate_met:
-			req_label.text = "Clear Level %d to unlock" % ship.required_level_clear
+			req_label.text = "Clear Level %d" % ship.required_level_clear
 			req_label.add_theme_color_override("font_color", Color("#94A3B8"))
 		elif free_by_stars:
-			req_label.text = "FREE UNLOCK!"
+			req_label.text = "FREE UNLOCK"
 			req_label.add_theme_color_override("font_color", CLAIMABLE_BORDER)
 		else:
 			req_label.text = "FREE at %d ★" % ship.unlock_stars
@@ -359,6 +374,83 @@ func _rebuild_medals() -> void:
 			action.disabled = true
 		AudioManager.bind_disabled_sfx(action)
 		row.add_child(action)
+
+
+func _make_stat_bar(label_text: String, fill_ratio: float, bar_color: Color) -> HBoxContainer:
+	var row: HBoxContainer = HBoxContainer.new()
+	row.add_theme_constant_override("separation", 8)
+
+	var label: Label = Label.new()
+	label.text = label_text
+	label.custom_minimum_size = Vector2(52.0, 0.0)
+	label.add_theme_font_override("font", BOLD_FONT)
+	label.add_theme_font_size_override("font_size", 11)
+	label.add_theme_color_override("font_color", Color("#94A3B8"))
+	row.add_child(label)
+
+	var bar: ProgressBar = ProgressBar.new()
+	bar.custom_minimum_size = Vector2(0.0, 8.0)
+	bar.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	bar.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	bar.max_value = 1.0
+	bar.value = clampf(fill_ratio, 0.05, 1.0)
+	bar.show_percentage = false
+	var track: StyleBoxFlat = StyleBoxFlat.new()
+	track.bg_color = PROGRESS_TRACK
+	track.set_corner_radius_all(4)
+	var fill: StyleBoxFlat = StyleBoxFlat.new()
+	fill.bg_color = bar_color
+	fill.set_corner_radius_all(4)
+	bar.add_theme_stylebox_override("background", track)
+	bar.add_theme_stylebox_override("fill", fill)
+	row.add_child(bar)
+
+	return row
+
+
+func _get_ship_perk_tags(ship: ShipData) -> Array[String]:
+	var tags: Array[String] = []
+	if ship.starts_with_shield:
+		tags.append("START SHIELD")
+	if ship.energy_gain_mult > 1.05:
+		tags.append("+%d%% ENERGY" % int(roundf((ship.energy_gain_mult - 1.0) * 100.0)))
+	if ship.crit_chance_bonus > 0.01:
+		tags.append("+%d%% CRIT" % int(roundf(ship.crit_chance_bonus * 100.0)))
+	if ship.spell_cooldown_mult < 0.99:
+		tags.append("-%d%% SPELL CD" % int(roundf((1.0 - ship.spell_cooldown_mult) * 100.0)))
+	if not ship.starting_free_spell_id.is_empty():
+		var spell_label: String = "NOVA"
+		if ship.starting_free_spell_id == "mirror_aegis":
+			spell_label = "AEGIS"
+		tags.append("FREE %s" % spell_label)
+	if ship.magnet_bonus > 0.0 and tags.size() < 2:
+		tags.append("+%d MAGNET" % int(roundf(ship.magnet_bonus)))
+	if ship.score_mult > 1.01 and tags.size() < 2:
+		tags.append("+%d%% SCORE" % int(roundf((ship.score_mult - 1.0) * 100.0)))
+	if tags.size() > 2:
+		tags = tags.slice(0, 2)
+	return tags
+
+
+func _make_perk_chip(text_value: String, tint: Color) -> PanelContainer:
+	var panel: PanelContainer = PanelContainer.new()
+	var style: StyleBoxFlat = StyleBoxFlat.new()
+	style.bg_color = Color(tint.r, tint.g, tint.b, 0.16)
+	style.border_color = Color(tint.r, tint.g, tint.b, 0.65)
+	style.set_border_width_all(1)
+	style.set_corner_radius_all(6)
+	style.content_margin_left = 7.0
+	style.content_margin_right = 7.0
+	style.content_margin_top = 2.0
+	style.content_margin_bottom = 2.0
+	panel.add_theme_stylebox_override("panel", style)
+	var label: Label = Label.new()
+	label.text = text_value
+	label.add_theme_font_override("font", BOLD_FONT)
+	label.add_theme_font_size_override("font_size", 10)
+	label.add_theme_color_override("font_color", tint)
+	panel.add_child(label)
+	return panel
 
 
 func _format_spell_reward(data: AchievementData) -> String:

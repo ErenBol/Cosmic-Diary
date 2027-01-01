@@ -4,7 +4,7 @@
 script = ExtResource("1")
 id = "dreadnought_crusher"
 display_name = "Dreadnought Crusher"
-description = "Defeat the Cheddar Dreadnought."
+description = "Defeat Cheddar Dreadnought."
 metric = 9
 target_value = 1
 reward_coins = 250
