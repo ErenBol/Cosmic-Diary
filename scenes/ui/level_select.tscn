@@ -1,4 +1,4 @@
-[gd_scene load_steps=8 format=3]
+[gd_scene load_steps=9 format=3]
 
 [ext_resource type="Script" path="res://scenes/ui/level_select.gd" id="1_select"]
 [ext_resource type="Script" path="res://scenes/main/scrolling_background.gd" id="2_background"]
@@ -7,6 +7,9 @@
 [ext_resource type="PackedScene" path="res://scenes/ui/hangar_overlay.tscn" id="5_hangar"]
 [ext_resource type="Texture2D" path="res://assets/sprites/ui/icon_medal.svg" id="6_medal"]
 [ext_resource type="Texture2D" path="res://assets/sprites/pickups/coin.svg" id="7_coin"]
+[ext_resource type="FontFile" path="res://assets/fonts/ChakraPetch-Bold.ttf" id="8_bold"]
+
+[sub_resource type="StyleBoxEmpty" id="StyleBoxEmpty_topbar"]
 
 [node name="LevelSelect" type="Control"]
 anchors_preset = 15
@@ -25,34 +28,28 @@ offset_bottom = 68.0
 grow_horizontal = 2
 mouse_filter = 2
 theme = ExtResource("3_theme")
+theme_override_styles/panel = SubResource("StyleBoxEmpty_topbar")
 
 [node name="Content" type="HBoxContainer" parent="TopBar"]
-layout_mode = 1
-anchors_preset = 15
-anchor_right = 1.0
-anchor_bottom = 1.0
-offset_left = 20.0
-offset_right = -20.0
-grow_horizontal = 2
-grow_vertical = 2
-theme_override_constants/separation = 16
+layout_mode = 2
+theme_override_constants/separation = 12
 
 [node name="Back" type="Button" parent="TopBar/Content"]
-custom_minimum_size = Vector2(108, 48)
+custom_minimum_size = Vector2(94, 44)
 layout_mode = 2
 size_flags_vertical = 4
 focus_mode = 0
 text = "Back"
 
 [node name="Difficulty" type="Button" parent="TopBar/Content"]
-custom_minimum_size = Vector2(130, 48)
+custom_minimum_size = Vector2(118, 44)
 layout_mode = 2
 size_flags_vertical = 4
 focus_mode = 0
 text = "NORMAL"
 
 [node name="Endless" type="Button" parent="TopBar/Content"]
-custom_minimum_size = Vector2(118, 48)
+custom_minimum_size = Vector2(116, 44)
 layout_mode = 2
 size_flags_vertical = 4
 focus_mode = 0
@@ -64,23 +61,25 @@ size_flags_horizontal = 3
 mouse_filter = 2
 
 [node name="Stars" type="Button" parent="TopBar/Content"]
-custom_minimum_size = Vector2(118, 48)
+custom_minimum_size = Vector2(116, 42)
 layout_mode = 2
 size_flags_vertical = 4
 focus_mode = 0
-theme_override_colors/font_color = Color(1, 0.82, 0.42, 1)
-theme_override_colors/font_hover_color = Color(1, 0.9, 0.58, 1)
-theme_override_colors/font_pressed_color = Color(1, 0.82, 0.42, 1)
-text = "★ 0 / 36"
+text = "★ 0 / 54"
 
-[node name="CoinBox" type="HBoxContainer" parent="TopBar/Content"]
-custom_minimum_size = Vector2(96, 0)
+[node name="CoinPill" type="PanelContainer" parent="TopBar/Content"]
+layout_mode = 2
+size_flags_vertical = 4
+mouse_filter = 2
+
+[node name="CoinBox" type="HBoxContainer" parent="TopBar/Content/CoinPill"]
+custom_minimum_size = Vector2(78, 0)
 layout_mode = 2
 size_flags_vertical = 4
 theme_override_constants/separation = 6
 alignment = 2
 
-[node name="Icon" type="TextureRect" parent="TopBar/Content/CoinBox"]
+[node name="Icon" type="TextureRect" parent="TopBar/Content/CoinPill/CoinBox"]
 custom_minimum_size = Vector2(22, 22)
 layout_mode = 2
 size_flags_vertical = 4
@@ -88,15 +87,16 @@ texture = ExtResource("7_coin")
 expand_mode = 1
 stretch_mode = 5
 
-[node name="Value" type="Label" parent="TopBar/Content/CoinBox"]
+[node name="Value" type="Label" parent="TopBar/Content/CoinPill/CoinBox"]
 layout_mode = 2
 theme_override_colors/font_color = Color(1, 0.82, 0.42, 1)
+theme_override_fonts/font = ExtResource("8_bold")
 theme_override_font_sizes/font_size = 18
 text = "0"
 vertical_alignment = 1
 
 [node name="Hangar" type="Button" parent="TopBar/Content"]
-custom_minimum_size = Vector2(136, 48)
+custom_minimum_size = Vector2(132, 46)
 layout_mode = 2
 size_flags_vertical = 4
 focus_mode = 0
@@ -105,13 +105,14 @@ expand_icon = true
 text = "Hangar"
 
 [node name="Shop" type="Button" parent="TopBar/Content"]
-custom_minimum_size = Vector2(106, 48)
+custom_minimum_size = Vector2(100, 46)
 layout_mode = 2
 size_flags_vertical = 4
 focus_mode = 0
 text = "Shop"
 
 [node name="TopBarAccent" type="ColorRect" parent="."]
+visible = false
 anchor_right = 1.0
 offset_top = 66.0
 offset_bottom = 68.0
@@ -124,8 +125,8 @@ clip_contents = true
 anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
-offset_top = 72.0
-offset_bottom = -12.0
+offset_top = 70.0
+offset_bottom = -86.0
 grow_horizontal = 2
 grow_vertical = 2
 mouse_filter = 0
@@ -134,17 +135,51 @@ mouse_filter = 0
 layout_mode = 0
 mouse_filter = 2
 
+[node name="BottomDock" type="HBoxContainer" parent="."]
+anchor_left = 0.08
+anchor_top = 1.0
+anchor_right = 0.92
+anchor_bottom = 1.0
+offset_top = -82.0
+offset_bottom = -16.0
+grow_horizontal = 2
+grow_vertical = 0
+mouse_filter = 2
+alignment = 1
+theme = ExtResource("3_theme")
+theme_override_constants/separation = 16
+
+[node name="ProgressPill" type="PanelContainer" parent="BottomDock"]
+layout_mode = 2
+size_flags_vertical = 4
+mouse_filter = 2
+
+[node name="Label" type="Label" parent="BottomDock/ProgressPill"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.84, 0.91, 1, 1)
+theme_override_fonts/font = ExtResource("8_bold")
+theme_override_font_sizes/font_size = 15
+text = "0 / 18 CLEARED"
+
+[node name="LaunchNext" type="Button" parent="BottomDock"]
+custom_minimum_size = Vector2(340, 58)
+layout_mode = 2
+size_flags_vertical = 4
+focus_mode = 0
+theme_override_font_sizes/font_size = 20
+text = "PLAY LVL 01  •  MILK RUN"
+
 [node name="Hint" type="Label" parent="."]
 visible = false
 anchor_left = 0.1
 anchor_top = 1.0
 anchor_right = 0.9
 anchor_bottom = 1.0
-offset_top = -34.0
-offset_bottom = -8.0
+offset_top = -104.0
+offset_bottom = -82.0
 mouse_filter = 2
 theme_override_colors/font_color = Color(0.58, 0.66, 0.78, 1)
-theme_override_font_sizes/font_size = 15
+theme_override_font_sizes/font_size = 14
 text = ""
 horizontal_alignment = 1
 

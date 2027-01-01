@@ -7,6 +7,7 @@ extends CanvasLayer
 
 
 func _ready() -> void:
+	UIStyle.style_quiet(_close_button, 12)
 	_close_button.pressed.connect(close_overlay)
 	get_viewport().size_changed.connect(_apply_safe_area)
 	_apply_safe_area()

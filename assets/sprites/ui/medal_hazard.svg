@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128">
+  <circle cx="64" cy="64" r="46" fill="#FB923C" stroke="#16192C" stroke-width="5"/>
+  <circle cx="64" cy="64" r="35" fill="#272038" stroke="#16192C" stroke-width="3.5"/>
+  <!-- Shattered Meteor + Explosion Bolt -->
+  <polygon points="44,44 62,36 78,48 72,66 50,70 38,58" fill="#CBD5E1" stroke="#16192C" stroke-width="4" stroke-linejoin="round"/>
+  <polygon points="74,64 90,70 84,88 66,86" fill="#94A3B8" stroke="#16192C" stroke-width="4" stroke-linejoin="round"/>
+  <polygon points="68,26 52,64 66,64 56,98 86,54 70,54" fill="#FFD166" stroke="#16192C" stroke-width="3.5" stroke-linejoin="round"/>
+</svg>

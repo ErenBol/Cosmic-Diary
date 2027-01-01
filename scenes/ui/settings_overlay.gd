@@ -16,6 +16,7 @@ var _syncing: bool = false
 
 
 func _ready() -> void:
+	UIStyle.style_quiet(_close_button, 12)
 	_bgm_slider.value_changed.connect(_on_bgm_changed)
 	_sfx_slider.value_changed.connect(_on_sfx_changed)
 	_drag_slider.value_changed.connect(_on_drag_changed)
@@ -102,4 +103,9 @@ func _refresh_labels(bgm: float, sfx: float, drag: float) -> void:
 
 
 func _refresh_haptics_button() -> void:
-	_haptics_button.text = "On" if GameState.is_haptics_enabled() else "Off"
+	var enabled: bool = GameState.is_haptics_enabled()
+	_haptics_button.text = "On" if enabled else "Off"
+	if enabled:
+		UIStyle.style_secondary(_haptics_button, 10)
+	else:
+		UIStyle.style_quiet(_haptics_button, 10)

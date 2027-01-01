@@ -45,6 +45,14 @@ var _slot_buttons: Array[Button] = []
 var _heart_slots: Array[TextureRect] = []
 var _last_summary: Dictionary = {}
 var _combo_active: bool = false
+var _last_combo_mult: int = 1
+var _displayed_score: int = 0
+var _score_tween: Tween
+var _result_tween: Tween
+var _star_tweens: Array[Tween] = []
+var _was_energy_ready: bool = false
+var _boss_warning_strip: PanelContainer
+var _boss_warning_tween: Tween
 
 @onready var _top_bar: PanelContainer = $TopBar
 @onready var _hearts_container: HBoxContainer = $TopBar/Content/Left/Hearts
@@ -171,10 +179,89 @@ func _ready() -> void:
 	_refresh_coin_display()
 	_refresh_mute_button()
 	_refresh_difficulty_badge()
-	for bold_label: Label in [_score_label, _combo_label, _wave_label, _boss_name_label, _banner, _result_label]:
-		bold_label.add_theme_font_override("font", BOLD_FONT)
+	_apply_hud_visual_polish()
 	get_viewport().size_changed.connect(_apply_safe_area)
 	_apply_safe_area()
+
+
+func _apply_hud_visual_polish() -> void:
+	# Lighter floating TopBar (keeps exact HP hearts intact without a heavy opaque top slab)
+	_top_bar.add_theme_stylebox_override("panel", StyleBoxEmpty.new())
+	for bold_label: Label in [_score_label, _combo_label, _wave_label, _boss_name_label, _banner, _result_label, _coin_label]:
+		bold_label.add_theme_font_override("font", BOLD_FONT)
+		bold_label.add_theme_color_override("font_outline_color", UIStyle.INK)
+		bold_label.add_theme_constant_override("outline_size", 5)
+
+	# Clear button role hierarchy across HUD, Pause & Result overlays
+	UIStyle.style_quiet(_pause_button, 12)
+	UIStyle.style_quiet(_mute_button, 12)
+	UIStyle.style_primary(_continue_run_button, 14)
+	UIStyle.style_secondary(_shop_button, 12)
+	UIStyle.style_quiet(_level_select_button, 11)
+	UIStyle.style_primary(_resume_button, 14)
+	UIStyle.style_quiet(_pause_settings_button, 11)
+	UIStyle.style_quiet(_pause_how_to_play_button, 11)
+	UIStyle.style_danger(_restart_button, 12)
+	UIStyle.style_quiet(_pause_level_select_button, 11)
+	for slot_btn: Button in _slot_buttons:
+		UIStyle.attach_juicy(slot_btn)
+	UIStyle.attach_juicy(_repair_button)
+	UIStyle.attach_juicy(_overdrive_button)
+	_build_boss_warning_strip()
+
+
+func _build_boss_warning_strip() -> void:
+	if _boss_warning_strip != null:
+		return
+	_boss_warning_strip = PanelContainer.new()
+	_boss_warning_strip.visible = false
+	_boss_warning_strip.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_boss_warning_strip.anchor_left = 0.0
+	_boss_warning_strip.anchor_right = 1.0
+	_boss_warning_strip.anchor_top = 0.22
+	_boss_warning_strip.anchor_bottom = 0.22
+	_boss_warning_strip.offset_top = -32.0
+	_boss_warning_strip.offset_bottom = 32.0
+	var style: StyleBoxFlat = StyleBoxFlat.new()
+	style.bg_color = Color(0.24, 0.055, 0.11, 0.86)
+	style.border_color = UIStyle.CORAL
+	style.border_width_top = 3
+	style.border_width_bottom = 3
+	style.content_margin_top = 10.0
+	style.content_margin_bottom = 10.0
+	_boss_warning_strip.add_theme_stylebox_override("panel", style)
+
+	var label: Label = Label.new()
+	label.name = "WarningText"
+	label.text = "⚠  WARNING  •  BOSS APPROACHING  ⚠"
+	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	label.add_theme_font_override("font", BOLD_FONT)
+	label.add_theme_font_size_override("font_size", 26)
+	label.add_theme_color_override("font_color", UIStyle.GOLD)
+	label.add_theme_color_override("font_outline_color", UIStyle.INK)
+	label.add_theme_constant_override("outline_size", 6)
+	_boss_warning_strip.add_child(label)
+	add_child(_boss_warning_strip)
+
+
+func _show_boss_warning() -> void:
+	if _boss_warning_strip == null:
+		_build_boss_warning_strip()
+	if _boss_warning_tween != null and _boss_warning_tween.is_running():
+		_boss_warning_tween.kill()
+	_boss_warning_strip.modulate.a = 0.0
+	_boss_warning_strip.show()
+	_boss_warning_tween = create_tween()
+	_boss_warning_tween.tween_property(_boss_warning_strip, "modulate:a", 1.0, 0.18)
+	_boss_warning_tween.tween_property(_boss_warning_strip, "modulate:a", 0.55, 0.22)
+	_boss_warning_tween.tween_property(_boss_warning_strip, "modulate:a", 1.0, 0.22)
+	_boss_warning_tween.tween_property(_boss_warning_strip, "modulate:a", 0.55, 0.22)
+	_boss_warning_tween.tween_property(_boss_warning_strip, "modulate:a", 1.0, 0.20)
+	_boss_warning_tween.tween_interval(0.35)
+	_boss_warning_tween.tween_property(_boss_warning_strip, "modulate:a", 0.0, 0.30)
+	_boss_warning_tween.tween_callback(_boss_warning_strip.hide)
 
 
 func _apply_safe_area() -> void:
@@ -287,11 +374,15 @@ func _on_coins_changed(total: int) -> void:
 		_refresh_coin_display()
 		return
 	_pot_mult_label.hide()
+	var prev_text: String = _coin_label.text
 	_coin_label.text = str(total)
+	if prev_text != _coin_label.text and total > 0:
+		UIStyle.pop_control(_coin_label, 1.24, 0.18)
 
 
 func _on_endless_pot_changed(_unbanked: int, _mult: float, _sector: int) -> void:
 	_refresh_coin_display()
+	UIStyle.pop_control(_coin_label, 1.22, 0.18)
 
 
 func _refresh_coin_display() -> void:
@@ -305,7 +396,7 @@ func _refresh_coin_display() -> void:
 
 
 func _on_score_changed(score: int, _combo: int, multiplier: int) -> void:
-	_score_label.text = "SCORE  %d" % score
+	_animate_hud_score(score)
 	_combo_active = multiplier > 1
 	_combo_box.visible = _combo_active
 	if _combo_active:
@@ -317,7 +408,25 @@ func _on_score_changed(score: int, _combo: int, multiplier: int) -> void:
 			fill_style.bg_color = combo_color
 		var tracker: ScoreTracker = get_tree().get_first_node_in_group(&"score_tracker") as ScoreTracker
 		_combo_bar.set_value_no_signal(tracker.get_combo_ratio() if tracker != null else 1.0)
+		if multiplier > _last_combo_mult:
+			UIStyle.pop_control(_combo_box, 1.44 if multiplier >= 4 else 1.32, 0.24)
+	_last_combo_mult = multiplier
 	_refresh_timers()
+
+
+func _animate_hud_score(target_score: int) -> void:
+	if _score_tween != null and _score_tween.is_running():
+		_score_tween.kill()
+	if target_score <= _displayed_score or target_score - _displayed_score <= 10:
+		_displayed_score = target_score
+		_score_label.text = "SCORE  %d" % _displayed_score
+		return
+	var start_score: int = _displayed_score
+	_score_tween = create_tween()
+	_score_tween.tween_method(func(val: int) -> void:
+		_displayed_score = val
+		_score_label.text = "SCORE  %d" % val
+	, start_score, target_score, 0.22).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
 
 
 func _on_run_summary_ready(summary: Dictionary) -> void:
@@ -375,11 +484,11 @@ func _on_wave_started(wave_number: int, wave_count: int) -> void:
 	if wave_count <= 0:
 		_wave_label.text = "S%d W%d" % [GameState.endless_sector, wave_number]
 		if wave_number % WaveSpawner.ENDLESS_WAVES_PER_SECTOR == 0:
-			_show_announcement("WARNING: BOSS INCOMING")
+			_show_boss_warning()
 		return
 	_wave_label.text = "W %d/%d" % [wave_number, _wave_count]
 	if wave_number == wave_count and GameState.get_level_data().has_boss:
-		_show_announcement("WARNING: BOSS INCOMING")
+		_show_boss_warning()
 
 
 func _on_wave_cleared(wave_number: int) -> void:
@@ -515,9 +624,64 @@ func _show_result(message: String) -> void:
 	_boss_health.hide()
 	_energy_panel.hide()
 	_spell_bar.hide()
+	if _boss_warning_strip != null:
+		_boss_warning_strip.hide()
 	_result_label.text = message
 	_apply_summary_to_card()
 	_overlay.show()
+	_play_result_sequence()
+
+
+func _play_result_sequence() -> void:
+	if _last_summary.is_empty():
+		return
+	if _result_tween != null and _result_tween.is_running():
+		_result_tween.kill()
+	_kill_star_tweens()
+	var won: bool = bool(_last_summary.get("won", false))
+	var is_endless: bool = bool(_last_summary.get("endless", false))
+	var target_score: int = int(_last_summary.get("score", 0))
+	var target_coins: int = int(_last_summary.get("coins_earned", 0))
+	var stars: int = int(_last_summary.get("stars", 0))
+
+	_result_tween = create_tween()
+	_result_tween.set_pause_mode(Tween.TWEEN_PAUSE_PROCESS)
+	if target_score > 0:
+		_result_score.text = "SCORE  0"
+		_result_tween.parallel().tween_method(func(val: int) -> void:
+			_result_score.text = "SCORE  %d" % val
+		, 0, target_score, 0.55).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	if target_coins > 0:
+		_result_coins_earned.text = "+0"
+		_result_tween.parallel().tween_method(func(val: int) -> void:
+			_result_coins_earned.text = "+%d" % val
+		, 0, target_coins, 0.45).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+
+	if won and not is_endless:
+		var star_nodes: Array[TextureRect] = [_result_star_1, _result_star_2, _result_star_3]
+		for index: int in range(star_nodes.size()):
+			var star_node: TextureRect = star_nodes[index]
+			star_node.pivot_offset = star_node.size * 0.5
+			if index < stars:
+				star_node.modulate = UNEARNED_STAR_TINT
+				star_node.scale = Vector2(0.75, 0.75)
+				var star_delay: float = 0.20 + float(index) * 0.26
+				var star_pitch: float = 1.0 + float(index) * 0.18
+				var star_tween: Tween = create_tween()
+				star_tween.set_pause_mode(Tween.TWEEN_PAUSE_PROCESS)
+				_star_tweens.append(star_tween)
+				star_tween.tween_interval(star_delay)
+				star_tween.tween_callback(func() -> void:
+					if not is_instance_valid(star_node):
+						return
+					star_node.modulate = Color.WHITE
+					AudioManager.play_sfx("coin", 0.0, 0.0, star_pitch)
+				)
+				star_tween.tween_property(star_node, "scale", Vector2(1.42, 1.42), 0.14).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+				star_tween.tween_property(star_node, "scale", Vector2.ONE, 0.16).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+			else:
+				star_node.scale = Vector2.ONE
+				star_node.modulate = UNEARNED_STAR_TINT
 
 
 func reset_for_run() -> void:
@@ -529,6 +693,18 @@ func reset_for_run() -> void:
 	_weapon_remaining = 0.0
 	_energy_current = 0.0
 	_combo_active = false
+	_last_combo_mult = 1
+	_displayed_score = 0
+	_was_energy_ready = false
+	if _score_tween != null and _score_tween.is_running():
+		_score_tween.kill()
+	if _result_tween != null and _result_tween.is_running():
+		_result_tween.kill()
+	_kill_star_tweens()
+	if _boss_warning_tween != null and _boss_warning_tween.is_running():
+		_boss_warning_tween.kill()
+	if _boss_warning_strip != null:
+		_boss_warning_strip.hide()
 	_combo_box.hide()
 	_last_summary.clear()
 	for spell_id: String in _spell_cooldowns:
@@ -559,6 +735,13 @@ func reset_for_run() -> void:
 	_refresh_timers()
 
 
+func _kill_star_tweens() -> void:
+	for tween: Tween in _star_tweens:
+		if tween != null and tween.is_running():
+			tween.kill()
+	_star_tweens.clear()
+
+
 func _on_energy_changed(current: float, max_value: float) -> void:
 	_energy_current = current
 	_energy_max = maxf(max_value, 1.0)
@@ -585,9 +768,14 @@ func _refresh_energy_ui() -> void:
 	_overdrive_button.disabled = not ready
 	var repair_icon: TextureRect = _repair_button.get_node("Icon") as TextureRect
 	var overdrive_icon: TextureRect = _overdrive_button.get_node("Icon") as TextureRect
-	var icon_tint: Color = Color.WHITE if ready else Color(1.0, 1.0, 1.0, SPELL_EMPTY_ALPHA)
-	repair_icon.modulate = icon_tint
-	overdrive_icon.modulate = icon_tint
+	repair_icon.modulate = Color.WHITE if ready else Color(1.0, 1.0, 1.0, 0.24)
+	overdrive_icon.modulate = Color.WHITE if ready else Color(1.0, 1.0, 1.0, 0.24)
+	_style_ability_slot(_repair_button, ready, false, UIStyle.EMERALD)
+	_style_ability_slot(_overdrive_button, ready, false, UIStyle.GOLD)
+	if ready and not _was_energy_ready:
+		UIStyle.pop_control(_repair_button, 1.16, 0.22)
+		UIStyle.pop_control(_overdrive_button, 1.16, 0.22)
+	_was_energy_ready = ready
 	var fill_style: StyleBoxFlat = _energy_bar.get_theme_stylebox("fill") as StyleBoxFlat
 	if fill_style != null:
 		fill_style.bg_color = COMBO_GOLD if ready else Color("#2EC4B6")
@@ -706,6 +894,7 @@ func _refresh_spell_slot(slot_idx: int) -> void:
 	var icon: TextureRect = button.get_node("Icon") as TextureRect
 	var cooldown_overlay: ColorRect = button.get_node("CooldownOverlay") as ColorRect
 	var cooldown_label: Label = button.get_node("CooldownLabel") as Label
+	var badge: PanelContainer = button.get_node("Badge") as PanelContainer
 	var count_label: Label = button.get_node("Badge/Count") as Label
 
 	if data == null:
@@ -713,8 +902,10 @@ func _refresh_spell_slot(slot_idx: int) -> void:
 		icon.visible = false
 		cooldown_overlay.visible = false
 		cooldown_label.visible = false
-		count_label.text = "-"
+		count_label.text = "—"
 		count_label.add_theme_color_override("font_color", SPELL_MUTED_TEXT)
+		_style_ability_slot(button, false, false, UIStyle.SLATE_BORDER)
+		_style_charge_badge(badge, false, UIStyle.SLATE_BORDER)
 		return
 
 	icon.texture = data.icon_texture
@@ -722,14 +913,18 @@ func _refresh_spell_slot(slot_idx: int) -> void:
 	var count: int = GameState.get_spell_charges(spell_id)
 	var cooldown_left: float = _spell_cooldowns.get(spell_id, 0.0)
 	var on_cooldown: bool = cooldown_left > 0.0
+	var is_ready: bool = _run_active and count > 0 and not on_cooldown
 
-	button.disabled = (not _run_active) or count <= 0 or on_cooldown
+	button.disabled = not is_ready
 	count_label.text = str(count)
-	count_label.add_theme_color_override("font_color", SPELL_PRIMARY_TEXT if count > 0 else SPELL_MUTED_TEXT)
+	count_label.add_theme_font_override("font", BOLD_FONT)
+	count_label.add_theme_color_override("font_color", UIStyle.INK if is_ready else SPELL_MUTED_TEXT)
+	_style_ability_slot(button, is_ready, on_cooldown, data.accent_color)
+	_style_charge_badge(badge, is_ready, data.accent_color)
 	if count <= 0:
-		icon.modulate = Color(1.0, 1.0, 1.0, SPELL_EMPTY_ALPHA)
+		icon.modulate = Color(1.0, 1.0, 1.0, 0.22)
 	elif on_cooldown:
-		icon.modulate = Color(1.0, 1.0, 1.0, SPELL_COOLDOWN_ALPHA)
+		icon.modulate = Color(1.0, 1.0, 1.0, 0.50)
 	else:
 		icon.modulate = Color.WHITE
 
@@ -739,7 +934,56 @@ func _refresh_spell_slot(slot_idx: int) -> void:
 	if on_cooldown and max_cd > 0.0:
 		var fraction: float = clampf(cooldown_left / max_cd, 0.0, 1.0)
 		cooldown_overlay.anchor_top = 1.0 - fraction
+		cooldown_label.add_theme_font_override("font", BOLD_FONT)
 		cooldown_label.text = "%.1f" % (ceilf(cooldown_left * TENTHS_PER_SECOND) / TENTHS_PER_SECOND)
+
+
+func _style_ability_slot(button: Button, is_ready: bool, on_cooldown: bool, accent: Color) -> void:
+	var box: StyleBoxFlat = StyleBoxFlat.new()
+	box.set_corner_radius_all(14)
+	if is_ready:
+		box.bg_color = Color(0.086, 0.114, 0.22, 0.94)
+		box.border_color = accent
+		box.border_width_left = 3
+		box.border_width_top = 3
+		box.border_width_right = 3
+		box.border_width_bottom = 5
+		box.shadow_color = Color(accent.r, accent.g, accent.b, 0.35)
+		box.shadow_size = 6
+		box.shadow_offset = Vector2(0.0, 2.0)
+	elif on_cooldown:
+		box.bg_color = Color(0.075, 0.094, 0.175, 0.85)
+		box.border_color = Color(0.32, 0.38, 0.54, 0.85)
+		box.set_border_width_all(2)
+	else:
+		box.bg_color = Color(0.055, 0.071, 0.133, 0.42)
+		box.border_color = Color(0.18, 0.22, 0.34, 0.55)
+		box.set_border_width_all(2)
+	var hover_box: StyleBoxFlat = box.duplicate() as StyleBoxFlat
+	if is_ready:
+		hover_box.bg_color = Color(0.13, 0.17, 0.30, 0.98)
+	button.add_theme_stylebox_override("normal", box)
+	button.add_theme_stylebox_override("hover", hover_box)
+	button.add_theme_stylebox_override("pressed", box)
+	button.add_theme_stylebox_override("disabled", box)
+
+
+func _style_charge_badge(badge: PanelContainer, is_ready: bool, accent: Color) -> void:
+	var s: StyleBoxFlat = StyleBoxFlat.new()
+	s.set_corner_radius_all(7)
+	s.content_margin_left = 5.0
+	s.content_margin_right = 5.0
+	s.content_margin_top = 0.0
+	s.content_margin_bottom = 0.0
+	if is_ready:
+		s.bg_color = UIStyle.GOLD
+		s.border_color = UIStyle.INK
+		s.set_border_width_all(2)
+	else:
+		s.bg_color = Color(0.067, 0.086, 0.165, 0.82)
+		s.border_color = Color(accent.r, accent.g, accent.b, 0.30)
+		s.set_border_width_all(1)
+	badge.add_theme_stylebox_override("panel", s)
 
 
 func _on_continue_run_pressed() -> void:

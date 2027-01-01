@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128">
+  <polygon points="36,84 22,118 46,108 58,120 62,88" fill="#FF5C77" stroke="#16192C" stroke-width="4.5" stroke-linejoin="round"/>
+  <polygon points="92,84 106,118 82,108 70,120 66,88" fill="#FF5C77" stroke="#16192C" stroke-width="4.5" stroke-linejoin="round"/>
+  <circle cx="64" cy="58" r="40" fill="#FFD166" stroke="#16192C" stroke-width="5"/>
+  <circle cx="64" cy="58" r="30" fill="#FFF7E8" stroke="#D9820B" stroke-width="3"/>
+  <!-- Stylized Boss Cow Horns + Crown -->
+  <path d="M36 48 C28 32 38 22 48 34 L52 44 Z" fill="#FFF7E8" stroke="#16192C" stroke-width="4" stroke-linejoin="round"/>
+  <path d="M92 48 C100 32 90 22 80 34 L76 44 Z" fill="#FFF7E8" stroke="#16192C" stroke-width="4" stroke-linejoin="round"/>
+  <polygon points="48,44 54,28 64,38 74,28 80,44" fill="#FFD166" stroke="#16192C" stroke-width="3.5" stroke-linejoin="round"/>
+  <rect x="46" y="48" width="36" height="26" rx="11" fill="#F7B2BD" stroke="#16192C" stroke-width="4"/>
+  <circle cx="56" cy="60" r="3.5" fill="#16192C"/>
+  <circle cx="72" cy="60" r="3.5" fill="#16192C"/>
+</svg>

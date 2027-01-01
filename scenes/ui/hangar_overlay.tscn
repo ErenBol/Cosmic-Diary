@@ -132,10 +132,12 @@ grow_vertical = 2
 horizontal_scroll_mode = 0
 script = ExtResource("5_touch_scroll")
 
-[node name="MedalsList" type="VBoxContainer" parent="Backdrop/Panel/Margin/Content/Body/MedalsScroll"]
+[node name="MedalsList" type="GridContainer" parent="Backdrop/Panel/Margin/Content/Body/MedalsScroll"]
 layout_mode = 2
 size_flags_horizontal = 3
-theme_override_constants/separation = 8
+theme_override_constants/h_separation = 14
+theme_override_constants/v_separation = 12
+columns = 2
 
 [node name="Footer" type="HBoxContainer" parent="Backdrop/Panel/Margin/Content"]
 layout_mode = 2

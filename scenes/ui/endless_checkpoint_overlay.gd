@@ -11,6 +11,8 @@ extends CanvasLayer
 
 
 func _ready() -> void:
+	UIStyle.style_emerald(_bank_button, 12)
+	UIStyle.style_primary(_push_button, 14)
 	_bank_button.pressed.connect(_on_bank_pressed)
 	_push_button.pressed.connect(_on_push_pressed)
 	EventBus.endless_checkpoint_reached.connect(_on_checkpoint_reached)

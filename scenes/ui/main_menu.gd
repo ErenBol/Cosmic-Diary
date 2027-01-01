@@ -1,18 +1,18 @@
 extends Node2D
 
 const LEVEL_SELECT_PATH: String = "res://scenes/ui/level_select.tscn"
-const MAIN_MENU_SHIP_BOB: float = 12.0
-const MAIN_MENU_BOB_SECONDS: float = 2.4
-const PREVIEW_TARGET_WIDTH: float = 188.0
+const MAIN_MENU_SHIP_BOB: float = 14.0
+const MAIN_MENU_BOB_SECONDS: float = 2.2
+const PREVIEW_TARGET_WIDTH: float = 236.0
 
 var _bob_tween: Tween
 
 @onready var _player_preview: Sprite2D = $PlayerPreview
-@onready var _panel: PanelContainer = $UI/Panel
+@onready var _panel: Control = $UI/Panel
 @onready var _panel_margin: MarginContainer = $UI/Panel/Margin
 @onready var _play_button: Button = $UI/Panel/Margin/Content/Play
-@onready var _shop_button: Button = $UI/Panel/Margin/Content/Shop
-@onready var _hangar_button: Button = $UI/Panel/Margin/Content/Hangar
+@onready var _shop_button: Button = $UI/Panel/Margin/Content/SecondaryRow/Shop
+@onready var _hangar_button: Button = $UI/Panel/Margin/Content/SecondaryRow/Hangar
 @onready var _how_to_play_button: Button = $UI/Panel/Margin/Content/BottomButtons/HowToPlay
 @onready var _audio_button: Button = $UI/Panel/Margin/Content/BottomButtons/Audio
 @onready var _settings_button: Button = $UI/Panel/Margin/Content/BottomButtons/Settings
@@ -23,6 +23,12 @@ var _bob_tween: Tween
 
 
 func _ready() -> void:
+	UIStyle.style_primary(_play_button, 16)
+	UIStyle.style_secondary(_shop_button, 13)
+	UIStyle.style_secondary(_hangar_button, 13)
+	UIStyle.style_quiet(_how_to_play_button, 11)
+	UIStyle.style_quiet(_audio_button, 11)
+	UIStyle.style_quiet(_settings_button, 11)
 	_play_button.pressed.connect(_open_level_select)
 	_shop_button.pressed.connect(_open_shop)
 	_hangar_button.pressed.connect(_open_hangar)
@@ -75,11 +81,11 @@ func _apply_safe_area() -> void:
 	var y_shift: float = (safe.y - safe.w) * 0.5
 	_panel.offset_left = 0.0
 	_panel.offset_right = -safe.z
-	_panel.offset_top = -232.0 + y_shift
-	_panel.offset_bottom = 232.0 + y_shift
-	UISafeArea.apply_to_margin_container(_panel_margin, Vector4(36.0, 28.0, 36.0, 28.0), get_viewport())
+	_panel.offset_top = -236.0 + y_shift
+	_panel.offset_bottom = 236.0 + y_shift
+	UISafeArea.apply_to_margin_container(_panel_margin, Vector4(28.0, 20.0, 28.0, 20.0), get_viewport())
 
-	var preview_x: float = maxf(safe.x + 120.0, viewport_size.x * 0.22)
+	var preview_x: float = maxf(safe.x + 140.0, viewport_size.x * 0.22)
 	var preview_y: float = viewport_size.y * 0.5
 	_player_preview.position = Vector2(preview_x, preview_y)
 	if _bob_tween != null:
@@ -135,9 +141,7 @@ func _refresh_ship_preview() -> void:
 	if ship == null or ship.sprite_texture == null:
 		return
 	_player_preview.texture = ship.sprite_texture
-	var tex_width: float = ship.sprite_texture.get_size().x
-	if tex_width > 0.0:
-		_player_preview.scale = Vector2.ONE * (PREVIEW_TARGET_WIDTH / tex_width)
+	_player_preview.scale = Vector2.ONE * (PREVIEW_TARGET_WIDTH / ship.sprite_texture.get_size().x)
 
 
 func _refresh_hangar_badge() -> void:

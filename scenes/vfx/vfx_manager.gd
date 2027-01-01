@@ -31,6 +31,7 @@ func _ready() -> void:
 	EventBus.player_grazed.connect(_on_player_grazed)
 	EventBus.jackpot_collected.connect(_on_jackpot_collected)
 	EventBus.overdrive_activated.connect(_on_overdrive_activated)
+	EventBus.elite_killed.connect(_on_elite_killed)
 
 
 func reset_all() -> void:
@@ -73,12 +74,21 @@ func _on_boss_beam_fired() -> void:
 
 
 func _on_boss_defeated(world_position: Vector2) -> void:
-	_emit_burst(world_position, GOLD_COLOR, 38, PARTICLE_STAR, 70.0, 220.0, 1.2)
-	_emit_burst(world_position + Vector2(16.0, -10.0), Color("#2EC4B6"), 28, PARTICLE_CIRCLE, 55.0, 180.0, 0.9)
-	_emit_burst(world_position + Vector2(-14.0, 12.0), Color("#FF5C77"), 24, PARTICLE_STAR, 65.0, 190.0, 0.8)
-	_shake_camera(10.0, 0.35)
+	TimeManager.trigger_hitstop(0.095, 0.06)
+	_emit_burst(world_position, GOLD_COLOR, 42, PARTICLE_STAR, 75.0, 240.0, 1.25)
+	_emit_burst(world_position + Vector2(16.0, -10.0), Color("#2EC4B6"), 30, PARTICLE_CIRCLE, 55.0, 190.0, 0.95)
+	_emit_burst(world_position + Vector2(-14.0, 12.0), Color("#FF5C77"), 26, PARTICLE_STAR, 65.0, 200.0, 0.85)
+	_shake_camera(11.5, 0.38)
 	_vibrate(110)
 	_spawn_callout(world_position + Vector2(0.0, -34.0), "+12 COINS!", GOLD_COLOR)
+
+
+func _on_elite_killed(world_position: Vector2) -> void:
+	TimeManager.trigger_hitstop(0.045, 0.12)
+	_emit_burst(world_position, GOLD_COLOR, 22, PARTICLE_STAR, 65.0, 195.0, 1.05)
+	_emit_burst(world_position, MILK_CORE_COLOR, 14, PARTICLE_CIRCLE, 50.0, 150.0, 0.80)
+	_shake_camera(6.2, 0.22)
+	_vibrate(45)
 
 
 func _on_nova_bomb_detonated(world_position: Vector2) -> void:

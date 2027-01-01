@@ -6,19 +6,15 @@ enum ShopTab { UPGRADES, SPELLS }
 const UPGRADE_ROW_SCENE: PackedScene = preload("res://scenes/ui/upgrade_row.tscn")
 const SPELL_ROW_SCENE: PackedScene = preload("res://scenes/ui/spell_row.tscn")
 const SPELL_ROW_PREFIX: String = "spell_"
-const ACTIVE_TAB_BG: Color = Color("#2EC4B6")
-const ACTIVE_TAB_HOVER: Color = Color("#3CD6C7")
-const ACTIVE_TAB_TEXT: Color = Color("#0E131C")
-const INACTIVE_TAB_BG: Color = Color("#1F2744")
-const INACTIVE_TAB_HOVER: Color = Color("#293357")
-const INACTIVE_TAB_BORDER: Color = Color("#3B4675")
-const INACTIVE_TAB_TEXT: Color = Color("#CBD5E1")
 
 var _menu_mode: bool = false
 var _active_tab: ShopTab = ShopTab.UPGRADES
+var _displayed_coins: int = 0
+var _coin_tween: Tween
 
 @onready var _panel: PanelContainer = $Backdrop/Panel
 @onready var _panel_margin: MarginContainer = $Backdrop/Panel/Margin
+@onready var _coin_box: HBoxContainer = $Backdrop/Panel/Margin/Content/Header/CoinBox
 @onready var _coins_label: Label = $Backdrop/Panel/Margin/Content/Header/CoinBox/Value
 @onready var _upgrades_tab: Button = $Backdrop/Panel/Margin/Content/Tabs/UpgradesTab
 @onready var _spells_tab: Button = $Backdrop/Panel/Margin/Content/Tabs/SpellsTab
@@ -39,6 +35,7 @@ func _ready() -> void:
 		var buy: Button = row.get_node("Content/Buy") as Button
 		title.text = data.display_name
 		description.text = data.description
+		UIStyle.style_secondary(buy, 10)
 		buy.pressed.connect(_on_buy_pressed.bind(data))
 		AudioManager.bind_disabled_sfx(buy)
 		_upgrades_list.add_child(row)
@@ -54,6 +51,7 @@ func _ready() -> void:
 		icon.texture = spell_data.icon_texture
 		title.text = spell_data.display_name
 		description.text = spell_data.description
+		UIStyle.style_secondary(buy, 10)
 		equip.pressed.connect(_on_equip_spell_pressed.bind(spell_data))
 		buy.pressed.connect(_on_buy_spell_pressed.bind(spell_data))
 		AudioManager.bind_disabled_sfx(equip)
@@ -101,9 +99,12 @@ func open(won: bool, sector_end: bool) -> void:
 		_continue_button.text = "Next Level"
 	else:
 		_continue_button.text = "Retry Level"
+	UIStyle.style_primary(_continue_button, 12)
 	_set_active_tab(ShopTab.UPGRADES)
 	_upgrades_scroll.reset_scroll()
 	_spells_scroll.reset_scroll()
+	_displayed_coins = GameState.coins
+	_coins_label.text = str(_displayed_coins)
 	_refresh(GameState.coins)
 	_purchase_error.hide()
 	show()
@@ -112,9 +113,12 @@ func open(won: bool, sector_end: bool) -> void:
 func open_menu() -> void:
 	_menu_mode = true
 	_continue_button.text = "Back"
+	UIStyle.style_quiet(_continue_button, 12)
 	_set_active_tab(ShopTab.UPGRADES)
 	_upgrades_scroll.reset_scroll()
 	_spells_scroll.reset_scroll()
+	_displayed_coins = GameState.coins
+	_coins_label.text = str(_displayed_coins)
 	_refresh(GameState.coins)
 	_purchase_error.hide()
 	show()
@@ -132,36 +136,29 @@ func _set_active_tab(tab: ShopTab) -> void:
 	_active_tab = tab
 	_upgrades_scroll.visible = tab == ShopTab.UPGRADES
 	_spells_scroll.visible = tab == ShopTab.SPELLS
-	_style_tab_button(_upgrades_tab, tab == ShopTab.UPGRADES)
-	_style_tab_button(_spells_tab, tab == ShopTab.SPELLS)
-
-
-func _style_tab_button(button: Button, is_active: bool) -> void:
-	var normal: StyleBoxFlat = StyleBoxFlat.new()
-	normal.set_corner_radius_all(10)
-	normal.bg_color = ACTIVE_TAB_BG if is_active else INACTIVE_TAB_BG
-	if not is_active:
-		normal.set_border_width_all(2)
-		normal.border_color = INACTIVE_TAB_BORDER
-
-	var hover: StyleBoxFlat = normal.duplicate() as StyleBoxFlat
-	hover.bg_color = ACTIVE_TAB_HOVER if is_active else INACTIVE_TAB_HOVER
-
-	var pressed: StyleBoxFlat = normal.duplicate() as StyleBoxFlat
-	pressed.bg_color = ACTIVE_TAB_BG if is_active else INACTIVE_TAB_HOVER
-
-	button.add_theme_stylebox_override("normal", normal)
-	button.add_theme_stylebox_override("hover", hover)
-	button.add_theme_stylebox_override("pressed", pressed)
-	var text_color: Color = ACTIVE_TAB_TEXT if is_active else INACTIVE_TAB_TEXT
-	button.add_theme_color_override("font_color", text_color)
-	button.add_theme_color_override("font_hover_color", text_color)
-	button.add_theme_color_override("font_pressed_color", text_color)
+	UIStyle.style_tab(_upgrades_tab, tab == ShopTab.UPGRADES, UIStyle.TEAL)
+	UIStyle.style_tab(_spells_tab, tab == ShopTab.SPELLS, UIStyle.GOLD)
 
 
 func _on_coins_changed(total: int) -> void:
 	if visible:
+		_animate_coins_to(total)
 		_refresh(total)
+
+
+func _animate_coins_to(target_coins: int) -> void:
+	if _coin_tween != null and _coin_tween.is_running():
+		_coin_tween.kill()
+	if target_coins == _displayed_coins:
+		_coins_label.text = str(target_coins)
+		return
+	var start_val: int = _displayed_coins
+	_coin_tween = create_tween()
+	_coin_tween.tween_method(func(val: int) -> void:
+		_displayed_coins = val
+		_coins_label.text = str(val)
+	, start_val, target_coins, 0.28).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	UIStyle.pop_control(_coin_box, 1.15, 0.20)
 
 
 func _on_spell_charges_changed(_spell_id: String, _count: int) -> void:
@@ -180,7 +177,9 @@ func _on_debug_state_changed() -> void:
 
 
 func _refresh(total: int) -> void:
-	_coins_label.text = str(total)
+	if _coin_tween == null or not _coin_tween.is_running():
+		_displayed_coins = total
+		_coins_label.text = str(total)
 	for data: UpgradeData in GameState.UPGRADE_DEFINITIONS:
 		var row: PanelContainer = _upgrades_list.get_node(NodePath(data.id)) as PanelContainer
 		var level_label: Label = row.get_node("Content/Level") as Label
@@ -237,20 +236,10 @@ func _refresh(total: int) -> void:
 
 
 func _style_equip_button(button: Button, is_equipped: bool) -> void:
-	var normal: StyleBoxFlat = StyleBoxFlat.new()
-	normal.set_corner_radius_all(8)
-	normal.bg_color = ACTIVE_TAB_BG if is_equipped else INACTIVE_TAB_BG
-	normal.set_border_width_all(1 if is_equipped else 2)
-	normal.border_color = ACTIVE_TAB_HOVER if is_equipped else INACTIVE_TAB_BORDER
-	var hover: StyleBoxFlat = normal.duplicate() as StyleBoxFlat
-	hover.bg_color = ACTIVE_TAB_HOVER if is_equipped else INACTIVE_TAB_HOVER
-	button.add_theme_stylebox_override("normal", normal)
-	button.add_theme_stylebox_override("hover", hover)
-	button.add_theme_stylebox_override("pressed", hover)
-	var text_color: Color = ACTIVE_TAB_TEXT if is_equipped else INACTIVE_TAB_TEXT
-	button.add_theme_color_override("font_color", text_color)
-	button.add_theme_color_override("font_hover_color", text_color)
-	button.add_theme_color_override("font_pressed_color", text_color)
+	if is_equipped:
+		UIStyle.style_emerald(button, 10)
+	else:
+		UIStyle.style_quiet(button, 10)
 
 
 func _on_equip_spell_pressed(data: SpellData) -> void:

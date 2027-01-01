@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128">
+  <path d="M18 54 L46 40 L42 74 L22 76 Z" fill="#2EC4B6" stroke="#16192C" stroke-width="4.5" stroke-linejoin="round"/>
+  <path d="M110 54 L82 40 L86 74 L106 76 Z" fill="#2EC4B6" stroke="#16192C" stroke-width="4.5" stroke-linejoin="round"/>
+  <path d="M64 16 L96 32 L92 74 C90 96 78 108 64 116 C50 108 38 96 36 74 L32 32 Z" fill="#FFF7E8" stroke="#16192C" stroke-width="5" stroke-linejoin="round"/>
+  <path d="M64 28 L84 38 L81 72 C79 86 72 95 64 102 C56 95 49 86 47 72 L44 38 Z" fill="#38BDF8"/>
+  <polygon points="64,40 72,62 64,74 56,62" fill="#FFD166" stroke="#16192C" stroke-width="3.5" stroke-linejoin="round"/>
+</svg>
