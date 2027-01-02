@@ -10,6 +10,7 @@ const INT64_EXCLUSIVE_MAX: float = 9223372036854775808.0
 const DEFAULT_BGM_VOLUME: float = 0.85
 const DEFAULT_SFX_VOLUME: float = 0.90
 const DEFAULT_HAPTICS_ENABLED: bool = true
+const DEFAULT_SCREEN_SHAKE_ENABLED: bool = true
 const DEFAULT_HARD_MODE: bool = false
 const DEFAULT_DIFFICULTY: int = Difficulty.NORMAL
 const DEFAULT_DRAG_SENSITIVITY: float = 1.0
@@ -150,6 +151,7 @@ var settings: Dictionary = {
 	"bgm_volume": DEFAULT_BGM_VOLUME,
 	"sfx_volume": DEFAULT_SFX_VOLUME,
 	"haptics_enabled": DEFAULT_HAPTICS_ENABLED,
+	"screen_shake_enabled": DEFAULT_SCREEN_SHAKE_ENABLED,
 	"difficulty": DEFAULT_DIFFICULTY,
 	"hard_mode": DEFAULT_HARD_MODE,
 	"drag_sensitivity": DEFAULT_DRAG_SENSITIVITY,
@@ -906,6 +908,11 @@ func is_haptics_enabled() -> bool:
 	return bool(value) if value is bool else DEFAULT_HAPTICS_ENABLED
 
 
+func is_screen_shake_enabled() -> bool:
+	var value: Variant = settings.get("screen_shake_enabled", DEFAULT_SCREEN_SHAKE_ENABLED)
+	return bool(value) if value is bool else DEFAULT_SCREEN_SHAKE_ENABLED
+
+
 func get_difficulty() -> Difficulty:
 	var value: Variant = settings.get("difficulty", null)
 	if _is_saved_integer(value, Difficulty.EASY) and int(value) <= Difficulty.HARD:
@@ -1006,6 +1013,11 @@ func set_sfx_volume(value: float) -> void:
 
 func set_haptics_enabled(enabled: bool) -> void:
 	settings["haptics_enabled"] = enabled
+	_save_settings_with_warning()
+
+
+func set_screen_shake_enabled(enabled: bool) -> void:
+	settings["screen_shake_enabled"] = enabled
 	_save_settings_with_warning()
 
 
@@ -1280,6 +1292,7 @@ func load_game() -> Error:
 		"bgm_volume": _loaded_setting_float(raw_settings, "bgm_volume", DEFAULT_BGM_VOLUME, 0.0, 1.0),
 		"sfx_volume": _loaded_setting_float(raw_settings, "sfx_volume", DEFAULT_SFX_VOLUME, 0.0, 1.0),
 		"haptics_enabled": raw_settings.get("haptics_enabled", DEFAULT_HAPTICS_ENABLED) if raw_settings.get("haptics_enabled", DEFAULT_HAPTICS_ENABLED) is bool else DEFAULT_HAPTICS_ENABLED,
+		"screen_shake_enabled": raw_settings.get("screen_shake_enabled", DEFAULT_SCREEN_SHAKE_ENABLED) if raw_settings.get("screen_shake_enabled", DEFAULT_SCREEN_SHAKE_ENABLED) is bool else DEFAULT_SCREEN_SHAKE_ENABLED,
 		"difficulty": loaded_difficulty,
 		"hard_mode": loaded_difficulty == Difficulty.HARD,
 		"drag_sensitivity": _loaded_setting_float(raw_settings, "drag_sensitivity", DEFAULT_DRAG_SENSITIVITY, MIN_DRAG_SENSITIVITY, MAX_DRAG_SENSITIVITY),

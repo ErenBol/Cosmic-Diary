@@ -1,4 +1,4 @@
-[gd_scene load_steps=4 format=3]
+[gd_scene load_steps=6 format=3]
 
 [ext_resource type="Script" path="res://scenes/ui/upgrade_shop.gd" id="1_shop"]
 [ext_resource type="Theme" path="res://scenes/ui/overlay_theme.tres" id="2_theme"]
@@ -33,13 +33,13 @@ theme = ExtResource("2_theme")
 [node name="Margin" type="MarginContainer" parent="Backdrop/Panel"]
 layout_mode = 2
 theme_override_constants/margin_left = 26
-theme_override_constants/margin_top = 16
+theme_override_constants/margin_top = 34
 theme_override_constants/margin_right = 26
 theme_override_constants/margin_bottom = 16
 
 [node name="Content" type="VBoxContainer" parent="Backdrop/Panel/Margin"]
 layout_mode = 2
-theme_override_constants/separation = 12
+theme_override_constants/separation = 10
 
 [node name="Header" type="HBoxContainer" parent="Backdrop/Panel/Margin/Content"]
 layout_mode = 2
@@ -48,49 +48,64 @@ theme_override_constants/separation = 16
 [node name="Title" type="Label" parent="Backdrop/Panel/Margin/Content/Header"]
 layout_mode = 2
 size_flags_horizontal = 3
-theme_override_colors/font_color = Color(0.92, 0.96, 1, 1)
+theme_override_colors/font_color = Color(1, 0.969, 0.91, 1)
 theme_override_fonts/font = ExtResource("4_bold")
-theme_override_font_sizes/font_size = 30
+theme_override_font_sizes/font_size = 34
 text = "SHOP"
 
-[node name="CoinBox" type="HBoxContainer" parent="Backdrop/Panel/Margin/Content/Header"]
+[node name="CoinVial" type="PanelContainer" parent="Backdrop/Panel/Margin/Content/Header"]
+custom_minimum_size = Vector2(138, 40)
+layout_mode = 2
+size_flags_vertical = 4
+
+[node name="CoinBox" type="HBoxContainer" parent="Backdrop/Panel/Margin/Content/Header/CoinVial"]
 layout_mode = 2
 size_flags_vertical = 4
 theme_override_constants/separation = 6
-alignment = 2
+alignment = 1
 
-[node name="Icon" type="TextureRect" parent="Backdrop/Panel/Margin/Content/Header/CoinBox"]
-custom_minimum_size = Vector2(24, 24)
+[node name="Icon" type="TextureRect" parent="Backdrop/Panel/Margin/Content/Header/CoinVial/CoinBox"]
+custom_minimum_size = Vector2(22, 22)
 layout_mode = 2
 size_flags_vertical = 4
 texture = ExtResource("3_coin")
 expand_mode = 1
 stretch_mode = 5
 
-[node name="Value" type="Label" parent="Backdrop/Panel/Margin/Content/Header/CoinBox"]
+[node name="Value" type="Label" parent="Backdrop/Panel/Margin/Content/Header/CoinVial/CoinBox"]
 layout_mode = 2
-theme_override_colors/font_color = Color(1, 0.82, 0.42, 1)
-theme_override_font_sizes/font_size = 20
+theme_override_colors/font_color = Color(1, 0.969, 0.91, 1)
+theme_override_fonts/font = ExtResource("4_bold")
+theme_override_font_sizes/font_size = 19
 text = "0"
 vertical_alignment = 1
 
-[node name="Tabs" type="HBoxContainer" parent="Backdrop/Panel/Margin/Content"]
+[node name="TabGroup" type="VBoxContainer" parent="Backdrop/Panel/Margin/Content"]
 layout_mode = 2
-theme_override_constants/separation = 12
+theme_override_constants/separation = 0
 
-[node name="UpgradesTab" type="Button" parent="Backdrop/Panel/Margin/Content/Tabs"]
-custom_minimum_size = Vector2(0, 48)
+[node name="Tabs" type="HBoxContainer" parent="Backdrop/Panel/Margin/Content/TabGroup"]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="UpgradesTab" type="Button" parent="Backdrop/Panel/Margin/Content/TabGroup/Tabs"]
+custom_minimum_size = Vector2(0, 44)
 layout_mode = 2
 size_flags_horizontal = 3
 focus_mode = 0
 text = "UPGRADES"
 
-[node name="SpellsTab" type="Button" parent="Backdrop/Panel/Margin/Content/Tabs"]
-custom_minimum_size = Vector2(0, 48)
+[node name="SpellsTab" type="Button" parent="Backdrop/Panel/Margin/Content/TabGroup/Tabs"]
+custom_minimum_size = Vector2(0, 44)
 layout_mode = 2
 size_flags_horizontal = 3
 focus_mode = 0
 text = "SPELLS"
+
+[node name="TabRail" type="ColorRect" parent="Backdrop/Panel/Margin/Content/TabGroup"]
+custom_minimum_size = Vector2(0, 3)
+layout_mode = 2
+color = Color(0.18, 0.769, 0.714, 0.8)
 
 [node name="Body" type="VBoxContainer" parent="Backdrop/Panel/Margin/Content"]
 layout_mode = 2

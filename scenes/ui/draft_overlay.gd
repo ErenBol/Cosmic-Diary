@@ -8,11 +8,13 @@ const TEXT_PRIMARY: Color = Color("#F8FAFC")
 const TEXT_MUTED: Color = Color("#94A3B8")
 
 @onready var _safe_margin: MarginContainer = $SafeMargin
+@onready var _title_label: Label = $SafeMargin/Center/Content/Title
 @onready var _cards_row: HBoxContainer = $SafeMargin/Center/Content/Cards
 @onready var _subtitle_label: Label = $SafeMargin/Center/Content/Subtitle
 
 
 func _ready() -> void:
+	UIStyle.style_display_label(_title_label, 46, UIStyle.CREAM, 8)
 	hide()
 	EventBus.run_draft_requested.connect(_on_draft_requested)
 	get_viewport().size_changed.connect(_apply_safe_area)
@@ -67,6 +69,7 @@ func _build_column(mod_data: RunModData, is_synergy_match: bool) -> Button:
 	card.add_theme_stylebox_override("hover", _make_column_style(Color(accent.r, accent.g, accent.b, 0.14), Color(accent.r, accent.g, accent.b, 0.65), 2))
 	card.add_theme_stylebox_override("pressed", _make_column_style(Color(accent.r, accent.g, accent.b, 0.22), accent, 2))
 	card.pressed.connect(_on_card_pressed.bind(mod_data))
+	UIStyle.attach_juicy(card)
 
 	var margin: MarginContainer = MarginContainer.new()
 	margin.set_anchors_preset(Control.PRESET_FULL_RECT)

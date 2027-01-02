@@ -23,31 +23,31 @@ anchor_left = 0.22
 anchor_top = 0.5
 anchor_right = 0.78
 anchor_bottom = 0.5
-offset_top = -246.0
-offset_bottom = 246.0
+offset_top = -278.0
+offset_bottom = 278.0
 grow_horizontal = 2
 theme = ExtResource("2_theme")
 
 [node name="Margin" type="MarginContainer" parent="Backdrop/Panel"]
 layout_mode = 2
 theme_override_constants/margin_left = 28
-theme_override_constants/margin_top = 22
+theme_override_constants/margin_top = 34
 theme_override_constants/margin_right = 28
-theme_override_constants/margin_bottom = 22
+theme_override_constants/margin_bottom = 20
 
 [node name="Content" type="VBoxContainer" parent="Backdrop/Panel/Margin"]
 layout_mode = 2
-theme_override_constants/separation = 16
+theme_override_constants/separation = 14
 
 [node name="Title" type="Label" parent="Backdrop/Panel/Margin/Content"]
 layout_mode = 2
-theme_override_colors/font_color = Color(0.95, 0.98, 1, 1)
-theme_override_font_sizes/font_size = 30
+theme_override_colors/font_color = Color(1, 0.969, 0.91, 1)
+theme_override_font_sizes/font_size = 34
 text = "SETTINGS"
 horizontal_alignment = 1
 
 [node name="BgmRow" type="HBoxContainer" parent="Backdrop/Panel/Margin/Content"]
-custom_minimum_size = Vector2(0, 48)
+custom_minimum_size = Vector2(0, 44)
 layout_mode = 2
 theme_override_constants/separation = 14
 
@@ -77,7 +77,7 @@ horizontal_alignment = 2
 text = "85%"
 
 [node name="SfxRow" type="HBoxContainer" parent="Backdrop/Panel/Margin/Content"]
-custom_minimum_size = Vector2(0, 48)
+custom_minimum_size = Vector2(0, 44)
 layout_mode = 2
 theme_override_constants/separation = 14
 
@@ -107,7 +107,7 @@ horizontal_alignment = 2
 text = "90%"
 
 [node name="DragRow" type="HBoxContainer" parent="Backdrop/Panel/Margin/Content"]
-custom_minimum_size = Vector2(0, 48)
+custom_minimum_size = Vector2(0, 44)
 layout_mode = 2
 theme_override_constants/separation = 14
 
@@ -138,7 +138,7 @@ horizontal_alignment = 2
 text = "1.00x"
 
 [node name="HapticsRow" type="HBoxContainer" parent="Backdrop/Panel/Margin/Content"]
-custom_minimum_size = Vector2(0, 50)
+custom_minimum_size = Vector2(0, 46)
 layout_mode = 2
 theme_override_constants/separation = 14
 
@@ -150,7 +150,26 @@ theme_override_colors/font_color = Color(0.92, 0.96, 1, 1)
 text = "Haptic Feedback"
 
 [node name="Toggle" type="Button" parent="Backdrop/Panel/Margin/Content/HapticsRow"]
-custom_minimum_size = Vector2(132, 48)
+custom_minimum_size = Vector2(132, 44)
+layout_mode = 2
+size_flags_vertical = 4
+focus_mode = 0
+text = "On"
+
+[node name="ShakeRow" type="HBoxContainer" parent="Backdrop/Panel/Margin/Content"]
+custom_minimum_size = Vector2(0, 46)
+layout_mode = 2
+theme_override_constants/separation = 14
+
+[node name="Label" type="Label" parent="Backdrop/Panel/Margin/Content/ShakeRow"]
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 4
+theme_override_colors/font_color = Color(0.92, 0.96, 1, 1)
+text = "Screen Shake"
+
+[node name="Toggle" type="Button" parent="Backdrop/Panel/Margin/Content/ShakeRow"]
+custom_minimum_size = Vector2(132, 44)
 layout_mode = 2
 size_flags_vertical = 4
 focus_mode = 0
@@ -161,7 +180,7 @@ layout_mode = 2
 size_flags_vertical = 3
 
 [node name="Close" type="Button" parent="Backdrop/Panel/Margin/Content"]
-custom_minimum_size = Vector2(180, 52)
+custom_minimum_size = Vector2(180, 50)
 layout_mode = 2
 size_flags_horizontal = 4
 focus_mode = 0

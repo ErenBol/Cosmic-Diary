@@ -84,7 +84,6 @@ func _on_boss_defeated(world_position: Vector2) -> void:
 
 
 func _on_elite_killed(world_position: Vector2) -> void:
-	TimeManager.trigger_hitstop(0.045, 0.12)
 	_emit_burst(world_position, GOLD_COLOR, 22, PARTICLE_STAR, 65.0, 195.0, 1.05)
 	_emit_burst(world_position, MILK_CORE_COLOR, 14, PARTICLE_CIRCLE, 50.0, 150.0, 0.80)
 	_shake_camera(6.2, 0.22)
@@ -196,6 +195,8 @@ func _emit_burst(world_position: Vector2, tint: Color, particle_count: int, part
 
 
 func _shake_camera(strength: float, duration: float) -> void:
+	if not GameState.is_screen_shake_enabled() or not is_instance_valid(_camera):
+		return
 	if _camera_shake != null:
 		_camera_shake.kill()
 	var shake_angle: float = randf_range(0.0, TAU)

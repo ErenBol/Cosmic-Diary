@@ -14,10 +14,11 @@ var _coin_tween: Tween
 
 @onready var _panel: PanelContainer = $Backdrop/Panel
 @onready var _panel_margin: MarginContainer = $Backdrop/Panel/Margin
-@onready var _coin_box: HBoxContainer = $Backdrop/Panel/Margin/Content/Header/CoinBox
-@onready var _coins_label: Label = $Backdrop/Panel/Margin/Content/Header/CoinBox/Value
-@onready var _upgrades_tab: Button = $Backdrop/Panel/Margin/Content/Tabs/UpgradesTab
-@onready var _spells_tab: Button = $Backdrop/Panel/Margin/Content/Tabs/SpellsTab
+@onready var _title_label: Label = $Backdrop/Panel/Margin/Content/Header/Title
+@onready var _coin_vial: PanelContainer = $Backdrop/Panel/Margin/Content/Header/CoinVial
+@onready var _coins_label: Label = $Backdrop/Panel/Margin/Content/Header/CoinVial/CoinBox/Value
+@onready var _upgrades_tab: Button = $Backdrop/Panel/Margin/Content/TabGroup/Tabs/UpgradesTab
+@onready var _spells_tab: Button = $Backdrop/Panel/Margin/Content/TabGroup/Tabs/SpellsTab
 @onready var _upgrades_scroll: TouchScrollContainer = $Backdrop/Panel/Margin/Content/Body/UpgradesScroll
 @onready var _upgrades_list: VBoxContainer = $Backdrop/Panel/Margin/Content/Body/UpgradesScroll/UpgradesList
 @onready var _spells_scroll: TouchScrollContainer = $Backdrop/Panel/Margin/Content/Body/SpellsScroll
@@ -27,15 +28,24 @@ var _coin_tween: Tween
 
 
 func _ready() -> void:
+	UIStyle.style_display_label(_title_label, 34, UIStyle.CREAM, 8)
+	_coin_vial.add_theme_stylebox_override("panel", UIStyle.make_counter_pill(UIStyle.TEAL))
+	var row_bg: Color = Color(0.098, 0.125, 0.224, 0.96)
 	for data: UpgradeData in GameState.UPGRADE_DEFINITIONS:
 		var row: PanelContainer = UPGRADE_ROW_SCENE.instantiate() as PanelContainer
 		row.name = StringName(data.id)
+		var row_box: SpaceDairyStyleBox = UIStyle.make_card_box(row_bg, UIStyle.INK)
+		row_box.content_margin_top = 8.0
+		row_box.content_margin_bottom = 10.0
+		row.add_theme_stylebox_override("panel", row_box)
 		var title: Label = row.get_node("Content/Details/UpgradeName") as Label
 		var description: Label = row.get_node("Content/Details/Description") as Label
+		var cost_label: Label = row.get_node("Content/CostBox/Cost") as Label
 		var buy: Button = row.get_node("Content/Buy") as Button
 		title.text = data.display_name
 		description.text = data.description
-		UIStyle.style_secondary(buy, 10)
+		cost_label.add_theme_color_override("font_color", UIStyle.CREAM)
+		UIStyle.style_secondary(buy)
 		buy.pressed.connect(_on_buy_pressed.bind(data))
 		AudioManager.bind_disabled_sfx(buy)
 		_upgrades_list.add_child(row)
@@ -43,15 +53,21 @@ func _ready() -> void:
 	for spell_data: SpellData in GameState.SPELL_DEFINITIONS:
 		var spell_row: PanelContainer = SPELL_ROW_SCENE.instantiate() as PanelContainer
 		spell_row.name = StringName(SPELL_ROW_PREFIX + spell_data.spell_id)
+		var spell_box: SpaceDairyStyleBox = UIStyle.make_card_box(row_bg, UIStyle.INK)
+		spell_box.content_margin_top = 10.0
+		spell_box.content_margin_bottom = 12.0
+		spell_row.add_theme_stylebox_override("panel", spell_box)
 		var icon: TextureRect = spell_row.get_node("Content/Icon") as TextureRect
 		var title: Label = spell_row.get_node("Content/Details/SpellName") as Label
 		var description: Label = spell_row.get_node("Content/Details/Description") as Label
+		var cost_label: Label = spell_row.get_node("Content/CostBox/Cost") as Label
 		var equip: Button = spell_row.get_node("Content/Equip") as Button
 		var buy: Button = spell_row.get_node("Content/Buy") as Button
 		icon.texture = spell_data.icon_texture
 		title.text = spell_data.display_name
 		description.text = spell_data.description
-		UIStyle.style_secondary(buy, 10)
+		cost_label.add_theme_color_override("font_color", UIStyle.CREAM)
+		UIStyle.style_secondary(buy)
 		equip.pressed.connect(_on_equip_spell_pressed.bind(spell_data))
 		buy.pressed.connect(_on_buy_spell_pressed.bind(spell_data))
 		AudioManager.bind_disabled_sfx(equip)
@@ -82,7 +98,7 @@ func _apply_safe_area() -> void:
 	_panel.offset_right = -safe.z
 	_panel.offset_top = -half_height + y_shift
 	_panel.offset_bottom = half_height + y_shift
-	UISafeArea.apply_to_margin_container(_panel_margin, Vector4(26.0, 16.0, 26.0, 16.0), viewport)
+	UISafeArea.apply_to_margin_container(_panel_margin, Vector4(26.0, 34.0, 26.0, 16.0), viewport)
 
 
 func close_overlay() -> void:
@@ -137,7 +153,7 @@ func _set_active_tab(tab: ShopTab) -> void:
 	_upgrades_scroll.visible = tab == ShopTab.UPGRADES
 	_spells_scroll.visible = tab == ShopTab.SPELLS
 	UIStyle.style_tab(_upgrades_tab, tab == ShopTab.UPGRADES, UIStyle.TEAL)
-	UIStyle.style_tab(_spells_tab, tab == ShopTab.SPELLS, UIStyle.GOLD)
+	UIStyle.style_tab(_spells_tab, tab == ShopTab.SPELLS, UIStyle.TEAL)
 
 
 func _on_coins_changed(total: int) -> void:
@@ -149,16 +165,10 @@ func _on_coins_changed(total: int) -> void:
 func _animate_coins_to(target_coins: int) -> void:
 	if _coin_tween != null and _coin_tween.is_running():
 		_coin_tween.kill()
-	if target_coins == _displayed_coins:
-		_coins_label.text = str(target_coins)
-		return
-	var start_val: int = _displayed_coins
-	_coin_tween = create_tween()
-	_coin_tween.tween_method(func(val: int) -> void:
+	_coin_tween = UIStyle.animate_counter(self, _displayed_coins, target_coins, func(val: int) -> void:
 		_displayed_coins = val
 		_coins_label.text = str(val)
-	, start_val, target_coins, 0.28).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
-	UIStyle.pop_control(_coin_box, 1.15, 0.20)
+	, _coin_vial, 0.28)
 
 
 func _on_spell_charges_changed(_spell_id: String, _count: int) -> void:

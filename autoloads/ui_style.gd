@@ -1,6 +1,7 @@
 class_name UIStyle
 extends RefCounted
 
+const DISPLAY_FONT: FontFile = preload("res://assets/fonts/LilitaOne-Regular.ttf")
 const BOLD_FONT: FontFile = preload("res://assets/fonts/ChakraPetch-Bold.ttf")
 const MED_FONT: FontFile = preload("res://assets/fonts/ChakraPetch-Medium.ttf")
 const COIN_ICON: Texture2D = preload("res://assets/sprites/pickups/coin.svg")
@@ -20,171 +21,240 @@ const CORAL_LIP: Color = Color("#B51F41")
 const EMERALD: Color = Color("#4ADE80")
 const EMERALD_HOVER: Color = Color("#72F0A0")
 const EMERALD_LIP: Color = Color("#1B8A48")
-const SLATE_BG: Color = Color(0.106, 0.137, 0.243, 0.94)
-const SLATE_HOVER: Color = Color(0.153, 0.196, 0.337, 0.98)
-const SLATE_PRESSED: Color = Color(0.075, 0.098, 0.180, 0.98)
+const ORANGE_ACCENT: Color = Color("#FF9F1C")
+const HULL_BG: Color = Color("#141B35")
+const HULL_LIP: Color = Color("#0A0E1E")
+const SLATE_BG: Color = Color(0.094, 0.122, 0.220, 0.94)
+const SLATE_HOVER: Color = Color(0.145, 0.188, 0.325, 0.98)
+const SLATE_PRESSED: Color = Color(0.068, 0.090, 0.168, 0.98)
 const SLATE_BORDER: Color = Color(0.247, 0.314, 0.510, 0.95)
-const DISABLED_BG: Color = Color(0.125, 0.153, 0.235, 0.72)
-const DISABLED_BORDER: Color = Color(0.180, 0.216, 0.322, 0.75)
+const DISABLED_BG: Color = Color(0.118, 0.145, 0.224, 0.78)
+const DISABLED_BORDER: Color = Color(0.180, 0.216, 0.322, 0.80)
 const TEXT_MUTED: Color = Color("#8D9BB5")
-const COUNTER_BG: Color = Color(0.067, 0.086, 0.165, 0.90)
+const COUNTER_BG: Color = Color("#0A0F20")
 
 
-static func make_chunky_box(bg: Color, lip: Color, border: Color = INK, radius: int = 12, border_w: int = 3, lip_extra: int = 3, pad_x: float = 16.0, pad_y: float = 6.0) -> StyleBoxFlat:
-	var s: StyleBoxFlat = StyleBoxFlat.new()
-	s.bg_color = bg
+static func style_display_label(label: Label, font_size: int = 36, color: Color = CREAM, outline_size: int = 8) -> void:
+	if label == null:
+		return
+	label.add_theme_font_override("font", DISPLAY_FONT)
+	label.add_theme_font_size_override("font_size", font_size)
+	label.add_theme_color_override("font_color", color)
+	label.add_theme_color_override("font_outline_color", INK)
+	label.add_theme_color_override("font_shadow_color", Color(0.04, 0.05, 0.12, 0.82))
+	label.add_theme_constant_override("outline_size", outline_size)
+	label.add_theme_constant_override("shadow_offset_x", 0)
+	label.add_theme_constant_override("shadow_offset_y", 4)
+
+
+static func make_hull_panel(show_cow_spots: bool = true) -> SpaceDairyStyleBox:
+	var s: SpaceDairyStyleBox = SpaceDairyStyleBox.new()
+	s.kind = SpaceDairyStyleBox.Kind.PANEL_HULL
+	s.fill_color = HULL_BG
+	s.lip_color = HULL_LIP
+	s.border_color = INK
+	s.show_cow_spots = show_cow_spots
+	s.content_margin_left = 10.0
+	s.content_margin_right = 10.0
+	s.content_margin_top = 10.0
+	s.content_margin_bottom = 14.0
+	return s
+
+
+static func make_chunky_box(bg: Color, lip: Color, border: Color = INK, _radius: int = 12, _border_w: int = 3, _lip_extra: int = 3, pad_x: float = 16.0, pad_y: float = 6.0) -> SpaceDairyStyleBox:
+	var s: SpaceDairyStyleBox = SpaceDairyStyleBox.new()
+	s.kind = SpaceDairyStyleBox.Kind.CARD_PLATE
+	s.fill_color = bg
+	s.lip_color = lip
 	s.border_color = border
-	s.border_width_left = border_w
-	s.border_width_top = border_w
-	s.border_width_right = border_w
-	s.border_width_bottom = border_w + lip_extra
-	if lip_extra > 0:
-		s.border_color = border
-	s.set_corner_radius_all(radius)
 	s.content_margin_left = pad_x
 	s.content_margin_right = pad_x
 	s.content_margin_top = pad_y
-	s.content_margin_bottom = pad_y + float(lip_extra) * 0.5
-	s.shadow_color = Color(lip.r * 0.35, lip.g * 0.35, lip.b * 0.35, 0.35) if lip_extra > 0 else SHADOW
-	s.shadow_size = 4
-	s.shadow_offset = Vector2(0.0, 3.0)
+	s.content_margin_bottom = pad_y + 2.0
 	return s
 
 
-static func _make_bevel_button_box(bg: Color, lip: Color, radius: int, pressed: bool, pad_x: float = 16.0) -> StyleBoxFlat:
-	var s: StyleBoxFlat = StyleBoxFlat.new()
-	s.bg_color = bg
-	s.border_color = INK if pressed else lip
-	s.border_width_left = 3
-	s.border_width_right = 3
-	s.border_width_top = 4 if pressed else 2
-	s.border_width_bottom = 2 if pressed else 6
-	s.set_corner_radius_all(radius)
+static func _make_primary_box(bg: Color, lip: Color, pressed: bool, pad_x: float = 28.0) -> SpaceDairyStyleBox:
+	var s: SpaceDairyStyleBox = SpaceDairyStyleBox.new()
+	s.kind = SpaceDairyStyleBox.Kind.BTN_PRIMARY
+	s.fill_color = bg
+	s.lip_color = lip
+	s.border_color = INK
+	s.is_pressed = pressed
 	s.content_margin_left = pad_x
 	s.content_margin_right = pad_x
-	s.content_margin_top = 8.0 if pressed else 5.0
-	s.content_margin_bottom = 5.0 if pressed else 8.0
-	s.shadow_color = Color(0.02, 0.03, 0.08, 0.55)
-	s.shadow_size = 2 if pressed else 6
-	s.shadow_offset = Vector2(0.0, 1.0 if pressed else 4.0)
+	s.content_margin_top = 10.0 if pressed else 6.0
+	s.content_margin_bottom = 6.0 if pressed else 10.0
 	return s
 
 
-static func style_primary(button: Button, radius: int = 14) -> void:
+static func _make_secondary_box(bg: Color, lip: Color, pressed: bool, pad_x: float = 22.0) -> SpaceDairyStyleBox:
+	var s: SpaceDairyStyleBox = SpaceDairyStyleBox.new()
+	s.kind = SpaceDairyStyleBox.Kind.BTN_SECONDARY
+	s.fill_color = bg
+	s.lip_color = lip
+	s.border_color = INK
+	s.is_pressed = pressed
+	s.content_margin_left = pad_x
+	s.content_margin_right = pad_x
+	s.content_margin_top = 9.0 if pressed else 6.0
+	s.content_margin_bottom = 6.0 if pressed else 9.0
+	return s
+
+
+static func _make_quiet_box(bg: Color, border: Color, pressed: bool) -> SpaceDairyStyleBox:
+	var s: SpaceDairyStyleBox = SpaceDairyStyleBox.new()
+	s.kind = SpaceDairyStyleBox.Kind.BTN_QUIET
+	s.fill_color = bg
+	s.border_color = border
+	s.is_pressed = pressed
+	s.content_margin_left = 14.0
+	s.content_margin_right = 14.0
+	s.content_margin_top = 7.0 if pressed else 6.0
+	s.content_margin_bottom = 5.0 if pressed else 6.0
+	return s
+
+
+static func _make_disabled_box(kind: SpaceDairyStyleBox.Kind) -> SpaceDairyStyleBox:
+	var s: SpaceDairyStyleBox = SpaceDairyStyleBox.new()
+	s.kind = kind
+	s.fill_color = DISABLED_BG
+	s.border_color = DISABLED_BORDER
+	s.lip_color = DISABLED_BORDER
+	s.is_disabled = true
+	s.content_margin_left = 18.0
+	s.content_margin_right = 18.0
+	s.content_margin_top = 6.0
+	s.content_margin_bottom = 6.0
+	return s
+
+
+static func style_primary(button: Button, _radius: int = 16) -> void:
 	if button == null:
 		return
-	var normal: StyleBoxFlat = _make_bevel_button_box(GOLD, GOLD_LIP, radius, false, 20.0)
-	var hover: StyleBoxFlat = _make_bevel_button_box(GOLD_HOVER, GOLD_LIP, radius, false, 20.0)
-	var pressed: StyleBoxFlat = _make_bevel_button_box(GOLD_LIP.lightened(0.18), GOLD_LIP, radius, true, 20.0)
-	var disabled: StyleBoxFlat = _make_disabled_box(radius)
-	_apply_button_styles(button, normal, hover, pressed, disabled, INK, TEXT_MUTED)
+	var normal: SpaceDairyStyleBox = _make_primary_box(GOLD, GOLD_LIP, false, 28.0)
+	var hover: SpaceDairyStyleBox = _make_primary_box(GOLD_HOVER, GOLD_LIP, false, 28.0)
+	var pressed: SpaceDairyStyleBox = _make_primary_box(GOLD_LIP.lightened(0.20), GOLD_LIP, true, 28.0)
+	var disabled: SpaceDairyStyleBox = _make_disabled_box(SpaceDairyStyleBox.Kind.BTN_PRIMARY)
+	_apply_button_styles(button, normal, hover, pressed, disabled, INK, TEXT_MUTED, DISPLAY_FONT)
 	attach_juicy(button)
 
 
-static func style_secondary(button: Button, radius: int = 12) -> void:
+static func style_secondary(button: Button, _radius: int = 12) -> void:
 	if button == null:
 		return
-	var normal: StyleBoxFlat = _make_bevel_button_box(TEAL, TEAL_LIP, radius, false, 16.0)
-	var hover: StyleBoxFlat = _make_bevel_button_box(TEAL_HOVER, TEAL_LIP, radius, false, 16.0)
-	var pressed: StyleBoxFlat = _make_bevel_button_box(TEAL_LIP.lightened(0.12), TEAL_LIP, radius, true, 16.0)
-	var disabled: StyleBoxFlat = _make_disabled_box(radius)
-	_apply_button_styles(button, normal, hover, pressed, disabled, INK, TEXT_MUTED)
+	var normal: SpaceDairyStyleBox = _make_secondary_box(TEAL, TEAL_LIP, false, 22.0)
+	var hover: SpaceDairyStyleBox = _make_secondary_box(TEAL_HOVER, TEAL_LIP, false, 22.0)
+	var pressed: SpaceDairyStyleBox = _make_secondary_box(TEAL_LIP.lightened(0.14), TEAL_LIP, true, 22.0)
+	var disabled: SpaceDairyStyleBox = _make_disabled_box(SpaceDairyStyleBox.Kind.BTN_SECONDARY)
+	_apply_button_styles(button, normal, hover, pressed, disabled, INK, TEXT_MUTED, BOLD_FONT)
 	attach_juicy(button)
 
 
-static func style_emerald(button: Button, radius: int = 12) -> void:
+static func style_emerald(button: Button, _radius: int = 12) -> void:
 	if button == null:
 		return
-	var normal: StyleBoxFlat = _make_bevel_button_box(EMERALD, EMERALD_LIP, radius, false, 16.0)
-	var hover: StyleBoxFlat = _make_bevel_button_box(EMERALD_HOVER, EMERALD_LIP, radius, false, 16.0)
-	var pressed: StyleBoxFlat = _make_bevel_button_box(EMERALD_LIP.lightened(0.14), EMERALD_LIP, radius, true, 16.0)
-	var disabled: StyleBoxFlat = _make_disabled_box(radius)
-	_apply_button_styles(button, normal, hover, pressed, disabled, INK, TEXT_MUTED)
+	var normal: SpaceDairyStyleBox = _make_secondary_box(EMERALD, EMERALD_LIP, false, 22.0)
+	var hover: SpaceDairyStyleBox = _make_secondary_box(EMERALD_HOVER, EMERALD_LIP, false, 22.0)
+	var pressed: SpaceDairyStyleBox = _make_secondary_box(EMERALD_LIP.lightened(0.14), EMERALD_LIP, true, 22.0)
+	var disabled: SpaceDairyStyleBox = _make_disabled_box(SpaceDairyStyleBox.Kind.BTN_SECONDARY)
+	_apply_button_styles(button, normal, hover, pressed, disabled, INK, TEXT_MUTED, BOLD_FONT)
 	attach_juicy(button)
 
 
-static func style_danger(button: Button, radius: int = 12) -> void:
+static func style_danger(button: Button, _radius: int = 12) -> void:
 	if button == null:
 		return
-	var normal: StyleBoxFlat = _make_bevel_button_box(CORAL, CORAL_LIP, radius, false, 16.0)
-	var hover: StyleBoxFlat = _make_bevel_button_box(CORAL_HOVER, CORAL_LIP, radius, false, 16.0)
-	var pressed: StyleBoxFlat = _make_bevel_button_box(CORAL_LIP.lightened(0.10), CORAL_LIP, radius, true, 16.0)
-	var disabled: StyleBoxFlat = _make_disabled_box(radius)
-	_apply_button_styles(button, normal, hover, pressed, disabled, CREAM, TEXT_MUTED)
+	var normal: SpaceDairyStyleBox = _make_secondary_box(CORAL, CORAL_LIP, false, 22.0)
+	var hover: SpaceDairyStyleBox = _make_secondary_box(CORAL_HOVER, CORAL_LIP, false, 22.0)
+	var pressed: SpaceDairyStyleBox = _make_secondary_box(CORAL_LIP.lightened(0.10), CORAL_LIP, true, 22.0)
+	var disabled: SpaceDairyStyleBox = _make_disabled_box(SpaceDairyStyleBox.Kind.BTN_SECONDARY)
+	_apply_button_styles(button, normal, hover, pressed, disabled, CREAM, TEXT_MUTED, BOLD_FONT)
 	attach_juicy(button)
 
 
-static func style_quiet(button: Button, radius: int = 11) -> void:
+static func style_quiet(button: Button, _radius: int = 11) -> void:
 	if button == null:
 		return
-	var normal: StyleBoxFlat = _make_quiet_box(SLATE_BG, SLATE_BORDER, radius)
-	var hover: StyleBoxFlat = _make_quiet_box(SLATE_HOVER, SLATE_BORDER.lightened(0.18), radius)
-	var pressed: StyleBoxFlat = _make_quiet_box(SLATE_PRESSED, TEAL, radius)
-	var disabled: StyleBoxFlat = _make_disabled_box(radius)
-	_apply_button_styles(button, normal, hover, pressed, disabled, Color("#D8E2F0"), TEXT_MUTED)
+	var normal: SpaceDairyStyleBox = _make_quiet_box(SLATE_BG, SLATE_BORDER, false)
+	var hover: SpaceDairyStyleBox = _make_quiet_box(SLATE_HOVER, SLATE_BORDER.lightened(0.18), false)
+	var pressed: SpaceDairyStyleBox = _make_quiet_box(SLATE_PRESSED, TEAL, true)
+	var disabled: SpaceDairyStyleBox = _make_disabled_box(SpaceDairyStyleBox.Kind.BTN_QUIET)
+	_apply_button_styles(button, normal, hover, pressed, disabled, Color("#D8E2F0"), TEXT_MUTED, MED_FONT)
 	attach_juicy(button)
 
 
 static func style_tab(button: Button, is_active: bool, accent: Color = TEAL) -> void:
 	if button == null:
 		return
-	var normal: StyleBoxFlat = StyleBoxFlat.new()
-	normal.set_corner_radius_all(11)
+	var normal: SpaceDairyStyleBox = SpaceDairyStyleBox.new()
 	if is_active:
-		normal.bg_color = CREAM
-		normal.border_color = accent
-		normal.border_width_left = 2
-		normal.border_width_right = 2
-		normal.border_width_top = 2
-		normal.border_width_bottom = 5
-		normal.shadow_color = Color(0.02, 0.03, 0.08, 0.35)
-		normal.shadow_size = 4
-		normal.shadow_offset = Vector2(0.0, 2.0)
+		normal.kind = SpaceDairyStyleBox.Kind.TAB_ACTIVE
+		normal.fill_color = CREAM
+		normal.border_color = INK
+		normal.accent_color = accent
+		normal.content_margin_left = 18.0
+		normal.content_margin_right = 18.0
+		normal.content_margin_top = 6.0
+		normal.content_margin_bottom = 8.0
 	else:
-		normal.bg_color = Color(0.082, 0.102, 0.188, 0.90)
+		normal.kind = SpaceDairyStyleBox.Kind.TAB_INACTIVE
+		normal.fill_color = Color("#121830")
 		normal.border_color = SLATE_BORDER
-		normal.set_border_width_all(2)
-	var hover: StyleBoxFlat = normal.duplicate() as StyleBoxFlat
+		normal.accent_color = accent
+		normal.content_margin_left = 18.0
+		normal.content_margin_right = 18.0
+		normal.content_margin_top = 9.0
+		normal.content_margin_bottom = 5.0
+	var hover: SpaceDairyStyleBox = normal.duplicate() as SpaceDairyStyleBox
 	if not is_active:
-		hover.bg_color = SLATE_HOVER
+		hover.fill_color = SLATE_HOVER
 	var text_col: Color = INK if is_active else Color("#9FB0CC")
-	_apply_button_styles(button, normal, hover, hover, normal, text_col, TEXT_MUTED)
+	_apply_button_styles(button, normal, hover, hover, normal, text_col, TEXT_MUTED, BOLD_FONT)
 	attach_juicy(button)
 
 
-static func make_counter_pill(border_col: Color = Color(1.0, 0.82, 0.42, 0.72), radius: int = 18) -> StyleBoxFlat:
-	var s: StyleBoxFlat = StyleBoxFlat.new()
-	s.bg_color = COUNTER_BG
-	s.border_color = border_col
-	s.set_border_width_all(2)
-	s.set_corner_radius_all(radius)
-	s.content_margin_left = 12.0
-	s.content_margin_right = 12.0
-	s.content_margin_top = 4.0
-	s.content_margin_bottom = 4.0
-	s.shadow_color = Color(0.02, 0.03, 0.08, 0.40)
-	s.shadow_size = 4
-	s.shadow_offset = Vector2(0.0, 2.0)
+static func make_counter_pill(border_col: Color = Color(0.24, 0.78, 0.73, 0.72), _radius: int = 18) -> SpaceDairyStyleBox:
+	var s: SpaceDairyStyleBox = SpaceDairyStyleBox.new()
+	s.kind = SpaceDairyStyleBox.Kind.COUNTER_VIAL
+	s.fill_color = COUNTER_BG
+	s.border_color = Color(border_col.r, border_col.g, border_col.b, 0.78)
+	s.accent_color = border_col
+	s.content_margin_left = 14.0
+	s.content_margin_right = 14.0
+	s.content_margin_top = 5.0
+	s.content_margin_bottom = 6.0
 	return s
 
 
-static func make_card_box(bg: Color, border: Color, border_w: int = 2, radius: int = 14) -> StyleBoxFlat:
-	var s: StyleBoxFlat = StyleBoxFlat.new()
-	s.bg_color = bg
+static func make_card_box(bg: Color, border: Color, _border_w: int = 2, _radius: int = 14) -> SpaceDairyStyleBox:
+	var s: SpaceDairyStyleBox = SpaceDairyStyleBox.new()
+	s.kind = SpaceDairyStyleBox.Kind.CARD_PLATE
+	s.fill_color = bg
 	s.border_color = border
-	s.border_width_left = border_w
-	s.border_width_top = border_w
-	s.border_width_right = border_w
-	s.border_width_bottom = border_w + 2
-	s.set_corner_radius_all(radius)
 	s.content_margin_left = 14.0
 	s.content_margin_right = 14.0
 	s.content_margin_top = 12.0
 	s.content_margin_bottom = 12.0
-	s.shadow_color = Color(0.02, 0.03, 0.08, 0.42)
-	s.shadow_size = 5
-	s.shadow_offset = Vector2(0.0, 3.0)
 	return s
+
+
+static func animate_counter(host: Node, from_val: int, to_val: int, on_step: Callable, pop_target: Control = null, duration: float = 0.36) -> Tween:
+	if not is_instance_valid(host):
+		return null
+	if from_val == to_val:
+		if on_step.is_valid():
+			on_step.call(to_val)
+		return null
+	var tween: Tween = host.create_tween()
+	tween.set_pause_mode(Tween.TWEEN_PAUSE_PROCESS)
+	tween.tween_method(func(val: int) -> void:
+		if on_step.is_valid():
+			on_step.call(val)
+	, from_val, to_val, duration).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	if pop_target != null:
+		pop_control(pop_target, 1.16, 0.24)
+	return tween
 
 
 static func attach_juicy(button: BaseButton) -> void:
@@ -202,7 +272,7 @@ static func _on_juicy_down(button: BaseButton) -> void:
 	button.pivot_offset = button.size * 0.5
 	var tween: Tween = button.create_tween()
 	tween.set_pause_mode(Tween.TWEEN_PAUSE_PROCESS)
-	tween.tween_property(button, "scale", Vector2(0.94, 0.92), 0.06).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	tween.tween_property(button, "scale", Vector2(0.95, 0.92), 0.06).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
 
 
 static func _on_juicy_up(button: BaseButton) -> void:
@@ -272,37 +342,8 @@ static func spawn_flying_coins(host: Node, from_global: Vector2, to_global: Vect
 		)
 
 
-static func _make_quiet_box(bg: Color, border: Color, radius: int) -> StyleBoxFlat:
-	var s: StyleBoxFlat = StyleBoxFlat.new()
-	s.bg_color = bg
-	s.border_color = border
-	s.border_width_left = 2
-	s.border_width_top = 2
-	s.border_width_right = 2
-	s.border_width_bottom = 3
-	s.set_corner_radius_all(radius)
-	s.content_margin_left = 14.0
-	s.content_margin_right = 14.0
-	s.content_margin_top = 5.0
-	s.content_margin_bottom = 6.0
-	return s
-
-
-static func _make_disabled_box(radius: int) -> StyleBoxFlat:
-	var s: StyleBoxFlat = StyleBoxFlat.new()
-	s.bg_color = DISABLED_BG
-	s.border_color = DISABLED_BORDER
-	s.set_border_width_all(2)
-	s.set_corner_radius_all(radius)
-	s.content_margin_left = 14.0
-	s.content_margin_right = 14.0
-	s.content_margin_top = 5.0
-	s.content_margin_bottom = 5.0
-	return s
-
-
-static func _apply_button_styles(button: Button, normal: StyleBoxFlat, hover: StyleBoxFlat, pressed: StyleBoxFlat, disabled: StyleBoxFlat, text_color: Color, disabled_color: Color) -> void:
-	button.add_theme_font_override("font", BOLD_FONT)
+static func _apply_button_styles(button: Button, normal: StyleBox, hover: StyleBox, pressed: StyleBox, disabled: StyleBox, text_color: Color, disabled_color: Color, font: FontFile = BOLD_FONT) -> void:
+	button.add_theme_font_override("font", font)
 	button.add_theme_stylebox_override("normal", normal)
 	button.add_theme_stylebox_override("hover", hover)
 	button.add_theme_stylebox_override("pressed", pressed)

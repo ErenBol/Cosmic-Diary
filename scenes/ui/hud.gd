@@ -10,7 +10,7 @@ const SPELL_COOLDOWN_ALPHA: float = 0.65
 const SPELL_PRIMARY_TEXT: Color = Color("#F8FAFC")
 const SPELL_MUTED_TEXT: Color = Color("#94A3B8")
 const UNEARNED_STAR_TINT: Color = Color(0.24, 0.28, 0.40, 0.65)
-const COMBO_GOLD: Color = Color("#FFD166")
+const COMBO_WARM: Color = Color("#FF9F1C")
 const COMBO_CORAL: Color = Color("#FF5C77")
 const TOP_BAR_HEIGHT: float = 56.0
 const SPELL_BAR_WIDTH: float = 212.0
@@ -112,6 +112,7 @@ var _boss_warning_tween: Tween
 @onready var _toast_title: Label = $AchievementToast/Margin/Row/Text/Title
 @onready var _toast_subtitle: Label = $AchievementToast/Margin/Row/Text/Subtitle
 @onready var _pause_overlay: ColorRect = $PauseOverlay
+@onready var _pause_title_label: Label = $PauseOverlay/Center/Panel/Margin/Layout/Buttons/Title
 @onready var _resume_button: Button = $PauseOverlay/Center/Panel/Margin/Layout/Buttons/Resume
 @onready var _pause_settings_button: Button = $PauseOverlay/Center/Panel/Margin/Layout/Buttons/Settings
 @onready var _pause_how_to_play_button: Button = $PauseOverlay/Center/Panel/Margin/Layout/Buttons/HowToPlay
@@ -187,22 +188,26 @@ func _ready() -> void:
 func _apply_hud_visual_polish() -> void:
 	# Lighter floating TopBar (keeps exact HP hearts intact without a heavy opaque top slab)
 	_top_bar.add_theme_stylebox_override("panel", StyleBoxEmpty.new())
-	for bold_label: Label in [_score_label, _combo_label, _wave_label, _boss_name_label, _banner, _result_label, _coin_label]:
+	for bold_label: Label in [_score_label, _combo_label, _wave_label, _boss_name_label, _banner, _coin_label]:
 		bold_label.add_theme_font_override("font", BOLD_FONT)
 		bold_label.add_theme_color_override("font_outline_color", UIStyle.INK)
 		bold_label.add_theme_constant_override("outline_size", 5)
 
-	# Clear button role hierarchy across HUD, Pause & Result overlays
-	UIStyle.style_quiet(_pause_button, 12)
-	UIStyle.style_quiet(_mute_button, 12)
-	UIStyle.style_primary(_continue_run_button, 14)
-	UIStyle.style_secondary(_shop_button, 12)
-	UIStyle.style_quiet(_level_select_button, 11)
-	UIStyle.style_primary(_resume_button, 14)
-	UIStyle.style_quiet(_pause_settings_button, 11)
-	UIStyle.style_quiet(_pause_how_to_play_button, 11)
-	UIStyle.style_danger(_restart_button, 12)
-	UIStyle.style_quiet(_pause_level_select_button, 11)
+	UIStyle.style_display_label(_result_label, 40, UIStyle.CREAM, 8)
+	UIStyle.style_display_label(_pause_title_label, 34, UIStyle.CREAM, 8)
+	_achievement_toast.add_theme_stylebox_override("panel", UIStyle.make_card_box(Color(0.11, 0.14, 0.25, 0.96), UIStyle.GOLD))
+
+	# Clear Space-Dairy button role hierarchy across HUD, Pause & Result overlays
+	UIStyle.style_quiet(_pause_button)
+	UIStyle.style_quiet(_mute_button)
+	UIStyle.style_primary(_continue_run_button)
+	UIStyle.style_secondary(_shop_button)
+	UIStyle.style_quiet(_level_select_button)
+	UIStyle.style_primary(_resume_button)
+	UIStyle.style_quiet(_pause_settings_button)
+	UIStyle.style_quiet(_pause_how_to_play_button)
+	UIStyle.style_danger(_restart_button)
+	UIStyle.style_quiet(_pause_level_select_button)
 	for slot_btn: Button in _slot_buttons:
 		UIStyle.attach_juicy(slot_btn)
 	UIStyle.attach_juicy(_repair_button)
@@ -220,28 +225,24 @@ func _build_boss_warning_strip() -> void:
 	_boss_warning_strip.anchor_right = 1.0
 	_boss_warning_strip.anchor_top = 0.22
 	_boss_warning_strip.anchor_bottom = 0.22
-	_boss_warning_strip.offset_top = -32.0
-	_boss_warning_strip.offset_bottom = 32.0
+	_boss_warning_strip.offset_top = -34.0
+	_boss_warning_strip.offset_bottom = 34.0
 	var style: StyleBoxFlat = StyleBoxFlat.new()
-	style.bg_color = Color(0.24, 0.055, 0.11, 0.86)
+	style.bg_color = Color(0.30, 0.065, 0.125, 0.90)
 	style.border_color = UIStyle.CORAL
-	style.border_width_top = 3
-	style.border_width_bottom = 3
+	style.border_width_top = 4
+	style.border_width_bottom = 4
 	style.content_margin_top = 10.0
 	style.content_margin_bottom = 10.0
 	_boss_warning_strip.add_theme_stylebox_override("panel", style)
 
 	var label: Label = Label.new()
 	label.name = "WarningText"
-	label.text = "⚠  WARNING  •  BOSS APPROACHING  ⚠"
+	label.text = "WARNING  •  BOSS APPROACHING"
 	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	label.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	label.add_theme_font_override("font", BOLD_FONT)
-	label.add_theme_font_size_override("font_size", 26)
-	label.add_theme_color_override("font_color", UIStyle.GOLD)
-	label.add_theme_color_override("font_outline_color", UIStyle.INK)
-	label.add_theme_constant_override("outline_size", 6)
+	UIStyle.style_display_label(label, 30, UIStyle.CREAM, 7)
 	_boss_warning_strip.add_child(label)
 	add_child(_boss_warning_strip)
 
@@ -400,8 +401,9 @@ func _on_score_changed(score: int, _combo: int, multiplier: int) -> void:
 	_combo_active = multiplier > 1
 	_combo_box.visible = _combo_active
 	if _combo_active:
-		var combo_color: Color = COMBO_CORAL if multiplier >= 4 else COMBO_GOLD
+		var combo_color: Color = COMBO_CORAL if multiplier >= 4 else COMBO_WARM
 		_combo_label.text = "x%d" % multiplier
+		_combo_label.add_theme_font_override("font", UIStyle.DISPLAY_FONT if multiplier >= 4 else BOLD_FONT)
 		_combo_label.add_theme_color_override("font_color", combo_color)
 		var fill_style: StyleBoxFlat = _combo_bar.get_theme_stylebox("fill") as StyleBoxFlat
 		if fill_style != null:
@@ -771,14 +773,14 @@ func _refresh_energy_ui() -> void:
 	repair_icon.modulate = Color.WHITE if ready else Color(1.0, 1.0, 1.0, 0.24)
 	overdrive_icon.modulate = Color.WHITE if ready else Color(1.0, 1.0, 1.0, 0.24)
 	_style_ability_slot(_repair_button, ready, false, UIStyle.EMERALD)
-	_style_ability_slot(_overdrive_button, ready, false, UIStyle.GOLD)
+	_style_ability_slot(_overdrive_button, ready, false, UIStyle.ORANGE_ACCENT)
 	if ready and not _was_energy_ready:
 		UIStyle.pop_control(_repair_button, 1.16, 0.22)
 		UIStyle.pop_control(_overdrive_button, 1.16, 0.22)
 	_was_energy_ready = ready
 	var fill_style: StyleBoxFlat = _energy_bar.get_theme_stylebox("fill") as StyleBoxFlat
 	if fill_style != null:
-		fill_style.bg_color = COMBO_GOLD if ready else Color("#2EC4B6")
+		fill_style.bg_color = UIStyle.ORANGE_ACCENT if ready else UIStyle.TEAL
 
 
 func _on_repair_pressed() -> void:
@@ -818,7 +820,7 @@ func _refresh_difficulty_badge() -> void:
 		style.bg_color = Color(0.32, 0.11, 0.18, 0.94)
 		style.border_color = Color("#FF5C77")
 		_hard_badge_label.text = "HARD"
-		_hard_badge_label.add_theme_color_override("font_color", COMBO_GOLD)
+		_hard_badge_label.add_theme_color_override("font_color", Color("#FDA4AF"))
 	_hard_badge.add_theme_stylebox_override("panel", style)
 	_hard_badge.show()
 
@@ -939,32 +941,30 @@ func _refresh_spell_slot(slot_idx: int) -> void:
 
 
 func _style_ability_slot(button: Button, is_ready: bool, on_cooldown: bool, accent: Color) -> void:
-	var box: StyleBoxFlat = StyleBoxFlat.new()
-	box.set_corner_radius_all(14)
+	var box: SpaceDairyStyleBox = SpaceDairyStyleBox.new()
 	if is_ready:
-		box.bg_color = Color(0.086, 0.114, 0.22, 0.94)
+		box.kind = SpaceDairyStyleBox.Kind.BTN_SECONDARY
+		box.fill_color = Color(0.095, 0.130, 0.245, 0.95)
+		box.lip_color = accent.darkened(0.28)
 		box.border_color = accent
-		box.border_width_left = 3
-		box.border_width_top = 3
-		box.border_width_right = 3
-		box.border_width_bottom = 5
-		box.shadow_color = Color(accent.r, accent.g, accent.b, 0.35)
-		box.shadow_size = 6
-		box.shadow_offset = Vector2(0.0, 2.0)
 	elif on_cooldown:
-		box.bg_color = Color(0.075, 0.094, 0.175, 0.85)
+		box.kind = SpaceDairyStyleBox.Kind.CARD_PLATE
+		box.fill_color = Color(0.075, 0.094, 0.175, 0.86)
 		box.border_color = Color(0.32, 0.38, 0.54, 0.85)
-		box.set_border_width_all(2)
 	else:
-		box.bg_color = Color(0.055, 0.071, 0.133, 0.42)
+		box.kind = SpaceDairyStyleBox.Kind.BTN_QUIET
+		box.fill_color = Color(0.055, 0.071, 0.133, 0.45)
 		box.border_color = Color(0.18, 0.22, 0.34, 0.55)
-		box.set_border_width_all(2)
-	var hover_box: StyleBoxFlat = box.duplicate() as StyleBoxFlat
+		box.is_disabled = true
+	var hover_box: SpaceDairyStyleBox = box.duplicate() as SpaceDairyStyleBox
 	if is_ready:
-		hover_box.bg_color = Color(0.13, 0.17, 0.30, 0.98)
+		hover_box.fill_color = Color(0.135, 0.180, 0.320, 0.98)
+	var pressed_box: SpaceDairyStyleBox = box.duplicate() as SpaceDairyStyleBox
+	if is_ready:
+		pressed_box.is_pressed = true
 	button.add_theme_stylebox_override("normal", box)
 	button.add_theme_stylebox_override("hover", hover_box)
-	button.add_theme_stylebox_override("pressed", box)
+	button.add_theme_stylebox_override("pressed", pressed_box)
 	button.add_theme_stylebox_override("disabled", box)
 
 
@@ -976,7 +976,7 @@ func _style_charge_badge(badge: PanelContainer, is_ready: bool, accent: Color) -
 	s.content_margin_top = 0.0
 	s.content_margin_bottom = 0.0
 	if is_ready:
-		s.bg_color = UIStyle.GOLD
+		s.bg_color = UIStyle.CREAM
 		s.border_color = UIStyle.INK
 		s.set_border_width_all(2)
 	else:
@@ -1097,7 +1097,7 @@ func _refresh_pause_dairies() -> void:
 
 	var synergy: Dictionary = manager.get_active_synergy_info() if manager != null else {}
 	if not synergy.is_empty():
-		var synergy_color: Color = synergy.get("color", COMBO_GOLD) as Color
+		var synergy_color: Color = synergy.get("color", COMBO_WARM) as Color
 		var syn_card: PanelContainer = _make_pause_card_panel(synergy_color, Color(synergy_color.r, synergy_color.g, synergy_color.b, 0.16))
 		var syn_col: VBoxContainer = VBoxContainer.new()
 		syn_col.add_theme_constant_override("separation", 2)
@@ -1106,7 +1106,7 @@ func _refresh_pause_dairies() -> void:
 		var syn_title: Label = Label.new()
 		syn_title.text = "SYNERGY: %s" % str(synergy.get("title", ""))
 		syn_title.add_theme_font_size_override("font_size", 14)
-		syn_title.add_theme_color_override("font_color", COMBO_GOLD)
+		syn_title.add_theme_color_override("font_color", synergy_color)
 		syn_col.add_child(syn_title)
 
 		var syn_desc: Label = Label.new()
@@ -1120,11 +1120,7 @@ func _refresh_pause_dairies() -> void:
 
 func _make_pause_card_panel(border_color: Color, bg_color: Color) -> PanelContainer:
 	var panel: PanelContainer = PanelContainer.new()
-	var style: StyleBoxFlat = StyleBoxFlat.new()
-	style.bg_color = bg_color
-	style.border_color = border_color
-	style.set_border_width_all(2)
-	style.set_corner_radius_all(10)
+	var style: SpaceDairyStyleBox = UIStyle.make_card_box(bg_color, border_color)
 	style.content_margin_left = 10.0
 	style.content_margin_right = 10.0
 	style.content_margin_top = 8.0

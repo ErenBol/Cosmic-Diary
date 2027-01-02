@@ -60,13 +60,6 @@ layout_mode = 2
 size_flags_horizontal = 3
 mouse_filter = 2
 
-[node name="Stars" type="Button" parent="TopBar/Content"]
-custom_minimum_size = Vector2(116, 42)
-layout_mode = 2
-size_flags_vertical = 4
-focus_mode = 0
-text = "★ 0 / 54"
-
 [node name="CoinPill" type="PanelContainer" parent="TopBar/Content"]
 layout_mode = 2
 size_flags_vertical = 4
@@ -89,23 +82,30 @@ stretch_mode = 5
 
 [node name="Value" type="Label" parent="TopBar/Content/CoinPill/CoinBox"]
 layout_mode = 2
-theme_override_colors/font_color = Color(1, 0.82, 0.42, 1)
+theme_override_colors/font_color = Color(1, 0.969, 0.91, 1)
 theme_override_fonts/font = ExtResource("8_bold")
 theme_override_font_sizes/font_size = 18
 text = "0"
 vertical_alignment = 1
 
-[node name="Hangar" type="Button" parent="TopBar/Content"]
-custom_minimum_size = Vector2(132, 46)
+[node name="Medals" type="Button" parent="TopBar/Content"]
+custom_minimum_size = Vector2(128, 46)
 layout_mode = 2
 size_flags_vertical = 4
 focus_mode = 0
 icon = ExtResource("6_medal")
 expand_icon = true
-text = "Hangar"
+text = "Medals"
+
+[node name="Ships" type="Button" parent="TopBar/Content"]
+custom_minimum_size = Vector2(96, 46)
+layout_mode = 2
+size_flags_vertical = 4
+focus_mode = 0
+text = "Ships"
 
 [node name="Shop" type="Button" parent="TopBar/Content"]
-custom_minimum_size = Vector2(100, 46)
+custom_minimum_size = Vector2(92, 46)
 layout_mode = 2
 size_flags_vertical = 4
 focus_mode = 0
@@ -162,11 +162,11 @@ theme_override_font_sizes/font_size = 15
 text = "0 / 18 CLEARED"
 
 [node name="LaunchNext" type="Button" parent="BottomDock"]
-custom_minimum_size = Vector2(340, 58)
+custom_minimum_size = Vector2(360, 62)
 layout_mode = 2
 size_flags_vertical = 4
 focus_mode = 0
-theme_override_font_sizes/font_size = 20
+theme_override_font_sizes/font_size = 24
 text = "PLAY LVL 01  •  MILK RUN"
 
 [node name="Hint" type="Label" parent="."]

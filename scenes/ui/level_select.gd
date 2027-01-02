@@ -50,6 +50,10 @@ var _drag_exceeded_threshold: bool = false
 var _press_pos: Vector2 = Vector2.ZERO
 var _last_drag_x: float = 0.0
 var _initial_focus_done: bool = false
+var _displayed_coins: int = 0
+var _coin_tween: Tween
+var _lock_popup_label: Label
+var _lock_popup_tween: Tween
 
 @onready var _background: ScrollingBackground = $ScrollingBackground
 @onready var _top_bar: PanelContainer = $TopBar
@@ -61,30 +65,30 @@ var _initial_focus_done: bool = false
 @onready var _progress_label: Label = $BottomDock/ProgressPill/Label
 @onready var _launch_next_button: Button = $BottomDock/LaunchNext
 @onready var _hint_label: Label = $Hint
-@onready var _stars_button: Button = $TopBar/Content/Stars
 @onready var _coin_pill: PanelContainer = $TopBar/Content/CoinPill
 @onready var _coins_label: Label = $TopBar/Content/CoinPill/CoinBox/Value
 @onready var _back_button: Button = $TopBar/Content/Back
 @onready var _difficulty_button: Button = $TopBar/Content/Difficulty
 @onready var _endless_button: Button = $TopBar/Content/Endless
-@onready var _hangar_button: Button = $TopBar/Content/Hangar
+@onready var _medals_button: Button = $TopBar/Content/Medals
+@onready var _ships_button: Button = $TopBar/Content/Ships
 @onready var _shop_button: Button = $TopBar/Content/Shop
 @onready var _upgrade_shop: UpgradeShop = $UpgradeShop
 @onready var _hangar_overlay: HangarOverlay = $HangarOverlay
 
 
 func _ready() -> void:
-	UIStyle.style_quiet(_back_button, 11)
-	UIStyle.style_secondary(_hangar_button, 12)
-	UIStyle.style_secondary(_shop_button, 12)
-	UIStyle.style_primary(_launch_next_button, 15)
-	_coin_pill.add_theme_stylebox_override("panel", UIStyle.make_counter_pill(Color(1.0, 0.82, 0.42, 0.78), 18))
-	_progress_pill.add_theme_stylebox_override("panel", UIStyle.make_counter_pill(Color(0.18, 0.769, 0.714, 0.65), 16))
+	UIStyle.style_quiet(_back_button)
+	UIStyle.style_secondary(_ships_button)
+	UIStyle.style_secondary(_shop_button)
+	UIStyle.style_primary(_launch_next_button)
+	_coin_pill.add_theme_stylebox_override("panel", UIStyle.make_counter_pill(UIStyle.TEAL))
+	_progress_pill.add_theme_stylebox_override("panel", UIStyle.make_counter_pill(UIStyle.SLATE_BORDER))
 	_back_button.pressed.connect(_go_back)
 	_difficulty_button.pressed.connect(_on_difficulty_pressed)
 	_endless_button.pressed.connect(_on_endless_pressed)
-	_stars_button.pressed.connect(_open_medals)
-	_hangar_button.pressed.connect(_open_hangar)
+	_medals_button.pressed.connect(_open_medals)
+	_ships_button.pressed.connect(_open_ships)
 	_shop_button.pressed.connect(_open_shop)
 	_launch_next_button.pressed.connect(_on_launch_next_pressed)
 	_map_viewport.gui_input.connect(_on_map_gui_input)
@@ -92,10 +96,9 @@ func _ready() -> void:
 	EventBus.achievement_claimed.connect(_on_achievement_claimed)
 	EventBus.ship_equipped.connect(_on_ship_equipped)
 	EventBus.debug_state_changed.connect(_on_debug_state_changed)
-	_on_coins_changed(GameState.coins)
-	_stars_button.text = "★ %d / %d" % [GameState.get_total_stars(), GameState.get_max_total_stars()]
-	_style_stars_button()
-	_refresh_hangar_badge()
+	_displayed_coins = GameState.coins
+	_coins_label.text = str(_displayed_coins)
+	_refresh_medals_badge()
 	_refresh_endless_button()
 	_refresh_bottom_dock()
 	_refresh_difficulty_button(false)
@@ -231,7 +234,7 @@ func _add_sector_headers() -> void:
 		var title: String = first_data.sector_title if not first_data.sector_title.is_empty() else "SECTOR %d" % sector_num
 		var color: Color = first_data.sector_accent
 		if difficulty == GameState.Difficulty.HARD:
-			color = BOSS_CORAL if sector_num % 2 == 1 else GOLD
+			color = BOSS_CORAL if sector_num % 2 == 1 else CREAM
 		elif difficulty == GameState.Difficulty.EASY:
 			color = EASY_MINT if sector_num % 2 == 1 else TEAL
 		_add_sector_label("SECTOR %d  •  %s" % [sector_num, title.to_upper()], center_x, color)
@@ -241,15 +244,11 @@ func _add_sector_headers() -> void:
 func _add_sector_label(text: String, center_x: float, color: Color) -> void:
 	var pill: PanelContainer = PanelContainer.new()
 	pill.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var style: StyleBoxFlat = StyleBoxFlat.new()
-	style.bg_color = Color(0.067, 0.086, 0.165, 0.80)
-	style.border_color = Color(color.r, color.g, color.b, 0.65)
-	style.set_border_width_all(2)
-	style.set_corner_radius_all(12)
+	var style: SpaceDairyStyleBox = UIStyle.make_counter_pill(Color(color.r, color.g, color.b, 0.72))
 	style.content_margin_left = 14.0
 	style.content_margin_right = 14.0
 	style.content_margin_top = 3.0
-	style.content_margin_bottom = 3.0
+	style.content_margin_bottom = 4.0
 	pill.add_theme_stylebox_override("panel", style)
 	var header: Label = Label.new()
 	header.text = text
@@ -259,8 +258,8 @@ func _add_sector_label(text: String, center_x: float, color: Color) -> void:
 	header.add_theme_color_override("font_color", color)
 	header.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	pill.add_child(header)
-	pill.custom_minimum_size = Vector2(310.0, 28.0)
-	pill.size = Vector2(310.0, 28.0)
+	pill.custom_minimum_size = Vector2(310.0, 30.0)
+	pill.size = Vector2(310.0, 30.0)
 	pill.position = Vector2(center_x - 155.0, 8.0)
 	_map_canvas.add_child(pill)
 
@@ -270,7 +269,7 @@ func _add_orbit_segments() -> void:
 	for index: int in range(count - 1):
 		var cleared_prev: bool = GameState.is_level_completed(index)
 		var unlocked_next: bool = GameState.is_level_unlocked(index + 1)
-		var base_color: Color = GOLD if cleared_prev else (TEAL if unlocked_next else MUTED_SLATE)
+		var base_color: Color = TEAL if unlocked_next else MUTED_SLATE
 		var points: PackedVector2Array = PackedVector2Array()
 		var steps: int = 24
 		for step: int in range(steps + 1):
@@ -283,15 +282,15 @@ func _add_orbit_segments() -> void:
 
 		if cleared_prev:
 			var glow: Line2D = Line2D.new()
-			glow.width = 12.0
-			glow.default_color = Color(GOLD.r, GOLD.g, GOLD.b, 0.22)
+			glow.width = 13.0
+			glow.default_color = Color(TEAL.r, TEAL.g, TEAL.b, 0.24)
 			glow.antialiased = true
 			glow.points = points
 			_map_canvas.add_child(glow)
 
 			var solid: Line2D = Line2D.new()
 			solid.width = 4.5
-			solid.default_color = Color(GOLD.r, GOLD.g, GOLD.b, 0.92)
+			solid.default_color = Color(CREAM.r, CREAM.g, CREAM.b, 0.90)
 			solid.begin_cap_mode = Line2D.LINE_CAP_ROUND
 			solid.end_cap_mode = Line2D.LINE_CAP_ROUND
 			solid.antialiased = true
@@ -336,9 +335,9 @@ func _add_planet_node(index: int, center: Vector2, is_frontier: bool) -> void:
 		beacon.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		var bstyle: StyleBoxFlat = StyleBoxFlat.new()
 		bstyle.set_corner_radius_all(int(beacon.size.x * 0.5))
-		bstyle.bg_color = Color(GOLD.r, GOLD.g, GOLD.b, 0.08)
+		bstyle.bg_color = Color(TEAL.r, TEAL.g, TEAL.b, 0.10)
 		bstyle.set_border_width_all(4)
-		bstyle.border_color = GOLD
+		bstyle.border_color = CREAM
 		beacon.add_theme_stylebox_override("panel", bstyle)
 		holder.add_child(beacon)
 
@@ -397,7 +396,7 @@ func _add_planet_node(index: int, center: Vector2, is_frontier: bool) -> void:
 	header_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	header_label.add_theme_font_override("font", BOLD_FONT)
 	header_label.add_theme_font_size_override("font_size", 16)
-	var header_color: Color = BOSS_CORAL if boss else (GOLD if is_frontier else (CREAM if unlocked else Color("#7B8AA4")))
+	var header_color: Color = BOSS_CORAL if boss else (CREAM if unlocked else Color("#7B8AA4"))
 	if not unlocked and boss:
 		header_color = Color(0.76, 0.42, 0.48, 0.85)
 	header_label.add_theme_color_override("font_color", header_color)
@@ -421,21 +420,21 @@ func _add_player_ship_beacon(planet_center: Vector2, planet_dim: float) -> void:
 	var ship_data: ShipData = GameState.get_equipped_ship()
 	var beacon_root: Control = Control.new()
 	beacon_root.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var base_pos: Vector2 = planet_center + Vector2(-planet_dim * 0.5 - 64.0, -34.0)
+	var base_pos: Vector2 = planet_center + Vector2(-planet_dim * 0.5 - 42.0, -28.0)
 	beacon_root.position = base_pos
-	beacon_root.size = Vector2(90.0, 74.0)
+	beacon_root.size = Vector2(64.0, 52.0)
 	_map_canvas.add_child(beacon_root)
 
 	var tag_panel: PanelContainer = PanelContainer.new()
 	tag_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	tag_panel.position = Vector2(12.0, -20.0)
+	tag_panel.position = Vector2(2.0, -18.0)
 	var tag_style: StyleBoxFlat = StyleBoxFlat.new()
-	tag_style.bg_color = GOLD
+	tag_style.bg_color = TEAL
 	tag_style.border_color = INK
 	tag_style.set_border_width_all(2)
-	tag_style.set_corner_radius_all(8)
-	tag_style.content_margin_left = 8.0
-	tag_style.content_margin_right = 8.0
+	tag_style.set_corner_radius_all(6)
+	tag_style.content_margin_left = 6.0
+	tag_style.content_margin_right = 6.0
 	tag_style.content_margin_top = 1.0
 	tag_style.content_margin_bottom = 1.0
 	tag_panel.add_theme_stylebox_override("panel", tag_style)
@@ -443,7 +442,7 @@ func _add_player_ship_beacon(planet_center: Vector2, planet_dim: float) -> void:
 	tag_label.text = "NEXT ▶"
 	tag_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	tag_label.add_theme_font_override("font", BOLD_FONT)
-	tag_label.add_theme_font_size_override("font_size", 11)
+	tag_label.add_theme_font_size_override("font_size", 10)
 	tag_label.add_theme_color_override("font_color", INK)
 	tag_panel.add_child(tag_label)
 	beacon_root.add_child(tag_panel)
@@ -451,16 +450,16 @@ func _add_player_ship_beacon(planet_center: Vector2, planet_dim: float) -> void:
 	if ship_data != null and ship_data.sprite_texture != null:
 		var ship_icon: TextureRect = TextureRect.new()
 		ship_icon.texture = ship_data.sprite_texture
-		ship_icon.position = Vector2(4.0, 6.0)
-		ship_icon.size = Vector2(76.0, 56.0)
+		ship_icon.position = Vector2(4.0, 4.0)
+		ship_icon.size = Vector2(50.0, 36.0)
 		ship_icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 		ship_icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 		ship_icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		beacon_root.add_child(ship_icon)
 
 	var bob: Tween = beacon_root.create_tween().set_loops()
-	bob.tween_property(beacon_root, "position:y", base_pos.y - 7.0, 0.85).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
-	bob.tween_property(beacon_root, "position:y", base_pos.y + 5.0, 0.85).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	bob.tween_property(beacon_root, "position:y", base_pos.y - 6.0, 0.85).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	bob.tween_property(beacon_root, "position:y", base_pos.y + 4.0, 0.85).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
 
 
 func _update_scroll_bounds(center_active_level: bool) -> void:
@@ -523,6 +522,8 @@ func _try_tap_planet(viewport_local_pos: Vector2) -> void:
 				_on_level_pressed(index)
 			else:
 				AudioManager.play_sfx("ui_denied", 0.04, -3.0)
+				var anchor: Vector2 = _map_viewport.get_global_rect().position + viewport_local_pos + Vector2(0.0, -34.0)
+				_show_lock_popup("Clear Level %02d to unlock" % index, anchor)
 			return
 
 
@@ -532,8 +533,12 @@ func _on_level_pressed(index: int) -> void:
 
 
 func _on_coins_changed(total: int) -> void:
-	_coins_label.text = str(total)
-	UIStyle.pop_control(_coin_pill, 1.12, 0.18)
+	if _coin_tween != null and _coin_tween.is_running():
+		_coin_tween.kill()
+	_coin_tween = UIStyle.animate_counter(self, _displayed_coins, total, func(val: int) -> void:
+		_displayed_coins = val
+		_coins_label.text = str(val)
+	, _coin_pill)
 
 
 func _go_back() -> void:
@@ -548,9 +553,9 @@ func _open_shop() -> void:
 	_upgrade_shop.open_menu()
 
 
-func _open_hangar() -> void:
+func _open_ships() -> void:
 	AudioManager.play_sfx("ui_click")
-	_hangar_overlay.open()
+	_hangar_overlay.open(HangarOverlay.HangarTab.SHIPS)
 
 
 func _open_medals() -> void:
@@ -558,23 +563,8 @@ func _open_medals() -> void:
 	_hangar_overlay.open(HangarOverlay.HangarTab.MEDALS)
 
 
-func _style_stars_button() -> void:
-	var normal: StyleBoxFlat = UIStyle.make_counter_pill(Color(1.0, 0.82, 0.42, 0.78), 18)
-	var hover: StyleBoxFlat = normal.duplicate() as StyleBoxFlat
-	hover.bg_color = Color(0.14, 0.16, 0.28, 0.96)
-	hover.border_color = GOLD
-	_stars_button.add_theme_font_override("font", BOLD_FONT)
-	_stars_button.add_theme_stylebox_override("normal", normal)
-	_stars_button.add_theme_stylebox_override("hover", hover)
-	_stars_button.add_theme_stylebox_override("pressed", hover)
-	_stars_button.add_theme_color_override("font_color", GOLD)
-	_stars_button.add_theme_color_override("font_hover_color", CREAM)
-	_stars_button.add_theme_color_override("font_pressed_color", GOLD)
-	UIStyle.attach_juicy(_stars_button)
-
-
 func _on_achievement_claimed(_achievement_id: String) -> void:
-	_refresh_hangar_badge()
+	_refresh_medals_badge()
 
 
 func _on_ship_equipped(_ship_id: String) -> void:
@@ -582,7 +572,8 @@ func _on_ship_equipped(_ship_id: String) -> void:
 
 
 func _on_debug_state_changed() -> void:
-	_stars_button.text = "★ %d / %d" % [GameState.get_total_stars(), GameState.get_max_total_stars()]
+	_displayed_coins = GameState.coins
+	_coins_label.text = str(_displayed_coins)
 	_refresh_bottom_dock()
 	_build_level_map()
 	if GameState.highest_unlocked_level == 0:
@@ -590,16 +581,56 @@ func _on_debug_state_changed() -> void:
 		_update_scroll_bounds(true)
 	else:
 		_update_scroll_bounds(false)
-	_refresh_hangar_badge()
+	_refresh_medals_badge()
 	_refresh_endless_button()
 
 
 func _on_endless_pressed() -> void:
 	if not GameState.is_endless_unlocked():
 		AudioManager.play_sfx("ui_denied", 0.04, -3.0)
+		var btn_rect: Rect2 = _endless_button.get_global_rect()
+		_show_lock_popup("Clear Level 3 to unlock Endless", Vector2(btn_rect.get_center().x, btn_rect.end.y + 18.0))
 		return
 	AudioManager.play_sfx("ui_click")
 	GameState.start_endless_mode()
+
+
+func _show_lock_popup(message: String, anchor_global: Vector2) -> void:
+	if _lock_popup_tween != null and _lock_popup_tween.is_running():
+		_lock_popup_tween.kill()
+	if is_instance_valid(_lock_popup_label):
+		_lock_popup_label.queue_free()
+
+	var popup: Label = Label.new()
+	popup.text = message
+	popup.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	popup.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	popup.add_theme_font_override("font", BOLD_FONT)
+	popup.add_theme_font_size_override("font_size", 17)
+	popup.add_theme_color_override("font_color", CREAM)
+	popup.add_theme_color_override("font_outline_color", INK)
+	popup.add_theme_constant_override("outline_size", 6)
+	popup.add_theme_color_override("font_shadow_color", Color(0.02, 0.03, 0.08, 0.80))
+	popup.add_theme_constant_override("shadow_offset_y", 3)
+	add_child(popup)
+
+	var est_width: float = maxf(popup.get_minimum_size().x, 260.0)
+	var viewport_size: Vector2 = get_viewport_rect().size
+	var pos_x: float = clampf(anchor_global.x - est_width * 0.5, 20.0, viewport_size.x - est_width - 20.0)
+	var pos_y: float = clampf(anchor_global.y, TOP_BAR_HEIGHT + 8.0, viewport_size.y - 60.0)
+	popup.position = Vector2(pos_x, pos_y)
+	popup.modulate.a = 0.0
+	_lock_popup_label = popup
+
+	_lock_popup_tween = create_tween()
+	_lock_popup_tween.tween_property(popup, "modulate:a", 1.0, 0.10).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	_lock_popup_tween.tween_interval(1.0)
+	_lock_popup_tween.tween_property(popup, "position:y", pos_y - 30.0, 0.85).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	_lock_popup_tween.parallel().tween_property(popup, "modulate:a", 0.0, 0.85).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN)
+	_lock_popup_tween.tween_callback(func() -> void:
+		if is_instance_valid(popup):
+			popup.queue_free()
+	)
 
 
 func _refresh_endless_button() -> void:
@@ -614,19 +645,50 @@ func _refresh_endless_button() -> void:
 	var bg_normal: Color = Color(0.16, 0.11, 0.28, 0.94) if unlocked else Color(0.09, 0.11, 0.18, 0.72)
 	var bg_hover: Color = Color(0.22, 0.15, 0.36, 0.98) if unlocked else bg_normal
 	_endless_button.add_theme_font_override("font", BOLD_FONT)
-	_endless_button.add_theme_stylebox_override("normal", _make_pill_style(bg_normal, border_color))
-	_endless_button.add_theme_stylebox_override("hover", _make_pill_style(bg_hover, border_color.lightened(0.15)))
-	_endless_button.add_theme_stylebox_override("pressed", _make_pill_style(bg_normal.darkened(0.15), border_color))
-	var text_color: Color = GOLD if unlocked else Color("#64748B")
+	_endless_button.add_theme_stylebox_override("normal", _make_switch_style(bg_normal, border_color, false))
+	_endless_button.add_theme_stylebox_override("hover", _make_switch_style(bg_hover, border_color.lightened(0.15), false))
+	_endless_button.add_theme_stylebox_override("pressed", _make_switch_style(bg_normal.darkened(0.15), border_color, true))
+	var text_color: Color = Color("#DDD6FE") if unlocked else Color("#64748B")
 	_endless_button.add_theme_color_override("font_color", text_color)
 	_endless_button.add_theme_color_override("font_hover_color", text_color)
 	_endless_button.add_theme_color_override("font_pressed_color", text_color)
 	UIStyle.attach_juicy(_endless_button)
 
 
-func _refresh_hangar_badge() -> void:
+func _refresh_medals_badge() -> void:
 	var unclaimed: int = GameState.get_unclaimed_achievement_count()
-	_hangar_button.text = "Hangar (%d)" % unclaimed if unclaimed > 0 else "Hangar"
+	_medals_button.text = "Medals (%d)" % unclaimed if unclaimed > 0 else "Medals"
+	if unclaimed > 0:
+		_style_claimable_plate(_medals_button)
+	else:
+		UIStyle.style_secondary(_medals_button)
+
+
+func _style_claimable_plate(button: Button) -> void:
+	var normal: SpaceDairyStyleBox = SpaceDairyStyleBox.new()
+	normal.kind = SpaceDairyStyleBox.Kind.BTN_SECONDARY
+	normal.fill_color = UIStyle.GOLD
+	normal.lip_color = UIStyle.GOLD_LIP
+	normal.border_color = UIStyle.INK
+	normal.content_margin_left = 18.0
+	normal.content_margin_right = 18.0
+	normal.content_margin_top = 6.0
+	normal.content_margin_bottom = 9.0
+	var hover: SpaceDairyStyleBox = normal.duplicate() as SpaceDairyStyleBox
+	hover.fill_color = UIStyle.GOLD_HOVER
+	var pressed: SpaceDairyStyleBox = normal.duplicate() as SpaceDairyStyleBox
+	pressed.fill_color = UIStyle.GOLD_LIP.lightened(0.20)
+	pressed.is_pressed = true
+	pressed.content_margin_top = 9.0
+	pressed.content_margin_bottom = 6.0
+	button.add_theme_font_override("font", BOLD_FONT)
+	button.add_theme_stylebox_override("normal", normal)
+	button.add_theme_stylebox_override("hover", hover)
+	button.add_theme_stylebox_override("pressed", pressed)
+	button.add_theme_color_override("font_color", UIStyle.INK)
+	button.add_theme_color_override("font_hover_color", UIStyle.INK)
+	button.add_theme_color_override("font_pressed_color", UIStyle.INK)
+	UIStyle.attach_juicy(button)
 
 
 func _on_difficulty_pressed() -> void:
@@ -656,17 +718,17 @@ func _refresh_difficulty_button(rebuild_map: bool = false) -> void:
 			border_color = BOSS_CORAL
 			bg_normal = Color(0.32, 0.11, 0.18, 0.94)
 			bg_hover = Color(0.40, 0.14, 0.22, 0.98)
-			text_color = GOLD
+			text_color = Color("#FDA4AF")
 			_hint_label.text = HARD_HINT_TEXT
-			_hint_label.add_theme_color_override("font_color", GOLD)
+			_hint_label.add_theme_color_override("font_color", Color("#FDA4AF"))
 			_hint_label.show()
 		_:
 			_difficulty_button.text = "NORMAL"
 			_hint_label.hide()
 	_difficulty_button.add_theme_font_override("font", BOLD_FONT)
-	_difficulty_button.add_theme_stylebox_override("normal", _make_pill_style(bg_normal, border_color))
-	_difficulty_button.add_theme_stylebox_override("hover", _make_pill_style(bg_hover, border_color.lightened(0.15)))
-	_difficulty_button.add_theme_stylebox_override("pressed", _make_pill_style(bg_normal.darkened(0.15), border_color))
+	_difficulty_button.add_theme_stylebox_override("normal", _make_switch_style(bg_normal, border_color, false))
+	_difficulty_button.add_theme_stylebox_override("hover", _make_switch_style(bg_hover, border_color.lightened(0.15), false))
+	_difficulty_button.add_theme_stylebox_override("pressed", _make_switch_style(bg_normal.darkened(0.15), border_color, true))
 	_difficulty_button.add_theme_color_override("font_color", text_color)
 	_difficulty_button.add_theme_color_override("font_hover_color", text_color)
 	_difficulty_button.add_theme_color_override("font_pressed_color", text_color)
@@ -678,15 +740,14 @@ func _refresh_difficulty_button(rebuild_map: bool = false) -> void:
 		_update_scroll_bounds(false)
 
 
-func _make_pill_style(bg_color: Color, border_color: Color) -> StyleBoxFlat:
-	var style: StyleBoxFlat = StyleBoxFlat.new()
-	style.bg_color = bg_color
+func _make_switch_style(bg_color: Color, border_color: Color, pressed: bool) -> SpaceDairyStyleBox:
+	var style: SpaceDairyStyleBox = SpaceDairyStyleBox.new()
+	style.kind = SpaceDairyStyleBox.Kind.BTN_QUIET
+	style.fill_color = bg_color
 	style.border_color = border_color
-	style.border_width_left = 2
-	style.border_width_top = 2
-	style.border_width_right = 2
-	style.border_width_bottom = 3
-	style.set_corner_radius_all(12)
+	style.is_pressed = pressed
 	style.content_margin_left = 12.0
 	style.content_margin_right = 12.0
+	style.content_margin_top = 6.0 if pressed else 5.0
+	style.content_margin_bottom = 5.0 if pressed else 6.0
 	return style

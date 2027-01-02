@@ -226,7 +226,7 @@ stretch_mode = 5
 [node name="Value" type="Label" parent="TopBar/Content/Center/Stats/CoinBox"]
 layout_mode = 2
 mouse_filter = 2
-theme_override_colors/font_color = Color(1, 0.82, 0.42, 1)
+theme_override_colors/font_color = Color(1, 0.969, 0.91, 1)
 theme_override_font_sizes/font_size = 18
 text = "0"
 
@@ -387,7 +387,7 @@ layout_mode = 2
 mouse_filter = 2
 theme_override_colors/font_color = Color(0.95, 0.98, 1, 1)
 theme_override_font_sizes/font_size = 14
-text = "Sharpshooter  •  Claim in Hangar"
+text = "Sharpshooter  •  Claim in Medals"
 
 [node name="CombatStatus" type="HBoxContainer" parent="."]
 anchor_right = 1.0
@@ -835,7 +835,7 @@ theme = ExtResource("2_theme")
 [node name="Margin" type="MarginContainer" parent="ResultOverlay/Center/Card"]
 layout_mode = 2
 theme_override_constants/margin_left = 28
-theme_override_constants/margin_top = 22
+theme_override_constants/margin_top = 34
 theme_override_constants/margin_right = 28
 theme_override_constants/margin_bottom = 22
 
@@ -1031,7 +1031,7 @@ theme = ExtResource("2_theme")
 [node name="Margin" type="MarginContainer" parent="PauseOverlay/Center/Panel"]
 layout_mode = 2
 theme_override_constants/margin_left = 22
-theme_override_constants/margin_top = 20
+theme_override_constants/margin_top = 34
 theme_override_constants/margin_right = 22
 theme_override_constants/margin_bottom = 20
 
@@ -1094,7 +1094,7 @@ theme_override_constants/separation = 10
 
 [node name="Heading" type="Label" parent="PauseOverlay/Center/Panel/Margin/Layout/ActiveDairies"]
 layout_mode = 2
-theme_override_colors/font_color = Color(1, 0.82, 0.42, 1)
+theme_override_colors/font_color = Color(0.18, 0.769, 0.714, 1)
 theme_override_font_sizes/font_size = 18
 text = "ACTIVE DAIRIES"
 horizontal_alignment = 1

@@ -52,7 +52,7 @@ theme = ExtResource("2_theme")
 [node name="Margin" type="MarginContainer" parent="Backdrop/Panel"]
 layout_mode = 2
 theme_override_constants/margin_left = 26
-theme_override_constants/margin_top = 20
+theme_override_constants/margin_top = 34
 theme_override_constants/margin_right = 26
 theme_override_constants/margin_bottom = 20
 
@@ -140,7 +140,7 @@ theme_override_constants/separation = 4
 
 [node name="Heading" type="Label" parent="Backdrop/Panel/Margin/Content/Grid/GrazeCard/Row/Text"]
 layout_mode = 2
-theme_override_colors/font_color = Color(1, 0.82, 0.42, 1)
+theme_override_colors/font_color = Color(1, 0.624, 0.11, 1)
 theme_override_fonts/font = ExtResource("7_bold")
 theme_override_font_sizes/font_size = 19
 text = "GRAZE & COMBO"
@@ -221,7 +221,7 @@ layout_mode = 2
 theme_override_colors/font_color = Color(1, 0.361, 0.467, 1)
 theme_override_fonts/font = ExtResource("7_bold")
 theme_override_font_sizes/font_size = 19
-text = "SPELLS & HANGAR"
+text = "SPELLS & SHIPS"
 
 [node name="Body" type="Label" parent="Backdrop/Panel/Margin/Content/Grid/ProgressCard/Row/Text"]
 layout_mode = 2
