@@ -26,7 +26,7 @@ const HEART_EMPTY_TEXTURE: Texture2D = preload("res://assets/sprites/ui/heart_em
 const AUDIO_ON_TEXTURE: Texture2D = preload("res://assets/sprites/ui/icon_audio_on.svg")
 const AUDIO_OFF_TEXTURE: Texture2D = preload("res://assets/sprites/ui/icon_audio_off.svg")
 const STAR_TEXTURE: Texture2D = preload("res://assets/sprites/ui/icon_star.svg")
-const ONBOARDING_MOVE_THRESHOLD: float = 48.0
+const TUTORIAL_OPENING_DELAY: float = 0.35
 
 var _wave_count: int = 0
 var _shield_remaining: float = 0.0
@@ -55,14 +55,14 @@ var _star_tweens: Array[Tween] = []
 var _was_energy_ready: bool = false
 var _boss_warning_strip: PanelContainer
 var _boss_warning_tween: Tween
-var _onboarding_panel: PanelContainer
-var _onboarding_label: Label
-var _onboarding_tween: Tween
-var _onboarding_active: bool = false
-var _onboarding_stage: int = -1
-var _onboarding_elapsed: float = 0.0
-var _onboarding_origin: Vector2 = Vector2.ZERO
-var _onboarding_origin_captured: bool = false
+var _tutorial_overlay: TutorialOverlay
+var _tutorial_run_serial: int = 0
+var _tutorial_opening_shown: bool = false
+var _tutorial_spell_shown: bool = false
+var _tutorial_energy_shown: bool = false
+var _active_tutorial_moment: StringName = &""
+var _pending_tutorial_moments: Array[StringName] = []
+var _last_spell_charges: Dictionary[String, int] = {}
 var _finale_banner_label: Label
 var _celebration_nodes: Array[Control] = []
 
@@ -165,7 +165,6 @@ func _ready() -> void:
 	EventBus.overdrive_ended.connect(_on_overdrive_ended)
 	EventBus.endless_pot_changed.connect(_on_endless_pot_changed)
 	EventBus.endless_decision_made.connect(_on_endless_decision_made)
-	EventBus.player_grazed.connect(_on_player_grazed_onboarding)
 	_continue_run_button.pressed.connect(_on_continue_run_pressed)
 	_shop_button.pressed.connect(_on_shop_pressed)
 	_level_select_button.pressed.connect(_on_level_select_pressed)
@@ -184,6 +183,7 @@ func _ready() -> void:
 	for spell_data: SpellData in GameState.SPELL_DEFINITIONS:
 		_spell_cooldowns[spell_data.spell_id] = 0.0
 		_spell_max_cooldowns[spell_data.spell_id] = spell_data.cooldown
+		_last_spell_charges[spell_data.spell_id] = GameState.get_spell_charges(spell_data.spell_id)
 	_refresh_all_spell_slots()
 	_repair_button.pressed.connect(_on_repair_pressed)
 	_overdrive_button.pressed.connect(_on_overdrive_pressed)
@@ -196,7 +196,7 @@ func _ready() -> void:
 	_apply_hud_visual_polish()
 	get_viewport().size_changed.connect(_apply_safe_area)
 	_apply_safe_area()
-	_start_onboarding_if_needed()
+	_schedule_opening_tutorial_if_needed()
 
 
 func _apply_hud_visual_polish() -> void:
@@ -227,36 +227,18 @@ func _apply_hud_visual_polish() -> void:
 	UIStyle.attach_juicy(_repair_button)
 	UIStyle.attach_juicy(_overdrive_button)
 	_build_boss_warning_strip()
-	_build_onboarding_hint()
+	_build_tutorial_overlay()
 	_build_finale_banner()
 
 
-func _build_onboarding_hint() -> void:
-	if _onboarding_panel != null:
+func _build_tutorial_overlay() -> void:
+	if _tutorial_overlay != null:
 		return
-	_onboarding_panel = PanelContainer.new()
-	_onboarding_panel.visible = false
-	_onboarding_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_onboarding_panel.anchor_left = 0.5
-	_onboarding_panel.anchor_right = 0.5
-	_onboarding_panel.anchor_top = 1.0
-	_onboarding_panel.anchor_bottom = 1.0
-	_onboarding_panel.offset_left = -250.0
-	_onboarding_panel.offset_right = 250.0
-	_onboarding_panel.offset_top = -132.0
-	_onboarding_panel.offset_bottom = -94.0
-	_onboarding_panel.grow_horizontal = Control.GROW_DIRECTION_BOTH
-	_onboarding_panel.add_theme_stylebox_override("panel", UIStyle.make_counter_pill(UIStyle.TEAL))
-
-	_onboarding_label = Label.new()
-	_onboarding_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_onboarding_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	_onboarding_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_onboarding_label.add_theme_font_override("font", BOLD_FONT)
-	_onboarding_label.add_theme_font_size_override("font_size", 15)
-	_onboarding_label.add_theme_color_override("font_color", UIStyle.CREAM)
-	_onboarding_panel.add_child(_onboarding_label)
-	add_child(_onboarding_panel)
+	_tutorial_overlay = TutorialOverlay.new()
+	_tutorial_overlay.name = "TutorialOverlay"
+	_tutorial_overlay.sequence_finished.connect(_on_tutorial_sequence_finished)
+	add_child(_tutorial_overlay)
+	move_child(_tutorial_overlay, _overlay.get_index())
 
 
 func _build_finale_banner() -> void:
@@ -356,10 +338,6 @@ func _apply_safe_area() -> void:
 	_boss_health.offset_top = -32.0 - safe.w
 	_boss_health.offset_bottom = -5.0 - safe.w
 
-	if _onboarding_panel != null:
-		_onboarding_panel.offset_top = -132.0 - safe.w
-		_onboarding_panel.offset_bottom = -94.0 - safe.w
-
 
 func _unhandled_input(event: InputEvent) -> void:
 	if not _run_active or get_tree().paused:
@@ -401,8 +379,6 @@ func _process(delta: float) -> void:
 		var tracker: ScoreTracker = get_tree().get_first_node_in_group(&"score_tracker") as ScoreTracker
 		if tracker != null:
 			_combo_bar.set_value_no_signal(tracker.get_combo_ratio())
-	if _onboarding_active:
-		_process_onboarding(delta)
 	_refresh_timers()
 
 
@@ -555,6 +531,8 @@ func _on_wave_started(wave_number: int, wave_count: int) -> void:
 			_show_boss_warning()
 		return
 	_wave_label.text = "W %d/%d" % [wave_number, _wave_count]
+	if wave_number == 2 and _is_tutorial_eligible() and not _tutorial_spell_shown and _has_any_equipped_spell_charge():
+		_queue_tutorial_moment(&"spell")
 	if wave_number == wave_count and GameState.get_level_data().has_boss:
 		_show_boss_warning()
 
@@ -624,7 +602,6 @@ func _refresh_timers() -> void:
 		or _weapon_countdown.visible
 		or _has_active_spell_cooldown()
 		or _combo_active
-		or _onboarding_active
 	)
 
 
@@ -652,8 +629,9 @@ func _on_boss_defeated(_world_position: Vector2) -> void:
 
 func _on_level_clear_started(level_number: int) -> void:
 	_run_active = false
-	if level_number == 1 and not GameState.endless_mode_active:
-		_complete_onboarding()
+	_dismiss_tutorial_for_run_end()
+	if level_number == 1 and not GameState.endless_mode_active and not GameState.has_seen_tutorial():
+		GameState.mark_tutorial_seen()
 	_refresh_energy_ui()
 	_refresh_all_spell_slots()
 
@@ -697,7 +675,7 @@ func _show_result(message: String, is_campaign_finale: bool = false) -> void:
 	if _overlay.visible:
 		return
 	set_process(false)
-	_hide_onboarding_panel()
+	_dismiss_tutorial_for_run_end()
 	_status.hide()
 	_boss_health.hide()
 	_energy_panel.hide()
@@ -794,7 +772,12 @@ func reset_for_run() -> void:
 	if _finale_banner_label != null:
 		_finale_banner_label.hide()
 	_result_label.add_theme_color_override("font_color", UIStyle.CREAM)
-	_hide_onboarding_panel()
+	_dismiss_tutorial_for_run_end()
+	_tutorial_opening_shown = false
+	_tutorial_spell_shown = false
+	_tutorial_energy_shown = false
+	for spell_data: SpellData in GameState.SPELL_DEFINITIONS:
+		_last_spell_charges[spell_data.spell_id] = GameState.get_spell_charges(spell_data.spell_id)
 	_combo_box.hide()
 	_last_summary.clear()
 	for spell_id: String in _spell_cooldowns:
@@ -823,65 +806,199 @@ func reset_for_run() -> void:
 	_refresh_coin_display()
 	_refresh_difficulty_badge()
 	_refresh_timers()
-	_start_onboarding_if_needed()
+	_schedule_opening_tutorial_if_needed()
 
 
-func _start_onboarding_if_needed() -> void:
-	_onboarding_active = false
-	_onboarding_stage = -1
-	_onboarding_elapsed = 0.0
-	_onboarding_origin_captured = false
-	_hide_onboarding_panel()
-	if GameState.has_seen_tutorial() or GameState.endless_mode_active or GameState.current_level != 1:
+func is_tutorial_open() -> bool:
+	return _tutorial_overlay != null and _tutorial_overlay.is_active()
+
+
+func advance_tutorial_from_back() -> void:
+	if is_tutorial_open():
+		_tutorial_overlay.advance_step()
+
+
+func drain_queued_tutorial_moments() -> void:
+	if not _can_open_tutorial_now() or _pending_tutorial_moments.is_empty():
 		return
-	_onboarding_active = true
-	_set_onboarding_stage(0)
-	_refresh_timers()
+	var next_moment: StringName = _pending_tutorial_moments.pop_front()
+	_show_tutorial_moment(next_moment)
 
 
-func _set_onboarding_stage(stage: int) -> void:
-	_onboarding_stage = stage
-	_onboarding_elapsed = 0.0
-	if stage == 0:
-		_show_onboarding_text("DRAG ANYWHERE TO STEER  •  AUTO-FIRE ON")
-	elif stage == 1:
-		if _has_any_equipped_spell_charge():
-			_show_onboarding_text("TAP A SPELL (BOTTOM-RIGHT) TO BLAST")
-		else:
-			_show_onboarding_text("SKIM BULLETS FOR GRAZE & ENERGY")
-	elif stage == 2:
-		if _energy_current >= _energy_max and _overdrive_remaining <= 0.0:
-			_show_onboarding_text("ENERGY FULL!  TAP HEAL OR SUPER (BOTTOM-LEFT)")
-		else:
-			_hide_onboarding_panel()
+func _is_tutorial_eligible() -> bool:
+	return (
+		_run_active
+		and not GameState.has_seen_tutorial()
+		and not GameState.endless_mode_active
+		and GameState.current_level == 1
+	)
 
 
-func _process_onboarding(delta: float) -> void:
-	if not _run_active or _overlay.visible:
+func _can_open_tutorial_now() -> bool:
+	return (
+		_is_tutorial_eligible()
+		and not is_tutorial_open()
+		and not _overlay.visible
+		and not _pause_overlay.visible
+		and not _draft_overlay.visible
+		and not _endless_checkpoint_overlay.visible
+		and not _settings_overlay.visible
+		and not _how_to_play_overlay.visible
+		and not get_tree().paused
+	)
+
+
+func _dismiss_tutorial_for_run_end() -> void:
+	_tutorial_run_serial += 1
+	_active_tutorial_moment = &""
+	_pending_tutorial_moments.clear()
+	if _tutorial_overlay != null:
+		_tutorial_overlay.dismiss_silently()
+
+
+func _schedule_opening_tutorial_if_needed() -> void:
+	_tutorial_run_serial += 1
+	if not _is_tutorial_eligible() or _tutorial_opening_shown:
 		return
-	_onboarding_elapsed += delta
-	if _onboarding_stage == 0:
-		var player_node: Node2D = get_tree().get_first_node_in_group(&"player") as Node2D
-		if player_node != null:
-			if not _onboarding_origin_captured:
-				_onboarding_origin = player_node.global_position
-				_onboarding_origin_captured = true
-			elif player_node.global_position.distance_to(_onboarding_origin) >= ONBOARDING_MOVE_THRESHOLD:
-				_set_onboarding_stage(1)
-				return
-		if _onboarding_elapsed >= 4.5:
-			_set_onboarding_stage(1)
-	elif _onboarding_stage == 1:
-		if _onboarding_elapsed >= 5.0:
-			_set_onboarding_stage(2)
-	elif _onboarding_stage == 2:
-		if _onboarding_panel != null and _onboarding_panel.visible and _onboarding_elapsed >= 5.5:
-			_complete_onboarding()
+	var serial: int = _tutorial_run_serial
+	await get_tree().create_timer(TUTORIAL_OPENING_DELAY, false).timeout
+	if _tutorial_run_serial != serial or not _can_open_tutorial_now() or _tutorial_opening_shown:
+		return
+	_show_tutorial_moment(&"opening")
 
 
-func _on_player_grazed_onboarding(_world_position: Vector2, _graze_count: int) -> void:
-	if _onboarding_active and _onboarding_stage == 1 and not _has_any_equipped_spell_charge():
-		_set_onboarding_stage(2)
+func _queue_tutorial_moment(moment_id: StringName) -> void:
+	if not _is_tutorial_eligible():
+		return
+	if moment_id == &"spell" and _tutorial_spell_shown:
+		return
+	if moment_id == &"energy" and _tutorial_energy_shown:
+		return
+	if _active_tutorial_moment == moment_id or _pending_tutorial_moments.has(moment_id):
+		return
+	if _can_open_tutorial_now():
+		_show_tutorial_moment(moment_id)
+	else:
+		_pending_tutorial_moments.append(moment_id)
+
+
+func _show_tutorial_moment(moment_id: StringName) -> void:
+	if _tutorial_overlay == null:
+		_build_tutorial_overlay()
+	var steps: Array[Dictionary] = []
+	match moment_id:
+		&"opening":
+			_tutorial_opening_shown = true
+			steps = [
+				{
+					"badge": "1 / 3",
+					"title": "YOUR SHIP",
+					"body": "Drag anywhere on screen to steer your ship.\nYour weapons fire automatically!",
+					"cta": "NEXT",
+					"show_skip": true,
+					"card_side": "right",
+					"pad": 16.0,
+					"rect_provider": _get_player_spotlight_rect,
+				},
+				{
+					"badge": "2 / 3",
+					"title": "HEARTS & COINS",
+					"body": "Keep your hearts safe! Grab dropped coins to buy upgrades & spells in the Shop between levels.",
+					"cta": "NEXT",
+					"show_skip": true,
+					"card_side": "below",
+					"pad": 10.0,
+					"rect_provider": _get_top_stats_spotlight_rect,
+				},
+				{
+					"badge": "3 / 3",
+					"title": "ENERGY GAUGE",
+					"body": "Land hits, defeat enemies, and skim close to bullets to fill Energy. Spend full Energy on Heal or Super!",
+					"cta": "LET'S FLY!",
+					"show_skip": true,
+					"card_side": "above",
+					"pad": 12.0,
+					"rect_provider": _get_energy_spotlight_rect,
+				},
+			]
+		&"spell":
+			_tutorial_spell_shown = true
+			steps = [
+				{
+					"badge": "NEW • SPELLS",
+					"title": "NOVA BOMB READY!",
+					"body": "You picked up a Nova Bomb! Tap a lit spell button anytime to blast enemies and erase bullets.",
+					"cta": "GOT IT!",
+					"show_skip": true,
+					"card_side": "above",
+					"pad": 12.0,
+					"rect_provider": _get_spell_bar_spotlight_rect,
+				},
+			]
+		&"energy":
+			_tutorial_energy_shown = true
+			steps = [
+				{
+					"badge": "READY • ENERGY",
+					"title": "ENERGY FULL!",
+					"body": "Your Energy gauge is 100%! Tap Heal to restore 1 heart, or Super for rapid-fire overdrive.",
+					"cta": "BLAST OFF!",
+					"show_skip": false,
+					"card_side": "above",
+					"pad": 12.0,
+					"rect_provider": _get_energy_spotlight_rect,
+				},
+			]
+		_:
+			return
+	_active_tutorial_moment = moment_id
+	get_tree().paused = true
+	_tutorial_overlay.start_sequence(steps)
+
+
+func _on_tutorial_sequence_finished(was_skipped: bool) -> void:
+	var finished_moment: StringName = _active_tutorial_moment
+	_active_tutorial_moment = &""
+	if was_skipped:
+		_pending_tutorial_moments.clear()
+		_tutorial_opening_shown = true
+		_tutorial_spell_shown = true
+		_tutorial_energy_shown = true
+		if not GameState.has_seen_tutorial():
+			GameState.mark_tutorial_seen()
+	elif finished_moment == &"energy":
+		if not GameState.has_seen_tutorial():
+			GameState.mark_tutorial_seen()
+
+	if not _overlay.visible and not _pause_overlay.visible and not _draft_overlay.visible and not _endless_checkpoint_overlay.visible:
+		get_tree().paused = false
+		_refresh_energy_ui()
+		drain_queued_tutorial_moments()
+
+
+func _get_player_spotlight_rect() -> Rect2:
+	var player_node: Node2D = get_tree().get_first_node_in_group(&"player") as Node2D
+	if is_instance_valid(player_node):
+		var screen_pos: Vector2 = player_node.get_global_transform_with_canvas().origin
+		return Rect2(screen_pos - Vector2(68.0, 44.0), Vector2(136.0, 88.0))
+	var vp: Vector2 = get_viewport().get_visible_rect().size
+	return Rect2(Vector2(vp.x * 0.14 - 68.0, vp.y * 0.5 - 44.0), Vector2(136.0, 88.0))
+
+
+func _get_top_stats_spotlight_rect() -> Rect2:
+	var hearts_rect: Rect2 = _hearts_container.get_global_rect()
+	var score_rect: Rect2 = _score_label.get_global_rect()
+	if hearts_rect.size.x > 2.0 and score_rect.size.x > 2.0:
+		return hearts_rect.merge(score_rect)
+	return _top_bar.get_global_rect()
+
+
+func _get_energy_spotlight_rect() -> Rect2:
+	return _energy_panel.get_global_rect()
+
+
+func _get_spell_bar_spotlight_rect() -> Rect2:
+	return _spell_bar.get_global_rect()
 
 
 func _has_any_equipped_spell_charge() -> bool:
@@ -889,36 +1006,6 @@ func _has_any_equipped_spell_charge() -> bool:
 		if not spell_id.is_empty() and GameState.get_spell_charges(spell_id) > 0:
 			return true
 	return false
-
-
-func _show_onboarding_text(text: String) -> void:
-	if _onboarding_panel == null or _onboarding_label == null:
-		return
-	if _onboarding_tween != null and _onboarding_tween.is_running():
-		_onboarding_tween.kill()
-	_onboarding_label.text = text
-	_onboarding_panel.modulate.a = 0.0
-	_onboarding_panel.show()
-	_onboarding_tween = create_tween()
-	_onboarding_tween.tween_property(_onboarding_panel, "modulate:a", 1.0, 0.22).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
-
-
-func _hide_onboarding_panel() -> void:
-	if _onboarding_tween != null and _onboarding_tween.is_running():
-		_onboarding_tween.kill()
-	if _onboarding_panel != null:
-		_onboarding_panel.hide()
-
-
-func _complete_onboarding() -> void:
-	if not _onboarding_active and GameState.has_seen_tutorial():
-		return
-	_onboarding_active = false
-	_onboarding_stage = -1
-	_hide_onboarding_panel()
-	if not GameState.has_seen_tutorial():
-		GameState.mark_tutorial_seen()
-	_refresh_timers()
 
 
 func _clear_celebration_nodes() -> void:
@@ -1008,9 +1095,8 @@ func _refresh_energy_ui() -> void:
 	if ready and not _was_energy_ready:
 		UIStyle.pop_control(_repair_button, 1.16, 0.22)
 		UIStyle.pop_control(_overdrive_button, 1.16, 0.22)
-		if _onboarding_active and _onboarding_stage == 2:
-			_onboarding_elapsed = 0.0
-			_show_onboarding_text("ENERGY FULL!  TAP HEAL OR SUPER (BOTTOM-LEFT)")
+		if _is_tutorial_eligible() and not _tutorial_energy_shown:
+			_queue_tutorial_moment(&"energy")
 	_was_energy_ready = ready
 	var fill_style: StyleBoxFlat = _energy_bar.get_theme_stylebox("fill") as StyleBoxFlat
 	if fill_style != null:
@@ -1020,8 +1106,6 @@ func _refresh_energy_ui() -> void:
 func _on_repair_pressed() -> void:
 	if not _run_active or get_tree().paused:
 		return
-	if _onboarding_active and _onboarding_stage == 2:
-		_complete_onboarding()
 	var player_node: Player = get_tree().get_first_node_in_group(&"player") as Player
 	if player_node != null:
 		player_node.trigger_energy_repair()
@@ -1030,8 +1114,6 @@ func _on_repair_pressed() -> void:
 func _on_overdrive_pressed() -> void:
 	if not _run_active or get_tree().paused:
 		return
-	if _onboarding_active and _onboarding_stage == 2:
-		_complete_onboarding()
 	var player_node: Player = get_tree().get_first_node_in_group(&"player") as Player
 	if player_node != null:
 		player_node.trigger_energy_overdrive()
@@ -1082,8 +1164,12 @@ func _try_cast_spell(spell_id: String) -> void:
 		return
 
 
-func _on_spell_charges_changed(spell_id: String, _count: int) -> void:
+func _on_spell_charges_changed(spell_id: String, count: int) -> void:
+	var prev_count: int = _last_spell_charges.get(spell_id, 0)
+	_last_spell_charges[spell_id] = count
 	_refresh_spell_by_id(spell_id)
+	if count > prev_count and _is_tutorial_eligible() and not _tutorial_spell_shown:
+		_queue_tutorial_moment(&"spell")
 
 
 func _on_equipped_spells_changed(_equipped: Array[String]) -> void:
@@ -1095,8 +1181,6 @@ func _on_debug_state_changed() -> void:
 
 
 func _on_spell_cast(spell_id: String) -> void:
-	if _onboarding_active and _onboarding_stage == 1:
-		_set_onboarding_stage(2)
 	var data: SpellData = GameState.get_spell_data(spell_id)
 	if data == null:
 		return
@@ -1253,7 +1337,7 @@ func _refresh_mute_button() -> void:
 
 
 func pause_for_focus_loss() -> void:
-	if _overlay.visible or _draft_overlay.visible or _endless_checkpoint_overlay.visible or _pause_overlay.visible:
+	if is_tutorial_open() or _overlay.visible or _draft_overlay.visible or _endless_checkpoint_overlay.visible or _pause_overlay.visible:
 		return
 	if _how_to_play_overlay.visible or _settings_overlay.visible:
 		return
@@ -1264,6 +1348,8 @@ func pause_for_focus_loss() -> void:
 
 
 func toggle_pause() -> void:
+	if is_tutorial_open():
+		return
 	if _how_to_play_overlay.visible:
 		_how_to_play_overlay.close_overlay()
 		return
@@ -1406,6 +1492,7 @@ func _resume_game() -> void:
 	_pause_overlay.hide()
 	get_tree().paused = false
 	_refresh_energy_ui()
+	drain_queued_tutorial_moments()
 
 
 func _restart_level() -> void:

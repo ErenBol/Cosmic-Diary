@@ -25,11 +25,14 @@ const SPELL_DROP_TABLE: Array[PickupData] = [
 var _enemies_remaining: int
 var _wave_guaranteed_drop: bool = false
 var _last_elite_kill_frame: int = -1
+var _current_wave_number: int = 0
+var _tutorial_nova_dropped: bool = false
 
 
 func _ready() -> void:
 	EventBus.enemy_killed.connect(_on_enemy_killed)
 	EventBus.wave_enemy_count.connect(_on_wave_enemy_count)
+	EventBus.wave_started.connect(_on_wave_started)
 	EventBus.elite_killed.connect(_on_elite_killed)
 
 
@@ -37,9 +40,15 @@ func reset_all() -> void:
 	_enemies_remaining = 0
 	_wave_guaranteed_drop = false
 	_last_elite_kill_frame = -1
+	_current_wave_number = 0
+	_tutorial_nova_dropped = false
 	for child: Node in get_children():
 		if child is PowerupPickup:
 			child.queue_free()
+
+
+func _on_wave_started(wave_number: int, _wave_count: int) -> void:
+	_current_wave_number = wave_number
 
 
 func _on_wave_enemy_count(enemy_count: int, guaranteed_drop: bool) -> void:
@@ -52,6 +61,10 @@ func _on_enemy_killed(enemy_data: EnemyData, world_position: Vector2) -> void:
 		return
 	var is_final_enemy: bool = _enemies_remaining == 1
 	_enemies_remaining = maxi(_enemies_remaining - 1, 0)
+	if is_final_enemy and _should_drop_tutorial_nova():
+		_tutorial_nova_dropped = true
+		_spawn_tutorial_nova.call_deferred(world_position)
+		return
 	if Engine.get_physics_frames() == _last_elite_kill_frame:
 		return
 	if is_final_enemy and _wave_guaranteed_drop:
@@ -87,6 +100,26 @@ func _roll_unlocked_spell_pickup() -> PickupData:
 	if eligible.is_empty():
 		return SPELL_DROP_TABLE[0]
 	return _roll_from_table(eligible)
+
+
+func _should_drop_tutorial_nova() -> bool:
+	return (
+		not _tutorial_nova_dropped
+		and _current_wave_number == 1
+		and not GameState.has_seen_tutorial()
+		and not GameState.endless_mode_active
+		and GameState.current_level == 1
+	)
+
+
+func _spawn_tutorial_nova(world_position: Vector2) -> void:
+	var pickup: PowerupPickup = PICKUP_SCENE.instantiate()
+	pickup.pickup_data = SPELL_DROP_TABLE[0]
+	pickup.position = to_local(world_position)
+	add_child(pickup)
+	var player_node: Node2D = get_tree().get_first_node_in_group(&"player") as Node2D
+	if is_instance_valid(player_node):
+		pickup.start_magnet(player_node, 1.45)
 
 
 func _spawn_pickup(world_position: Vector2, data: PickupData) -> void:

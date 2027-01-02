@@ -91,6 +91,9 @@ func _exit_tree() -> void:
 
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_WM_GO_BACK_REQUEST:
+		if _hud.is_tutorial_open():
+			_hud.advance_tutorial_from_back()
+			return
 		if _endless_checkpoint_open or (_run_mod_manager != null and _run_mod_manager.is_draft_open()):
 			return
 		if _upgrade_shop.visible:
@@ -100,7 +103,7 @@ func _notification(what: int) -> void:
 		elif not _level_clear_in_progress:
 			_hud.toggle_pause()
 	elif what == NOTIFICATION_APPLICATION_FOCUS_OUT or what == NOTIFICATION_APPLICATION_PAUSED:
-		if not _run_finished and not _level_clear_in_progress and not _endless_checkpoint_open and not get_tree().paused:
+		if not _run_finished and not _level_clear_in_progress and not _endless_checkpoint_open and not get_tree().paused and not _hud.is_tutorial_open():
 			if _run_mod_manager == null or not _run_mod_manager.is_draft_open():
 				_hud.pause_for_focus_loss()
 
@@ -138,7 +141,7 @@ func _unhandled_input(event: InputEvent) -> void:
 					get_viewport().set_input_as_handled()
 					return
 				KEY_F4:
-					if not _run_finished and not _level_clear_in_progress and not get_tree().paused:
+					if not _run_finished and not _level_clear_in_progress and not get_tree().paused and not _hud.is_tutorial_open():
 						_enemy_bullet_pool.reset_all()
 						_clear_active_mines()
 						_wave_spawner.debug_skip_wave()
@@ -146,13 +149,13 @@ func _unhandled_input(event: InputEvent) -> void:
 						get_viewport().set_input_as_handled()
 					return
 				KEY_F5:
-					if not _run_finished and not _level_clear_in_progress and not get_tree().paused and is_instance_valid(_run_mod_manager):
+					if not _run_finished and not _level_clear_in_progress and not get_tree().paused and not _hud.is_tutorial_open() and is_instance_valid(_run_mod_manager):
 						if _run_mod_manager.request_draft():
 							get_tree().paused = true
 						get_viewport().set_input_as_handled()
 					return
 				KEY_F6:
-					if not _run_finished and not _level_clear_in_progress and not get_tree().paused:
+					if not _run_finished and not _level_clear_in_progress and not get_tree().paused and not _hud.is_tutorial_open():
 						_wave_spawner.set_physics_process(false)
 						for child: Node in _wave_spawner.get_children():
 							child.queue_free()
@@ -170,7 +173,10 @@ func _unhandled_input(event: InputEvent) -> void:
 						get_viewport().set_input_as_handled()
 					return
 	if event.is_action_pressed(&"ui_cancel"):
-		if _endless_checkpoint_open or (_run_mod_manager != null and _run_mod_manager.is_draft_open()):
+		if _hud.is_tutorial_open():
+			_hud.advance_tutorial_from_back()
+			get_viewport().set_input_as_handled()
+		elif _endless_checkpoint_open or (_run_mod_manager != null and _run_mod_manager.is_draft_open()):
 			get_viewport().set_input_as_handled()
 		elif _upgrade_shop.visible:
 			_upgrade_shop.close_overlay()
@@ -413,6 +419,7 @@ func _on_wave_cleared(wave_number: int) -> void:
 func _on_run_mod_selected(_mod_data: RunModData) -> void:
 	if not _run_finished and not _level_clear_in_progress:
 		get_tree().paused = false
+		_hud.drain_queued_tutorial_moments()
 
 
 func _on_wingman_expired(wingman: OrbitalWingman) -> void:
