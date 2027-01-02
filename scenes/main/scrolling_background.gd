@@ -59,6 +59,16 @@ const SECTOR_THEMES: Array[Dictionary] = [
 		"star_tint": Color(0.96, 0.88, 1.0, 0.84),
 		"dust_tint": Color(0.98, 0.82, 0.46, 0.26),
 	},
+	{
+		"sky_top": Color("#061816"), "sky_mid": Color("#0D2B24"), "sky_bot": Color("#123C2F"),
+		"band": Color(0.12, 0.78, 0.49, 0.13), "band_sub": Color(0.66, 1.0, 0.75, 0.07),
+		"star_tint": Color(0.70, 1.0, 0.82, 0.84), "dust_tint": Color(0.30, 0.90, 0.57, 0.25),
+	},
+	{
+		"sky_top": Color("#120616"), "sky_mid": Color("#200B24"), "sky_bot": Color("#2E1028"),
+		"band": Color(0.96, 0.24, 0.37, 0.14), "band_sub": Color(1.0, 0.72, 0.28, 0.08),
+		"star_tint": Color(1.0, 0.78, 0.70, 0.84), "dust_tint": Color(1.0, 0.38, 0.33, 0.26),
+	},
 ]
 
 var _far_offset: float = 0.0
@@ -114,11 +124,11 @@ func _draw() -> void:
 
 func _get_sector_theme() -> int:
 	if GameState.endless_mode_active:
-		return ((GameState.endless_sector - 1) % 6) + 1
+		return ((GameState.endless_sector - 1) % 8) + 1
 	var level_data: LevelData = GameState.get_level_data()
 	if level_data != null and level_data.sector_theme > 0:
-		return clampi(level_data.sector_theme, 1, 6)
-	return clampi(floori(float(GameState.current_level_index) / 3.0) + 1, 1, 6)
+		return clampi(level_data.sector_theme, 1, 8)
+	return clampi(floori(float(GameState.current_level_index) / 3.0) + 1, 1, 8)
 
 
 func _draw_sky_gradient(viewport_size: Vector2, theme: Dictionary) -> void:

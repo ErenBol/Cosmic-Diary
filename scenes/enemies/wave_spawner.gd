@@ -27,6 +27,11 @@ const ENDLESS_ENEMIES_TIER4: Array[EnemyData] = [
 	preload("res://resources/enemies/cow_link.tres"),
 	preload("res://resources/enemies/cow_phaser.tres"),
 ]
+const ENDLESS_ENEMIES_TIER5: Array[EnemyData] = [
+	preload("res://resources/enemies/cow_tesla.tres"),
+	preload("res://resources/enemies/cow_lancer.tres"),
+	preload("res://resources/enemies/cow_prism.tres"),
+]
 const ENDLESS_BOSSES: Array[BossData] = [
 	preload("res://resources/enemies/boss_sentinel.tres"),
 	preload("res://resources/enemies/boss_milk_carrier.tres"),
@@ -34,6 +39,8 @@ const ENDLESS_BOSSES: Array[BossData] = [
 	preload("res://resources/enemies/boss_cryo_sovereign.tres"),
 	preload("res://resources/enemies/boss_caramel_overlord.tres"),
 	preload("res://resources/enemies/boss_astral_empress.tres"),
+	preload("res://resources/enemies/boss_matcha_matriarch.tres"),
+	preload("res://resources/enemies/boss_obsidian_titan.tres"),
 ]
 const WEDGE_X_SETBACK: float = 48.0
 const PINCER_X_SETBACK: float = 28.0
@@ -243,6 +250,9 @@ func _build_endless_wave(sector: int, wave_in_sector: int) -> WaveData:
 			pool.append(item)
 	if sector >= 4 or (sector == 3 and wave_in_sector >= 2):
 		for item: EnemyData in ENDLESS_ENEMIES_TIER4:
+			pool.append(item)
+	if sector >= 7 or (sector == 6 and wave_in_sector >= 2):
+		for item: EnemyData in ENDLESS_ENEMIES_TIER5:
 			pool.append(item)
 
 	var count: int = mini(6 + wave_in_sector * 2 + sector, 13)

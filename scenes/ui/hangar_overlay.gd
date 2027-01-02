@@ -11,6 +11,8 @@ const MEDAL_ICON_BY_ID: Dictionary[String, Texture2D] = {
 	"galactic_legend": preload("res://assets/sprites/ui/medal_star_2.svg"),
 	"cosmos_master": preload("res://assets/sprites/ui/medal_star_3.svg"),
 	"astral_collector": preload("res://assets/sprites/ui/medal_star_4.svg"),
+	"nebula_sovereign": preload("res://assets/sprites/ui/medal_star_5.svg"),
+	"galactic_perfection": preload("res://assets/sprites/ui/medal_star_6.svg"),
 	"first_milk_run": preload("res://assets/sprites/ui/medal_first_run.svg"),
 	"sharpshooter": preload("res://assets/sprites/ui/medal_combo.svg"),
 	"untouchable_ace": preload("res://assets/sprites/ui/medal_untouchable.svg"),
@@ -51,6 +53,16 @@ const BOSS_MEDAL_META: Dictionary[String, Dictionary] = {
 		"texture": preload("res://assets/sprites/characters/boss_astral_empress.png"),
 		"ribbon": Color("#E879F9"),
 		"tag": "S6",
+	},
+	"matriarch_tamer": {
+		"texture": preload("res://assets/sprites/characters/boss_matcha_matriarch.png"),
+		"ribbon": Color("#10B981"),
+		"tag": "S7",
+	},
+	"titan_breaker": {
+		"texture": preload("res://assets/sprites/characters/boss_obsidian_titan.png"),
+		"ribbon": Color("#FF5C77"),
+		"tag": "S8",
 	},
 }
 
@@ -533,17 +545,26 @@ func _get_ship_perk_tags(ship: ShipData) -> Array[String]:
 	var tags: Array[String] = []
 	if ship.starts_with_shield:
 		tags.append("START SHIELD")
+	if not ship.starting_free_spell_id.is_empty():
+		var spell_label: String = "NOVA"
+		match ship.starting_free_spell_id:
+			"emp_zap":
+				spell_label = "EMP"
+			"orbital_wingman":
+				spell_label = "WINGMAN"
+			"mirror_aegis":
+				spell_label = "AEGIS"
+			"cream_vortex":
+				spell_label = "VORTEX"
+			"hyper_beam":
+				spell_label = "BEAM"
+		tags.append("FREE %s" % spell_label)
 	if ship.energy_gain_mult > 1.05:
 		tags.append("+%d%% ENERGY" % int(roundf((ship.energy_gain_mult - 1.0) * 100.0)))
 	if ship.crit_chance_bonus > 0.01:
 		tags.append("+%d%% CRIT" % int(roundf(ship.crit_chance_bonus * 100.0)))
 	if ship.spell_cooldown_mult < 0.99:
 		tags.append("-%d%% SPELL CD" % int(roundf((1.0 - ship.spell_cooldown_mult) * 100.0)))
-	if not ship.starting_free_spell_id.is_empty():
-		var spell_label: String = "NOVA"
-		if ship.starting_free_spell_id == "mirror_aegis":
-			spell_label = "AEGIS"
-		tags.append("FREE %s" % spell_label)
 	if ship.magnet_bonus > 0.0 and tags.size() < 2:
 		tags.append("+%d MAGNET" % int(roundf(ship.magnet_bonus)))
 	if ship.score_mult > 1.01 and tags.size() < 2:

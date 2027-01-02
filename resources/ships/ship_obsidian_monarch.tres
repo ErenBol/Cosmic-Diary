@@ -1,0 +1,21 @@
+[gd_resource type="Resource" script_class="ShipData" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://resources/ship_data.gd" id="1"]
+[ext_resource type="Texture2D" path="res://assets/sprites/characters/ship_obsidian_monarch.png" id="2"]
+
+[resource]
+script = ExtResource("1")
+ship_id = "obsidian_monarch"
+display_name = "Obsidian Monarch"
+perk_summary = "+2 Max HP, +22% damage, +25% energy gain, -25% spell cooldown, starts shielded with Hyper Beam."
+sprite_texture = ExtResource("2")
+unlock_cost = 900
+unlock_stars = 63
+required_level_clear = 21
+max_hp_mod = 2
+damage_mult = 1.22
+energy_gain_mult = 1.25
+spell_cooldown_mult = 0.75
+starts_with_shield = true
+starting_free_spell_id = "hyper_beam"
+accent_color = Color(1, 0.360784, 0.466667, 1)

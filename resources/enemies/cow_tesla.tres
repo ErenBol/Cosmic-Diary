@@ -1,0 +1,27 @@
+[gd_resource type="Resource" script_class="EnemyData" load_steps=4 format=3]
+
+[ext_resource type="Script" path="res://resources/enemy_data.gd" id="1"]
+[ext_resource type="Texture2D" path="res://assets/sprites/characters/enemy_cow_tesla.png" id="2"]
+[ext_resource type="Texture2D" path="res://assets/sprites/projectiles/bullet_tesla_orb.svg" id="3"]
+
+[resource]
+script = ExtResource("1")
+id = "cow_tesla"
+max_hp = 21.0
+speed = 225.0
+move_pattern = 2
+behavior_type = 10
+can_shoot = true
+fire_interval = 2.15
+projectile_speed = 410.0
+telegraph_duration = 0.85
+track_duration = 0.6
+hold_x_min = 0.72
+hold_x_max = 0.86
+coin_value = 7
+contact_damage = 1
+color = Color(0.0627451, 0.72549, 0.505882, 1)
+size = 30.0
+sprite_texture = ExtResource("2")
+target_width = 92.0
+projectile_texture = ExtResource("3")

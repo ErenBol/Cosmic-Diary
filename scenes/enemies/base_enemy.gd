@@ -70,6 +70,8 @@ var _striker_fired: bool = false
 var _behavior_timer: float = 0.0
 var _paladin_shield_up: bool = true
 var _cryo_direction: float = 1.0
+var _new_behavior_stage: int = 0
+var _prism_rotation_degrees: float = 0.0
 
 @onready var _visual: Sprite2D = $Sprite2D
 @onready var _hit_flash_material: ShaderMaterial = _visual.material as ShaderMaterial
@@ -91,6 +93,9 @@ func _ready() -> void:
 		_seconds_until_shot = randf_range(0.75, 1.25)
 	elif enemy_data.behavior_type == EnemyData.BehaviorType.ASTRAL_PHASER:
 		_behavior_timer = randf_range(0.95, 1.45)
+	elif enemy_data.behavior_type == EnemyData.BehaviorType.TESLA_COIL or enemy_data.behavior_type == EnemyData.BehaviorType.VOID_PRISM:
+		_new_behavior_stage = 0
+		_behavior_timer = randf_range(0.75, 1.35)
 	_visual.texture = enemy_data.sprite_texture
 	var texture_size: Vector2 = _visual.texture.get_size()
 	var visual_scale: float = get_effective_width() / texture_size.x
@@ -136,6 +141,12 @@ func _physics_process(delta: float) -> void:
 			_process_forge_striker(world_delta)
 		EnemyData.BehaviorType.ASTRAL_PHASER:
 			_process_astral_phaser(world_delta)
+		EnemyData.BehaviorType.TESLA_COIL:
+			_process_tesla_coil(world_delta)
+		EnemyData.BehaviorType.LANCER_DASH:
+			_process_lancer_dash(world_delta)
+		EnemyData.BehaviorType.VOID_PRISM:
+			_process_void_prism(world_delta)
 		_:
 			_process_standard_enemy(world_delta)
 
@@ -325,6 +336,116 @@ func _process_astral_phaser(world_delta: float) -> void:
 				queue_redraw()
 
 
+func _process_tesla_coil(world_delta: float) -> void:
+	_apply_idle_motion()
+	var next_x: float = _get_approach_x(_hold_x, world_delta)
+	global_position = Vector2(next_x, _spawn_y + sin(_visual_elapsed * 2.0) * 7.0)
+	if absf(next_x - _hold_x) > 2.0:
+		return
+	global_position.x = _hold_x
+	_behavior_timer = maxf(_behavior_timer - world_delta, 0.0)
+	if _new_behavior_stage == 0:
+		if _behavior_timer <= 0.0:
+			_new_behavior_stage = 1
+			_behavior_timer = maxf(enemy_data.telegraph_duration, 0.35)
+			queue_redraw()
+	else:
+		queue_redraw()
+		if _behavior_timer <= 0.0:
+			_fire_sector_fan(3, 28.0, 0.0)
+			_new_behavior_stage = 0
+			_behavior_timer = maxf(_get_effective_fire_interval(enemy_data.fire_interval) - enemy_data.telegraph_duration, 0.65)
+			queue_redraw()
+
+
+func _process_lancer_dash(world_delta: float) -> void:
+	_apply_idle_motion()
+	var next_x: float = _get_approach_x(_hold_x, world_delta)
+	global_position = Vector2(next_x, _spawn_y)
+	if absf(next_x - _hold_x) > 2.0:
+		return
+	global_position.x = _hold_x
+	if _new_behavior_stage == 0:
+		_spawn_y = _track_player_y(_spawn_y, 190.0, world_delta)
+		_behavior_timer += world_delta
+		if _behavior_timer >= enemy_data.track_duration:
+			_new_behavior_stage = 1
+			_behavior_timer = maxf(enemy_data.telegraph_duration, 0.35)
+			queue_redraw()
+	elif _new_behavior_stage == 1:
+		_behavior_timer = maxf(_behavior_timer - world_delta, 0.0)
+		queue_redraw()
+		if _behavior_timer <= 0.0:
+			_fire_lancer_bolt()
+			_new_behavior_stage = 2
+			_behavior_timer = 0.14
+			queue_redraw()
+	elif _new_behavior_stage == 2:
+		_behavior_timer = maxf(_behavior_timer - world_delta, 0.0)
+		if _behavior_timer <= 0.0:
+			_fire_lancer_bolt()
+			_new_behavior_stage = 3
+			_behavior_timer = maxf(_get_effective_fire_interval(enemy_data.fire_interval) - enemy_data.track_duration - enemy_data.telegraph_duration, 0.55)
+			var lane_bounds: Vector2 = get_spawn_y_bounds(get_viewport_rect(), enemy_data, ELITE_SCALE_MULT if is_elite else 1.0)
+			_spawn_y = clampf(_spawn_y + randf_range(-110.0, 110.0), lane_bounds.x, lane_bounds.y)
+	else:
+		_behavior_timer = maxf(_behavior_timer - world_delta, 0.0)
+		if _behavior_timer <= 0.0:
+			_new_behavior_stage = 0
+			_behavior_timer = 0.0
+
+
+func _process_void_prism(world_delta: float) -> void:
+	_apply_idle_motion()
+	var next_x: float = _get_approach_x(_hold_x, world_delta)
+	global_position = Vector2(next_x, _spawn_y)
+	if absf(next_x - _hold_x) > 2.0:
+		return
+	global_position.x = _hold_x
+	_behavior_timer = maxf(_behavior_timer - world_delta, 0.0)
+	if _new_behavior_stage == 0:
+		if _behavior_timer <= 0.0:
+			_new_behavior_stage = 1
+			_behavior_timer = maxf(enemy_data.telegraph_duration, 0.35)
+			queue_redraw()
+	else:
+		queue_redraw()
+		if _behavior_timer <= 0.0:
+			_fire_sector_fan(6, 0.0, _prism_rotation_degrees)
+			_prism_rotation_degrees = fposmod(_prism_rotation_degrees + 30.0, 360.0)
+			_new_behavior_stage = 0
+			_behavior_timer = maxf(_get_effective_fire_interval(enemy_data.fire_interval) - enemy_data.telegraph_duration, 0.65)
+			queue_redraw()
+
+
+func _fire_lancer_bolt() -> void:
+	if not is_instance_valid(enemy_bullet_pool):
+		return
+	var muzzle: Vector2 = global_position + Vector2.LEFT * (get_effective_width() * 0.44)
+	var speed: float = _get_effective_projectile_speed(enemy_data.projectile_speed)
+	enemy_bullet_pool.spawn_bullet(muzzle, Vector2.LEFT * speed, enemy_data.projectile_texture)
+	AudioManager.play_sfx("shoot", 0.05, -6.0)
+
+
+func _fire_sector_fan(count: int, spread_degrees: float, rotation_degrees: float) -> void:
+	if not is_instance_valid(enemy_bullet_pool):
+		return
+	var muzzle: Vector2 = global_position + Vector2.LEFT * (get_effective_width() * 0.42)
+	var center_direction: Vector2 = Vector2.LEFT
+	if is_instance_valid(player) and not player.is_queued_for_deletion():
+		center_direction = muzzle.direction_to(player.global_position)
+	var speed: float = _get_effective_projectile_speed(enemy_data.projectile_speed)
+	for index: int in range(count):
+		var offset_degrees: float = rotation_degrees
+		if count == 3:
+			offset_degrees += float(index - 1) * spread_degrees
+		else:
+			offset_degrees += 360.0 * float(index) / float(count)
+		var velocity: Vector2 = center_direction.rotated(deg_to_rad(offset_degrees)) * speed
+		enemy_bullet_pool.spawn_bullet(muzzle, velocity, enemy_data.projectile_texture)
+	AudioManager.play_sfx("shoot", 0.05, -6.0)
+
+
 func _fire_astral_fan() -> void:
 	if not is_instance_valid(enemy_bullet_pool):
 		return
@@ -481,6 +602,9 @@ func _uses_hold_column() -> bool:
 		or enemy_data.behavior_type == EnemyData.BehaviorType.CRYO_COW
 		or enemy_data.behavior_type == EnemyData.BehaviorType.CARAMEL_MORTAR
 		or enemy_data.behavior_type == EnemyData.BehaviorType.ASTRAL_PHASER
+		or enemy_data.behavior_type == EnemyData.BehaviorType.TESLA_COIL
+		or enemy_data.behavior_type == EnemyData.BehaviorType.LANCER_DASH
+		or enemy_data.behavior_type == EnemyData.BehaviorType.VOID_PRISM
 	)
 
 
@@ -592,6 +716,24 @@ func _draw() -> void:
 			shield_points.append(Vector2.LEFT * (get_effective_width() * 0.52) + Vector2.from_angle(angle) * 38.0)
 		for index: int in range(shield_points.size() - 1):
 			draw_line(shield_points[index], shield_points[index + 1], shield_color, 7.0, true)
+	elif enemy_data.behavior_type == EnemyData.BehaviorType.TESLA_COIL and _new_behavior_stage == 1:
+		var pulse: float = 0.5 + 0.5 * absf(sin(_visual_elapsed * TAU * 7.0))
+		var tint: Color = Color("#10B981")
+		tint.a = 0.40 + pulse * 0.55
+		var top_local_y: float = get_viewport_rect().position.y - global_position.y
+		var bottom_local_y: float = get_viewport_rect().end.y - global_position.y
+		draw_line(Vector2(0.0, top_local_y), Vector2(0.0, -get_effective_width() * 0.5), tint, 2.5, true)
+		draw_line(Vector2(0.0, get_effective_width() * 0.5), Vector2(0.0, bottom_local_y), tint, 2.5, true)
+	elif enemy_data.behavior_type == EnemyData.BehaviorType.LANCER_DASH and _new_behavior_stage == 1:
+		var is_final_flash: bool = _behavior_timer <= SNIPER_CORAL_FLASH_WINDOW
+		var pulse: float = 0.5 + 0.5 * absf(sin(_visual_elapsed * TAU * 12.0))
+		var tint: Color = Color("#FFD166") if is_final_flash else Color("#2EC4B6")
+		tint.a = 0.55 + pulse * 0.45
+		draw_line(Vector2(start_x, 0.0), Vector2(left_local_x, 0.0), Color(tint.r, tint.g, tint.b, tint.a * 0.30), 6.0, true)
+		draw_line(Vector2(start_x, 0.0), Vector2(left_local_x, 0.0), tint, 2.6, true)
+	elif enemy_data.behavior_type == EnemyData.BehaviorType.VOID_PRISM and _new_behavior_stage == 1:
+		var prism_color: Color = Color(1.0, 0.36, 0.47, 0.48 + 0.48 * absf(sin(_visual_elapsed * TAU * 6.0)))
+		draw_arc(Vector2.ZERO, get_effective_width() * 0.62, deg_to_rad(_prism_rotation_degrees), TAU + deg_to_rad(_prism_rotation_degrees), 6, prism_color, 3.2, true)
 	elif enemy_data.behavior_type == EnemyData.BehaviorType.ASTRAL_PHASER and _phaser_state == PhaserState.TELEGRAPH:
 		var dy: float = _phaser_target_y - global_position.y
 		var pulse: float = 0.5 + 0.5 * absf(sin(_visual_elapsed * TAU * 8.0))
@@ -728,6 +870,15 @@ func apply_stun(duration: float) -> void:
 			if _phaser_state == PhaserState.TELEGRAPH:
 				_phaser_state = PhaserState.IDLE
 				_behavior_timer = 1.0
+		elif enemy_data.behavior_type == EnemyData.BehaviorType.TESLA_COIL:
+			_new_behavior_stage = 0
+			_behavior_timer = maxf(enemy_data.telegraph_duration, 0.5)
+		elif enemy_data.behavior_type == EnemyData.BehaviorType.LANCER_DASH:
+			_new_behavior_stage = 0
+			_behavior_timer = 0.0
+		elif enemy_data.behavior_type == EnemyData.BehaviorType.VOID_PRISM:
+			_new_behavior_stage = 0
+			_behavior_timer = maxf(enemy_data.telegraph_duration, 0.5)
 	queue_redraw()
 
 

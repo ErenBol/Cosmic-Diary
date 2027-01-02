@@ -1,0 +1,20 @@
+[gd_resource type="Resource" script_class="ShipData" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://resources/ship_data.gd" id="1"]
+[ext_resource type="Texture2D" path="res://assets/sprites/characters/ship_matcha_tempest.png" id="2"]
+
+[resource]
+script = ExtResource("1")
+ship_id = "matcha_tempest"
+display_name = "Matcha Tempest"
+perk_summary = "+1 Max HP, +15% fire rate, +18% critical chance, +15% agility, starts with Cream Vortex."
+sprite_texture = ExtResource("2")
+unlock_cost = 720
+unlock_stars = 54
+required_level_clear = 18
+max_hp_mod = 1
+fire_rate_mult = 1.15
+crit_chance_bonus = 0.18
+drag_agility_mult = 1.15
+starting_free_spell_id = "cream_vortex"
+accent_color = Color(0.0627451, 0.72549, 0.505882, 1)

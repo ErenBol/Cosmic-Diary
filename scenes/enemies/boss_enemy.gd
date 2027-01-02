@@ -31,6 +31,8 @@ var _dread_step: int = 0
 var _sovereign_step: int = 0
 var _overlord_step: int = 0
 var _empress_step: int = 0
+var _matriarch_step: int = 0
+var _titan_step: int = 0
 var _warp_target_y: float = 0.0
 var _spiral_angle: float = 0.0
 var _summoned_minions: Array[BaseEnemy] = []
@@ -86,14 +88,21 @@ func _physics_process(delta: float) -> void:
 	elif _attack_state == AttackState.RAIL_WARNING:
 		queue_redraw()
 		if _attack_remaining <= 0.0:
-			_fire_rail_cannons()
+			if _boss_data.boss_archetype == BossData.BossArchetype.TEMPEST_MATRIARCH:
+				_fire_corridor_rails()
+			else:
+				_fire_rail_cannons()
 			_attack_state = AttackState.BEAM_ACTIVE
 			_attack_remaining = BEAM_ACTIVE_SECONDS
+			queue_redraw()
 	elif _attack_state == AttackState.WARP_WARNING:
 		queue_redraw()
 		if _attack_remaining <= 0.0:
 			global_position.y = _warp_target_y
-			_fire_astral_ring()
+			if _boss_data.boss_archetype == BossData.BossArchetype.OBSIDIAN_TITAN:
+				_fire_rail_cannons()
+			else:
+				_fire_astral_ring()
 			_attack_state = AttackState.PATROL
 			_attack_remaining = _get_effective_fire_interval(_boss_data.fire_interval) + _pending_emp_delay
 			_pending_emp_delay = 0.0
@@ -137,6 +146,12 @@ func _start_attack() -> void:
 	if _boss_data.boss_archetype == BossData.BossArchetype.ASTRAL_EMPRESS:
 		_start_empress_attack()
 		return
+	if _boss_data.boss_archetype == BossData.BossArchetype.TEMPEST_MATRIARCH:
+		_start_matriarch_attack()
+		return
+	if _boss_data.boss_archetype == BossData.BossArchetype.OBSIDIAN_TITAN:
+		_start_titan_attack()
+		return
 	if not _beam_next:
 		_fire_volley()
 		_beam_next = true
@@ -150,6 +165,88 @@ func _start_attack() -> void:
 	_attack_state = AttackState.BEAM_WARNING
 	_attack_remaining = BEAM_WARNING_SECONDS
 	_beam_next = false
+
+
+func _start_matriarch_attack() -> void:
+	var step: int = _matriarch_step
+	_matriarch_step = (_matriarch_step + 1) % 4
+	match step:
+		0:
+			_fire_storm_spiral()
+			_attack_remaining = _get_effective_fire_interval(_boss_data.fire_interval)
+		1:
+			_attack_state = AttackState.RAIL_WARNING
+			_attack_remaining = RAIL_WARNING_SECONDS
+			queue_redraw()
+		2:
+			_start_boss_beam(Color("#10B981"))
+		3:
+			if _boss_data.spawns_minions and _boss_data.minion_data != null and _get_live_minion_count() < _boss_data.max_active_minions:
+				_deploy_carrier_minions(2 if _is_phase_two() else 1)
+			else:
+				_fire_storm_spiral()
+			_attack_remaining = _get_effective_fire_interval(_boss_data.fire_interval)
+
+
+func _start_titan_attack() -> void:
+	var step: int = _titan_step
+	_titan_step = (_titan_step + 1) % 5
+	match step:
+		0:
+			_fire_titan_ring()
+			_attack_remaining = _get_effective_fire_interval(_boss_data.fire_interval)
+		1:
+			_warp_target_y = clampf(global_position.y + (120.0 if global_position.y < get_viewport_rect().get_center().y else -120.0), HUD_MARGIN + get_effective_width() * 0.5, get_viewport_rect().end.y - BOTTOM_MARGIN - get_effective_width() * 0.5)
+			_attack_state = AttackState.WARP_WARNING
+			_attack_remaining = WARP_WARNING_SECONDS
+			queue_redraw()
+		2:
+			_launch_carrier_mines()
+			_attack_remaining = _get_effective_fire_interval(_boss_data.fire_interval)
+		3:
+			_start_boss_beam(Color("#FF5C77"))
+		4:
+			if _boss_data.spawns_minions and _boss_data.minion_data != null and _get_live_minion_count() < _boss_data.max_active_minions:
+				_deploy_carrier_minions(2 if _is_phase_two() else 1)
+			else:
+				_fire_titan_ring()
+			_attack_remaining = _get_effective_fire_interval(_boss_data.fire_interval)
+
+
+func _start_boss_beam(accent: Color) -> void:
+	var left_x: float = get_viewport_rect().position.x
+	var length: float = global_position.x - get_effective_width() * 0.48 - left_x
+	_beam.global_position = Vector2(left_x + length * 0.5, global_position.y)
+	_beam.modulate = accent
+	_beam.warn(length, _boss_data.beam_width)
+	_attack_state = AttackState.BEAM_WARNING
+	_attack_remaining = BEAM_WARNING_SECONDS
+
+
+func _fire_storm_spiral() -> void:
+	if not is_instance_valid(enemy_bullet_pool):
+		return
+	var muzzle: Vector2 = global_position + Vector2.LEFT * get_effective_width() * 0.42
+	var speed: float = _get_effective_projectile_speed(_boss_data.projectile_speed)
+	for wing: int in range(2):
+		for index: int in range(5):
+			var angle: float = _spiral_angle + float(wing) * PI + float(index - 2) * 0.12
+			enemy_bullet_pool.spawn_bullet(muzzle, Vector2.from_angle(angle) * speed, _boss_data.projectile_texture)
+	_spiral_angle += 0.24
+	AudioManager.play_sfx("shoot", 0.06, -4.0)
+
+
+func _fire_titan_ring() -> void:
+	if not is_instance_valid(enemy_bullet_pool):
+		return
+	var muzzle: Vector2 = global_position + Vector2.LEFT * get_effective_width() * 0.40
+	var count: int = 10 if _is_phase_two() else 8
+	var speed: float = _get_effective_projectile_speed(_boss_data.projectile_speed) * 0.82
+	for index: int in range(count):
+		var angle: float = _spiral_angle + TAU * float(index) / float(count)
+		enemy_bullet_pool.spawn_bullet(muzzle, Vector2.from_angle(angle) * speed, _boss_data.projectile_texture)
+	_spiral_angle += deg_to_rad(15.0)
+	AudioManager.play_sfx("shoot", 0.06, -4.0)
 
 
 func _start_dreadnought_attack() -> void:
@@ -291,6 +388,19 @@ func _fire_cheese_spiral() -> void:
 		var angle: float = _spiral_angle + TAU * float(index) / float(orb_count)
 		enemy_bullet_pool.spawn_bullet(muzzle, Vector2.from_angle(angle) * speed)
 	_spiral_angle += 0.38
+
+
+func _fire_corridor_rails() -> void:
+	if not is_instance_valid(enemy_bullet_pool):
+		return
+	var start_x: float = global_position.x - get_effective_width() * 0.48
+	var speed: float = _get_effective_projectile_speed(700.0)
+	var burst_count: int = 4 if _is_phase_two() else 3
+	for offset_y: float in [-62.0, 62.0]:
+		for step_index: int in range(burst_count):
+			var shot_origin: Vector2 = Vector2(start_x - float(step_index) * 28.0, global_position.y + offset_y)
+			enemy_bullet_pool.spawn_bullet(shot_origin, Vector2.LEFT * speed, _boss_data.projectile_texture)
+	AudioManager.play_sfx("shoot", 0.06, -3.0)
 
 
 func _fire_rail_cannons() -> void:

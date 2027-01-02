@@ -1,7 +1,7 @@
-# Campaign Difficulty Audit (Levels 1–18+)
+# Campaign Difficulty Audit (Levels 1–24+)
 
 ## 1–100 Difficulty Rating Formula (30-Level Horizon)
-To keep difficulty ratings objective, consistent, and scalable up to 30+ levels (so Level 12 sits near ~`70–75`, Level 18 near ~`86–90`, and future Levels 19–30 fill `90–100`):
+To keep difficulty ratings objective, consistent, and scalable up to 30+ levels (so Level 12 sits near ~`70–75`, Level 18 near ~`86–90`, Level 24 near ~`98`, and future Levels 25–30+ can scale cleanly):
 
 ```text
 Difficulty (1–100) = clamp(round(
@@ -12,7 +12,7 @@ Difficulty (1–100) = clamp(round(
   + MeteorHazardScore
 ), 1, 100)
 ```
-Where `MeteorHazardScore` is `0` (L1), `3` (L2–3), `7` (L4–6), `10` (L7–9), `13` (L10–12), `16` (L13–15), `19` (L16–18).
+Where `MeteorHazardScore` is `0` (L1), `3` (L2–3), `7` (L4–6), `10` (L7–9), `13` (L10–12), `16` (L13–15), `19` (L16–18), `21` (L19–21), `23` (L22–24).
 
 ---
 
@@ -90,3 +90,42 @@ Where `MeteorHazardScore` is `0` (L1), `3` (L2–3), `7` (L4–6), `10` (L7–9)
 - **Mid-Sector Levels (strictly rising):** `L2 (17) < L5 (45) < L8 (60) < L11 (65) < L14 (72) < L17 (78)`
 - **Boss Levels (strictly rising):** `L3 (29) < L6 (61) < L9 (65) < L12 (75) < L15 (83) < L18 (89)`
 - **Within-Sector Escalation:** Every sector climbs monotonically (`S1: 6→17→29`, `S2: 40→45→61`, `S3: 49→60→65`, `S4: 59→65→75`, `S5: 65→72→83`, `S6: 70→78→89`), leaving `90–100` reserved for future Sectors 7–10 (Levels 19–30+).
+
+
+---
+
+## AFTER Pass 11.1 (Sectors 7–8 Added — Full 24-Level Campaign Curve)
+*(Added Sector 7 "The Matcha Monsoon" [L19–21] & Sector 8 "The Obsidian Milk-Core" [L22–24], 3 new enemy archetypes [`cow_tesla` 21 HP, `cow_lancer` 19 HP, `cow_prism` 24 HP], 2 new bosses [`boss_matcha_matriarch` 700 HP, `boss_obsidian_titan` 760 HP], 2 late-campaign starfighters [`ship_matcha_tempest`, `ship_obsidian_monarch`], 1 new apex upgrade [`overdrive_amp` — Super Amplifier], 4 new medals [22 total, 72 ★ max], 8-sector Endless mode rotation, and moved `triggers_campaign_celebration` from L18 to L24. Note: L1–L2 reflect Pass 10.2's interactive tutorial wave tuning.)*
+
+| Lvl | Name | Sector | Waves | Enemies | Shooters / Hazards | Elites | Total HP | Est. Coins | Boss (HP) | Difficulty (1–100) | Gate Unlocks |
+|---:|---|---|---:|---:|---:|---:|---:|---:|---|---:|---|
+| 1 | Milk Run | S1 | 4 | 21 | 5 | 0 | 128 | ~38 | — | **6** | Starter: Shuttle, Nova Bomb, Core 5 Upgrades |
+| 2 | Deep Space Dairy | S1 | 5 | 35 | 9 | 1 | 234 | ~68 | — | **15** | — |
+| 3 | Mega Udder-Cruiser | S1 | 4+B | 38 | 12 | 0 | 404 | ~76 | Cruiser (150) | **29** | Unlocks: Cream Interceptor, EMP Zap, Endless |
+| 4 | Milky Belt Outskirts | S2 | 5 | 61 | 32 | 2 | 605 | ~143 | — | **40** | — |
+| 5 | Pasture Minefield | S2 | 5 | 62 | 38 | 2 | 682 | ~156 | — | **45** | — |
+| 6 | Admiral's Carrier | S2 | 4+B | 53 | 44 | 0 | 918 | ~150 | Carrier (260) | **61** | Unlocks: Butter Dreadnought, Wingman, Energy Core |
+| 7 | Fondue Frontier | S3 | 5 | 60 | 45 | 2 | 670 | ~171 | — | **49** | — |
+| 8 | Golden Bastion | S3 | 5 | 60 | 60 | 2 | 850 | ~204 | — | **60** | — |
+| 9 | Cheddar Dreadnought | S3 | 4+B | 44 | 44 | 0 | 918 | ~163 | Dreadnought (340) | **65** | Unlocks: Nova Valkyrie, Mirror Aegis, Lucky Crit |
+| 10 | Glacier Pasture | S4 | 5 | 52 | 52 | 2 | 826 | ~187 | — | **59** | — |
+| 11 | Permafrost Armada | S4 | 5 | 60 | 60 | 2 | 922 | ~212 | — | **65** | — |
+| 12 | Cryo Sovereign | S4 | 4+B | 44 | 44 | 0 | 1,068 | ~179 | Sovereign (430) | **75** | Unlocks: Caramel Striker, Cream Vortex, Spell Mastery |
+| 13 | Molten Creamway | S5 | 5 | 56 | 56 | 2 | 866 | ~209 | — | **65** | Introduces Caramel Mortar & Forge Striker |
+| 14 | Foundry Crucible | S5 | 5 | 62 | 62 | 2 | 1,024 | ~234 | — | **72** | — |
+| 15 | Forge Overlord | S5 | 4+B | 42 | 42 | 0 | 1,194 | ~188 | Overlord (520) | **83** | Unlocks: Astral Sovereign, Hyper Milk Beam |
+| 16 | Rift Horizon | S6 | 5 | 56 | 56 | 2 | 944 | ~249 | — | **70** | Introduces Astral Phaser |
+| 17 | Nebula Singularity | S6 | 5 | 65 | 65 | 2 | 1,094 | ~276 | — | **78** | — |
+| 18 | Astral Empress | S6 | 4+B | 39 | 39 | 0 | 1,265 | ~201 | Empress (620) | **89** | Unlocks: Matcha Tempest, Super Amplifier (`overdrive_amp`) |
+| 19 | Jade Squall | S7 | 5 | 54 | 54 | 2 | 1,066 | ~348 | — | **76** | Introduces Storm Tesla & Monsoon Lancer |
+| 20 | Monsoon Conduit | S7 | 5 | 60 | 60 | 2 | 1,249 | ~420 | — | **83** | — |
+| 21 | Tempest Matriarch | S7 | 4+B | 36 | 36 | 0 | 1,354 | ~252 | Tempest Matriarch (700) | **94** | Unlocks: Obsidian Monarch (`ship_obsidian_monarch`) |
+| 22 | Core Breach | S8 | 5 | 54 | 54 | 2 | 1,186 | ~384 | — | **82** | Introduces Void Prism |
+| 23 | Singularity Vault | S8 | 5 | 62 | 62 | 2 | 1,377 | ~463 | — | **90** | — |
+| 24 | Obsidian Titan | S8 | 4+B | 32 | 32 | 0 | 1,425 | ~263 | Obsidian Milk-Titan (760) | **98** | Campaign Finale Celebration (`triggers_campaign_celebration = true`) |
+
+### Full 24-Level Curve Consistency Check (Pass 11.1)
+- **Sector Openers (strictly rising):** `L1 (6) < L4 (40) < L7 (49) < L10 (59) < L13 (65) < L16 (70) < L19 (76) < L22 (82)`
+- **Mid-Sector Levels (strictly rising):** `L2 (15) < L5 (45) < L8 (60) < L11 (65) < L14 (72) < L17 (78) < L20 (83) < L23 (90)`
+- **Boss Levels (strictly rising):** `L3 (29) < L6 (61) < L9 (65) < L12 (75) < L15 (83) < L18 (89) < L21 (94) < L24 (98)`
+- **Within-Sector Escalation:** Every sector climbs strictly (`S1: 6→15→29`, `S2: 40→45→61`, `S3: 49→60→65`, `S4: 59→65→75`, `S5: 65→72→83`, `S6: 70→78→89`, `S7: 76→83→94`, `S8: 82→90→98`). All 8 boss levels use `0` prelude elites so each boss remains the encounter centerpiece.

@@ -39,6 +39,12 @@ const LEVELS: Array[LevelData] = [
 	preload("res://resources/levels/level_16.tres"),
 	preload("res://resources/levels/level_17.tres"),
 	preload("res://resources/levels/level_18.tres"),
+	preload("res://resources/levels/level_19.tres"),
+	preload("res://resources/levels/level_20.tres"),
+	preload("res://resources/levels/level_21.tres"),
+	preload("res://resources/levels/level_22.tres"),
+	preload("res://resources/levels/level_23.tres"),
+	preload("res://resources/levels/level_24.tres"),
 ]
 const MAX_HP_UPGRADE: UpgradeData = preload("res://resources/upgrades/max_hp.tres")
 const FIREPOWER_UPGRADE: UpgradeData = preload("res://resources/upgrades/firepower.tres")
@@ -48,6 +54,7 @@ const POWERUP_DURATION_UPGRADE: UpgradeData = preload("res://resources/upgrades/
 const ENERGY_CORE_UPGRADE: UpgradeData = preload("res://resources/upgrades/energy_core.tres")
 const LUCKY_CRIT_UPGRADE: UpgradeData = preload("res://resources/upgrades/lucky_crit.tres")
 const SPELL_MASTERY_UPGRADE: UpgradeData = preload("res://resources/upgrades/spell_mastery.tres")
+const OVERDRIVE_AMP_UPGRADE: UpgradeData = preload("res://resources/upgrades/overdrive_amp.tres")
 const UPGRADE_DEFINITIONS: Array[UpgradeData] = [
 	MAX_HP_UPGRADE,
 	FIREPOWER_UPGRADE,
@@ -57,6 +64,7 @@ const UPGRADE_DEFINITIONS: Array[UpgradeData] = [
 	ENERGY_CORE_UPGRADE,
 	LUCKY_CRIT_UPGRADE,
 	SPELL_MASTERY_UPGRADE,
+	OVERDRIVE_AMP_UPGRADE,
 ]
 const NOVA_BOMB_SPELL: SpellData = preload("res://resources/spells/nova_bomb.tres")
 const EMP_ZAP_SPELL: SpellData = preload("res://resources/spells/emp_zap.tres")
@@ -80,6 +88,8 @@ const SHIP_DEFINITIONS: Array[ShipData] = [
 	preload("res://resources/ships/ship_valkyrie.tres"),
 	preload("res://resources/ships/ship_caramel_striker.tres"),
 	preload("res://resources/ships/ship_astral_sovereign.tres"),
+	preload("res://resources/ships/ship_matcha_tempest.tres"),
+	preload("res://resources/ships/ship_obsidian_monarch.tres"),
 ]
 const ACHIEVEMENT_DEFINITIONS: Array[AchievementData] = [
 	preload("res://resources/achievements/first_milk_run.tres"),
@@ -100,6 +110,10 @@ const ACHIEVEMENT_DEFINITIONS: Array[AchievementData] = [
 	preload("res://resources/achievements/empress_vanquisher.tres"),
 	preload("res://resources/achievements/astral_collector.tres"),
 	preload("res://resources/achievements/arsenal_master.tres"),
+	preload("res://resources/achievements/matriarch_tamer.tres"),
+	preload("res://resources/achievements/titan_breaker.tres"),
+	preload("res://resources/achievements/nebula_sovereign.tres"),
+	preload("res://resources/achievements/galactic_perfection.tres"),
 ]
 const DEFAULT_CAREER_STATS: Dictionary = {
 	"meteors_destroyed": 0,
@@ -111,6 +125,8 @@ const DEFAULT_CAREER_STATS: Dictionary = {
 	"boss_4_defeated": 0,
 	"boss_5_defeated": 0,
 	"boss_6_defeated": 0,
+	"boss_seven_defeated": 0,
+	"boss_eight_defeated": 0,
 	"hard_mode_clears": 0,
 	"zero_damage_clears": 0,
 	"best_combo": 0,
@@ -246,6 +262,8 @@ func debug_unlock_all() -> void:
 	if not is_pc_debug_enabled():
 		return
 	highest_unlocked_level = LEVELS.size() - 1
+	career_stats["boss_seven_defeated"] = maxi(_get_career_stat("boss_seven_defeated"), 1)
+	career_stats["boss_eight_defeated"] = maxi(_get_career_stat("boss_eight_defeated"), 1)
 	for idx: int in range(LEVELS.size()):
 		if not completed_levels.has(idx):
 			completed_levels.append(idx)
@@ -253,6 +271,7 @@ func debug_unlock_all() -> void:
 	for ship_data: ShipData in SHIP_DEFINITIONS:
 		if not unlocked_ships.has(ship_data.ship_id):
 			unlocked_ships.append(ship_data.ship_id)
+	_evaluate_achievements()
 	save_game()
 	AudioManager.play_sfx("powerup", 0.04)
 	EventBus.debug_state_changed.emit()
@@ -621,6 +640,10 @@ func get_achievement_progress(data: AchievementData) -> int:
 			progress = _get_career_stat("boss_5_defeated")
 		AchievementData.MetricType.BOSS_SIX_DEFEATED:
 			progress = _get_career_stat("boss_6_defeated")
+		AchievementData.MetricType.BOSS_SEVEN_DEFEATED:
+			progress = _get_career_stat("boss_seven_defeated")
+		AchievementData.MetricType.BOSS_EIGHT_DEFEATED:
+			progress = _get_career_stat("boss_eight_defeated")
 		AchievementData.MetricType.HARD_MODE_CLEAR:
 			progress = _get_career_stat("hard_mode_clears")
 		AchievementData.MetricType.TOTAL_STARS:
@@ -783,6 +806,14 @@ func get_coin_magnet_bonus() -> float:
 
 func get_powerup_duration_mult() -> float:
 	return 1.0 + _upgrade_value(POWERUP_DURATION_UPGRADE)
+
+
+func get_overdrive_duration_bonus() -> float:
+	return float(get_upgrade_level(OVERDRIVE_AMP_UPGRADE.id)) * 0.8
+
+
+func get_overdrive_damage_mult() -> float:
+	return 1.35 + float(get_upgrade_level(OVERDRIVE_AMP_UPGRADE.id)) * 0.05
 
 
 func get_energy_gain_mult() -> float:
@@ -1422,6 +1453,10 @@ func _on_enemy_killed(enemy_data: EnemyData, _world_position: Vector2) -> void:
 				_increment_career_stat("boss_5_defeated")
 			BossData.BossArchetype.ASTRAL_EMPRESS:
 				_increment_career_stat("boss_6_defeated")
+			BossData.BossArchetype.TEMPEST_MATRIARCH:
+				_increment_career_stat("boss_seven_defeated")
+			BossData.BossArchetype.OBSIDIAN_TITAN:
+				_increment_career_stat("boss_eight_defeated")
 	_evaluate_achievements()
 
 

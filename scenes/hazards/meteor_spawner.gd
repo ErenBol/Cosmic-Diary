@@ -102,7 +102,11 @@ func _schedule_warning() -> void:
 		entry = Vector2(viewport.end.x - 3.0, viewport.position.y + randf_range(viewport.size.y * RIGHT_ENTRY_MIN, viewport.size.y * RIGHT_ENTRY_MAX))
 		angle = deg_to_rad(randf_range(145.0, 168.0))
 	var speed: float = randf_range(330.0, 400.0)
-	if level_number >= 16:
+	if level_number >= 22:
+		speed = randf_range(550.0, 650.0)
+	elif level_number >= 19:
+		speed = randf_range(530.0, 630.0)
+	elif level_number >= 16:
 		speed = randf_range(510.0, 610.0)
 	elif level_number >= 13:
 		speed = randf_range(490.0, 585.0)
@@ -127,7 +131,11 @@ func _spawn_meteor(warning: Dictionary) -> void:
 	var velocity: Vector2 = warning["velocity"] as Vector2
 	var meteor: Meteor = METEOR_SCENE.instantiate() as Meteor
 	var milk_block_chance: float = 0.30
-	if level_number >= 16:
+	if level_number >= 22:
+		milk_block_chance = 0.52
+	elif level_number >= 19:
+		milk_block_chance = 0.50
+	elif level_number >= 16:
 		milk_block_chance = 0.48
 	elif level_number >= 13:
 		milk_block_chance = 0.45
@@ -145,7 +153,11 @@ func _get_interval() -> float:
 	if GameState.is_hard_mode() and level_number == 1:
 		return randf_range(4.2, 5.6)
 	var base_interval: float
-	if level_number >= 16:
+	if level_number >= 22:
+		base_interval = randf_range(1.50, 2.30)
+	elif level_number >= 19:
+		base_interval = randf_range(1.58, 2.40)
+	elif level_number >= 16:
 		base_interval = randf_range(1.65, 2.50)
 	elif level_number >= 13:
 		base_interval = randf_range(1.75, 2.65)

@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="AchievementData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://resources/achievement_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "galactic_perfection"
+display_name = "Galactic Legend II"
+description = "Earn 70 total campaign stars."
+metric = 8
+target_value = 70
+reward_coins = 800
+reward_spell_id = "mirror_aegis"
+reward_spell_count = 1

@@ -262,7 +262,7 @@ func _fire() -> void:
 	var overdrive_active: bool = _overdrive_remaining > 0.0
 	var crit_chance: float = GameState.get_crit_chance()
 	var is_crit: bool = crit_chance > 0.0 and randf() < crit_chance
-	var damage: float = weapon.damage * _damage_mult * (1.40 if _has_mod("glass_cannon") else 1.0) * (1.35 if overdrive_active else 1.0) * (2.0 if is_crit else 1.0)
+	var damage: float = weapon.damage * _damage_mult * (1.40 if _has_mod("glass_cannon") else 1.0) * (GameState.get_overdrive_damage_mult() if overdrive_active else 1.0) * (2.0 if is_crit else 1.0)
 	var spread: float = deg_to_rad(weapon.spread_angle)
 	var bullet_tint: Color = Color("#FFD166") if (overdrive_active or is_crit) else (Color("#FFE082") if overclock_active else Color.WHITE)
 	for index: int in range(count):
@@ -606,11 +606,12 @@ func trigger_energy_overdrive() -> bool:
 		return false
 	_energy = 0.0
 	EventBus.energy_changed.emit(_energy, ENERGY_MAX)
-	_overdrive_remaining = OVERDRIVE_DURATION
+	var overdrive_duration: float = OVERDRIVE_DURATION + GameState.get_overdrive_duration_bonus()
+	_overdrive_remaining = overdrive_duration
 	_overdrive_visual_elapsed = 0.0
 	_erase_enemy_bullets(160.0)
 	AudioManager.play_sfx("powerup", 0.06)
-	EventBus.overdrive_activated.emit(OVERDRIVE_DURATION)
+	EventBus.overdrive_activated.emit(overdrive_duration)
 	EventBus.callout_requested.emit(global_position + Vector2(0.0, -40.0), "SUPER MODE!", Color("#FFD166"))
 	queue_redraw()
 	return true

@@ -349,7 +349,7 @@ func _on_endless_decision_made(bank_and_exit: bool) -> void:
 	var background: ScrollingBackground = get_node_or_null("ScrollingBackground") as ScrollingBackground
 	if background != null:
 		background.refresh_theme()
-	_meteor_spawner.reset_for_level(mini(GameState.endless_sector * 3, 18))
+		_meteor_spawner.reset_for_level(mini(GameState.endless_sector * 3, 24))
 	_wave_spawner.continue_endless_next_sector()
 	_play_stage_music()
 	get_tree().paused = false
