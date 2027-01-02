@@ -25,6 +25,8 @@ const HEART_FULL_TEXTURE: Texture2D = preload("res://assets/sprites/ui/heart_ful
 const HEART_EMPTY_TEXTURE: Texture2D = preload("res://assets/sprites/ui/heart_empty.svg")
 const AUDIO_ON_TEXTURE: Texture2D = preload("res://assets/sprites/ui/icon_audio_on.svg")
 const AUDIO_OFF_TEXTURE: Texture2D = preload("res://assets/sprites/ui/icon_audio_off.svg")
+const STAR_TEXTURE: Texture2D = preload("res://assets/sprites/ui/icon_star.svg")
+const ONBOARDING_MOVE_THRESHOLD: float = 48.0
 
 var _wave_count: int = 0
 var _shield_remaining: float = 0.0
@@ -53,6 +55,16 @@ var _star_tweens: Array[Tween] = []
 var _was_energy_ready: bool = false
 var _boss_warning_strip: PanelContainer
 var _boss_warning_tween: Tween
+var _onboarding_panel: PanelContainer
+var _onboarding_label: Label
+var _onboarding_tween: Tween
+var _onboarding_active: bool = false
+var _onboarding_stage: int = -1
+var _onboarding_elapsed: float = 0.0
+var _onboarding_origin: Vector2 = Vector2.ZERO
+var _onboarding_origin_captured: bool = false
+var _finale_banner_label: Label
+var _celebration_nodes: Array[Control] = []
 
 @onready var _top_bar: PanelContainer = $TopBar
 @onready var _hearts_container: HBoxContainer = $TopBar/Content/Left/Hearts
@@ -153,6 +165,7 @@ func _ready() -> void:
 	EventBus.overdrive_ended.connect(_on_overdrive_ended)
 	EventBus.endless_pot_changed.connect(_on_endless_pot_changed)
 	EventBus.endless_decision_made.connect(_on_endless_decision_made)
+	EventBus.player_grazed.connect(_on_player_grazed_onboarding)
 	_continue_run_button.pressed.connect(_on_continue_run_pressed)
 	_shop_button.pressed.connect(_on_shop_pressed)
 	_level_select_button.pressed.connect(_on_level_select_pressed)
@@ -183,6 +196,7 @@ func _ready() -> void:
 	_apply_hud_visual_polish()
 	get_viewport().size_changed.connect(_apply_safe_area)
 	_apply_safe_area()
+	_start_onboarding_if_needed()
 
 
 func _apply_hud_visual_polish() -> void:
@@ -213,6 +227,52 @@ func _apply_hud_visual_polish() -> void:
 	UIStyle.attach_juicy(_repair_button)
 	UIStyle.attach_juicy(_overdrive_button)
 	_build_boss_warning_strip()
+	_build_onboarding_hint()
+	_build_finale_banner()
+
+
+func _build_onboarding_hint() -> void:
+	if _onboarding_panel != null:
+		return
+	_onboarding_panel = PanelContainer.new()
+	_onboarding_panel.visible = false
+	_onboarding_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_onboarding_panel.anchor_left = 0.5
+	_onboarding_panel.anchor_right = 0.5
+	_onboarding_panel.anchor_top = 1.0
+	_onboarding_panel.anchor_bottom = 1.0
+	_onboarding_panel.offset_left = -250.0
+	_onboarding_panel.offset_right = 250.0
+	_onboarding_panel.offset_top = -132.0
+	_onboarding_panel.offset_bottom = -94.0
+	_onboarding_panel.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	_onboarding_panel.add_theme_stylebox_override("panel", UIStyle.make_counter_pill(UIStyle.TEAL))
+
+	_onboarding_label = Label.new()
+	_onboarding_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_onboarding_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	_onboarding_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_onboarding_label.add_theme_font_override("font", BOLD_FONT)
+	_onboarding_label.add_theme_font_size_override("font_size", 15)
+	_onboarding_label.add_theme_color_override("font_color", UIStyle.CREAM)
+	_onboarding_panel.add_child(_onboarding_label)
+	add_child(_onboarding_panel)
+
+
+func _build_finale_banner() -> void:
+	if _finale_banner_label != null:
+		return
+	_finale_banner_label = Label.new()
+	_finale_banner_label.visible = false
+	_finale_banner_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_finale_banner_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_finale_banner_label.add_theme_font_override("font", BOLD_FONT)
+	_finale_banner_label.add_theme_font_size_override("font_size", 14)
+	_finale_banner_label.add_theme_color_override("font_color", UIStyle.TEAL)
+	var msg_parent: Node = _result_label.get_parent()
+	if msg_parent != null:
+		msg_parent.add_child(_finale_banner_label)
+		msg_parent.move_child(_finale_banner_label, _result_label.get_index() + 1)
 
 
 func _build_boss_warning_strip() -> void:
@@ -296,6 +356,10 @@ func _apply_safe_area() -> void:
 	_boss_health.offset_top = -32.0 - safe.w
 	_boss_health.offset_bottom = -5.0 - safe.w
 
+	if _onboarding_panel != null:
+		_onboarding_panel.offset_top = -132.0 - safe.w
+		_onboarding_panel.offset_bottom = -94.0 - safe.w
+
 
 func _unhandled_input(event: InputEvent) -> void:
 	if not _run_active or get_tree().paused:
@@ -337,6 +401,8 @@ func _process(delta: float) -> void:
 		var tracker: ScoreTracker = get_tree().get_first_node_in_group(&"score_tracker") as ScoreTracker
 		if tracker != null:
 			_combo_bar.set_value_no_signal(tracker.get_combo_ratio())
+	if _onboarding_active:
+		_process_onboarding(delta)
 	_refresh_timers()
 
 
@@ -558,6 +624,7 @@ func _refresh_timers() -> void:
 		or _weapon_countdown.visible
 		or _has_active_spell_cooldown()
 		or _combo_active
+		or _onboarding_active
 	)
 
 
@@ -583,8 +650,10 @@ func _on_boss_defeated(_world_position: Vector2) -> void:
 	_boss_health.hide()
 
 
-func _on_level_clear_started(_level_number: int) -> void:
+func _on_level_clear_started(level_number: int) -> void:
 	_run_active = false
+	if level_number == 1 and not GameState.endless_mode_active:
+		_complete_onboarding()
 	_refresh_energy_ui()
 	_refresh_all_spell_slots()
 
@@ -597,31 +666,38 @@ func _on_endless_decision_made(bank_and_exit: bool) -> void:
 
 
 func _on_level_completed(level_number: int) -> void:
+	var level_data: LevelData = GameState.get_level_data()
+	var is_finale: bool = (not GameState.endless_mode_active) and level_data != null and level_data.triggers_campaign_celebration
 	if GameState.endless_mode_active:
 		_continue_run_button.text = "Play Again"
-		_show_result("EXTRACTED!")
+		_show_result("EXTRACTED!", false)
+	elif is_finale:
+		_continue_run_button.text = "Replay Level"
+		AudioManager.play_bgm("victory", 0.45)
+		_show_result("GALAXY SAVED!", true)
 	elif GameState.has_next_level(level_number):
 		_continue_run_button.text = "Next Level"
-		_show_result("LEVEL COMPLETE")
+		_show_result("LEVEL COMPLETE", false)
 	else:
 		_continue_run_button.text = "Replay Level"
-		_show_result("SECTOR CLEARED")
+		_show_result("SECTOR CLEARED", false)
 
 
 func _on_player_died() -> void:
 	_run_active = false
 	if GameState.endless_mode_active:
 		_continue_run_button.text = "Play Again"
-		_show_result("RUN ENDED")
+		_show_result("RUN ENDED", false)
 		return
 	_continue_run_button.text = "Retry Level"
-	_show_result("GAME OVER")
+	_show_result("GAME OVER", false)
 
 
-func _show_result(message: String) -> void:
+func _show_result(message: String, is_campaign_finale: bool = false) -> void:
 	if _overlay.visible:
 		return
 	set_process(false)
+	_hide_onboarding_panel()
 	_status.hide()
 	_boss_health.hide()
 	_energy_panel.hide()
@@ -629,9 +705,16 @@ func _show_result(message: String) -> void:
 	if _boss_warning_strip != null:
 		_boss_warning_strip.hide()
 	_result_label.text = message
+	_result_label.add_theme_color_override("font_color", UIStyle.GOLD if is_campaign_finale else UIStyle.CREAM)
+	if _finale_banner_label != null:
+		_finale_banner_label.visible = is_campaign_finale
+		if is_campaign_finale:
+			_finale_banner_label.text = "GRAND DAIRY CHAMPION  •  ★ %d / %d  •  MORE SECTORS COMING SOON" % [GameState.get_total_stars(), GameState.get_max_total_stars()]
 	_apply_summary_to_card()
 	_overlay.show()
 	_play_result_sequence()
+	if is_campaign_finale:
+		_spawn_finale_celebration_burst()
 
 
 func _play_result_sequence() -> void:
@@ -707,6 +790,11 @@ func reset_for_run() -> void:
 		_boss_warning_tween.kill()
 	if _boss_warning_strip != null:
 		_boss_warning_strip.hide()
+	_clear_celebration_nodes()
+	if _finale_banner_label != null:
+		_finale_banner_label.hide()
+	_result_label.add_theme_color_override("font_color", UIStyle.CREAM)
+	_hide_onboarding_panel()
 	_combo_box.hide()
 	_last_summary.clear()
 	for spell_id: String in _spell_cooldowns:
@@ -735,6 +823,149 @@ func reset_for_run() -> void:
 	_refresh_coin_display()
 	_refresh_difficulty_badge()
 	_refresh_timers()
+	_start_onboarding_if_needed()
+
+
+func _start_onboarding_if_needed() -> void:
+	_onboarding_active = false
+	_onboarding_stage = -1
+	_onboarding_elapsed = 0.0
+	_onboarding_origin_captured = false
+	_hide_onboarding_panel()
+	if GameState.has_seen_tutorial() or GameState.endless_mode_active or GameState.current_level != 1:
+		return
+	_onboarding_active = true
+	_set_onboarding_stage(0)
+	_refresh_timers()
+
+
+func _set_onboarding_stage(stage: int) -> void:
+	_onboarding_stage = stage
+	_onboarding_elapsed = 0.0
+	if stage == 0:
+		_show_onboarding_text("DRAG ANYWHERE TO STEER  •  AUTO-FIRE ON")
+	elif stage == 1:
+		if _has_any_equipped_spell_charge():
+			_show_onboarding_text("TAP A SPELL (BOTTOM-RIGHT) TO BLAST")
+		else:
+			_show_onboarding_text("SKIM BULLETS FOR GRAZE & ENERGY")
+	elif stage == 2:
+		if _energy_current >= _energy_max and _overdrive_remaining <= 0.0:
+			_show_onboarding_text("ENERGY FULL!  TAP HEAL OR SUPER (BOTTOM-LEFT)")
+		else:
+			_hide_onboarding_panel()
+
+
+func _process_onboarding(delta: float) -> void:
+	if not _run_active or _overlay.visible:
+		return
+	_onboarding_elapsed += delta
+	if _onboarding_stage == 0:
+		var player_node: Node2D = get_tree().get_first_node_in_group(&"player") as Node2D
+		if player_node != null:
+			if not _onboarding_origin_captured:
+				_onboarding_origin = player_node.global_position
+				_onboarding_origin_captured = true
+			elif player_node.global_position.distance_to(_onboarding_origin) >= ONBOARDING_MOVE_THRESHOLD:
+				_set_onboarding_stage(1)
+				return
+		if _onboarding_elapsed >= 4.5:
+			_set_onboarding_stage(1)
+	elif _onboarding_stage == 1:
+		if _onboarding_elapsed >= 5.0:
+			_set_onboarding_stage(2)
+	elif _onboarding_stage == 2:
+		if _onboarding_panel != null and _onboarding_panel.visible and _onboarding_elapsed >= 5.5:
+			_complete_onboarding()
+
+
+func _on_player_grazed_onboarding(_world_position: Vector2, _graze_count: int) -> void:
+	if _onboarding_active and _onboarding_stage == 1 and not _has_any_equipped_spell_charge():
+		_set_onboarding_stage(2)
+
+
+func _has_any_equipped_spell_charge() -> bool:
+	for spell_id: String in GameState.get_equipped_spells():
+		if not spell_id.is_empty() and GameState.get_spell_charges(spell_id) > 0:
+			return true
+	return false
+
+
+func _show_onboarding_text(text: String) -> void:
+	if _onboarding_panel == null or _onboarding_label == null:
+		return
+	if _onboarding_tween != null and _onboarding_tween.is_running():
+		_onboarding_tween.kill()
+	_onboarding_label.text = text
+	_onboarding_panel.modulate.a = 0.0
+	_onboarding_panel.show()
+	_onboarding_tween = create_tween()
+	_onboarding_tween.tween_property(_onboarding_panel, "modulate:a", 1.0, 0.22).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+
+
+func _hide_onboarding_panel() -> void:
+	if _onboarding_tween != null and _onboarding_tween.is_running():
+		_onboarding_tween.kill()
+	if _onboarding_panel != null:
+		_onboarding_panel.hide()
+
+
+func _complete_onboarding() -> void:
+	if not _onboarding_active and GameState.has_seen_tutorial():
+		return
+	_onboarding_active = false
+	_onboarding_stage = -1
+	_hide_onboarding_panel()
+	if not GameState.has_seen_tutorial():
+		GameState.mark_tutorial_seen()
+	_refresh_timers()
+
+
+func _clear_celebration_nodes() -> void:
+	for node: Control in _celebration_nodes:
+		if is_instance_valid(node):
+			node.queue_free()
+	_celebration_nodes.clear()
+
+
+func _spawn_finale_celebration_burst() -> void:
+	_clear_celebration_nodes()
+	var viewport_size: Vector2 = get_viewport().get_visible_rect().size
+	var origin_center: Vector2 = Vector2(viewport_size.x * 0.5, viewport_size.y * 0.42)
+	for index: int in range(22):
+		var icon: TextureRect = TextureRect.new()
+		icon.texture = STAR_TEXTURE if index % 2 == 0 else UIStyle.COIN_ICON
+		var sz: float = randf_range(18.0, 30.0)
+		icon.custom_minimum_size = Vector2(sz, sz)
+		icon.size = Vector2(sz, sz)
+		icon.pivot_offset = Vector2(sz * 0.5, sz * 0.5)
+		icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		icon.position = origin_center + Vector2(randf_range(-70.0, 70.0), randf_range(-30.0, 30.0))
+		icon.scale = Vector2(0.25, 0.25)
+		_overlay.add_child(icon)
+		_celebration_nodes.append(icon)
+
+		var angle: float = randf_range(-PI * 0.92, -PI * 0.08)
+		var dist: float = randf_range(160.0, 390.0)
+		var peak_pos: Vector2 = icon.position + Vector2.from_angle(angle) * dist
+		var end_pos: Vector2 = peak_pos + Vector2(randf_range(-40.0, 40.0), randf_range(140.0, 260.0))
+		var delay: float = float(index) * 0.035
+
+		var tween: Tween = icon.create_tween()
+		tween.set_pause_mode(Tween.TWEEN_PAUSE_PROCESS)
+		tween.tween_interval(delay)
+		tween.tween_property(icon, "position", peak_pos, 0.42).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+		tween.parallel().tween_property(icon, "scale", Vector2(1.15, 1.15), 0.28).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+		tween.parallel().tween_property(icon, "rotation", randf_range(-2.6, 2.6), 0.95)
+		tween.tween_property(icon, "position", end_pos, 0.65).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+		tween.parallel().tween_property(icon, "modulate:a", 0.0, 0.65).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN)
+		tween.tween_callback(func() -> void:
+			_celebration_nodes.erase(icon)
+			if is_instance_valid(icon):
+				icon.queue_free()
+		)
 
 
 func _kill_star_tweens() -> void:
@@ -777,6 +1008,9 @@ func _refresh_energy_ui() -> void:
 	if ready and not _was_energy_ready:
 		UIStyle.pop_control(_repair_button, 1.16, 0.22)
 		UIStyle.pop_control(_overdrive_button, 1.16, 0.22)
+		if _onboarding_active and _onboarding_stage == 2:
+			_onboarding_elapsed = 0.0
+			_show_onboarding_text("ENERGY FULL!  TAP HEAL OR SUPER (BOTTOM-LEFT)")
 	_was_energy_ready = ready
 	var fill_style: StyleBoxFlat = _energy_bar.get_theme_stylebox("fill") as StyleBoxFlat
 	if fill_style != null:
@@ -786,6 +1020,8 @@ func _refresh_energy_ui() -> void:
 func _on_repair_pressed() -> void:
 	if not _run_active or get_tree().paused:
 		return
+	if _onboarding_active and _onboarding_stage == 2:
+		_complete_onboarding()
 	var player_node: Player = get_tree().get_first_node_in_group(&"player") as Player
 	if player_node != null:
 		player_node.trigger_energy_repair()
@@ -794,6 +1030,8 @@ func _on_repair_pressed() -> void:
 func _on_overdrive_pressed() -> void:
 	if not _run_active or get_tree().paused:
 		return
+	if _onboarding_active and _onboarding_stage == 2:
+		_complete_onboarding()
 	var player_node: Player = get_tree().get_first_node_in_group(&"player") as Player
 	if player_node != null:
 		player_node.trigger_energy_overdrive()
@@ -857,6 +1095,8 @@ func _on_debug_state_changed() -> void:
 
 
 func _on_spell_cast(spell_id: String) -> void:
+	if _onboarding_active and _onboarding_stage == 1:
+		_set_onboarding_stage(2)
 	var data: SpellData = GameState.get_spell_data(spell_id)
 	if data == null:
 		return
@@ -1010,6 +1250,17 @@ func _on_mute_pressed() -> void:
 func _refresh_mute_button() -> void:
 	_mute_button.icon = AUDIO_OFF_TEXTURE if AudioManager.is_muted else AUDIO_ON_TEXTURE
 	_mute_button.tooltip_text = "Audio: Off" if AudioManager.is_muted else "Audio: On"
+
+
+func pause_for_focus_loss() -> void:
+	if _overlay.visible or _draft_overlay.visible or _endless_checkpoint_overlay.visible or _pause_overlay.visible:
+		return
+	if _how_to_play_overlay.visible or _settings_overlay.visible:
+		return
+	_refresh_pause_dairies()
+	_pause_overlay.show()
+	get_tree().paused = true
+	_refresh_energy_ui()
 
 
 func toggle_pause() -> void:

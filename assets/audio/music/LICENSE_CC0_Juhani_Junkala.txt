@@ -1,0 +1,12 @@
+Music Pack: 5 Chiptunes (Action)
+Author: Juhani Junkala (SubspaceAudio)
+Source: https://opengameart.org/content/5-chiptunes-action
+License: CC0 1.0 Universal (Public Domain Dedication)
+https://creativecommons.org/publicdomain/zero/1.0/
+
+Files used in Cosmic Dairy:
+- bgm_menu.ogg    (Title Screen)
+- bgm_stage_1.ogg (Level 1)
+- bgm_stage_2.ogg (Level 2)
+- bgm_boss.ogg    (Level 3 / Boss Theme)
+- bgm_victory.ogg (Ending / Finale Theme)

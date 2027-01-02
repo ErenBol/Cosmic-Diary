@@ -10,3 +10,4 @@ extends Resource
 @export var waves: Array[WaveData] = []
 @export var has_boss: bool = false
 @export var boss_data: BossData
+@export var triggers_campaign_celebration: bool = false

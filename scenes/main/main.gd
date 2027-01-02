@@ -71,6 +71,14 @@ func _ready() -> void:
 	EventBus.run_mod_selected.connect(_on_run_mod_selected)
 	EventBus.instant_retry_requested.connect(reset_run_in_memory)
 	EventBus.coins_changed.emit(GameState.coins)
+	_play_stage_music()
+
+
+func _play_stage_music() -> void:
+	var sector: int = GameState.endless_sector if GameState.endless_mode_active else (
+		_wave_spawner.level_data.sector_theme if _wave_spawner.level_data != null and _wave_spawner.level_data.sector_theme > 0 else ((_level_number - 1) / 3) + 1
+	)
+	AudioManager.play_stage_bgm(sector, 0.55)
 
 
 func _on_viewport_size_changed() -> void:
@@ -91,6 +99,10 @@ func _notification(what: int) -> void:
 			_open_level_select()
 		elif not _level_clear_in_progress:
 			_hud.toggle_pause()
+	elif what == NOTIFICATION_APPLICATION_FOCUS_OUT or what == NOTIFICATION_APPLICATION_PAUSED:
+		if not _run_finished and not _level_clear_in_progress and not _endless_checkpoint_open and not get_tree().paused:
+			if _run_mod_manager == null or not _run_mod_manager.is_draft_open():
+				_hud.pause_for_focus_loss()
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -333,6 +345,7 @@ func _on_endless_decision_made(bank_and_exit: bool) -> void:
 		background.refresh_theme()
 	_meteor_spawner.reset_for_level(mini(GameState.endless_sector * 3, 18))
 	_wave_spawner.continue_endless_next_sector()
+	_play_stage_music()
 	get_tree().paused = false
 
 
@@ -477,3 +490,4 @@ func reset_run_in_memory(grant_starting_spell: bool = false) -> void:
 		_hud.call("reset_for_run")
 	_camera.position = get_viewport_rect().size * 0.5
 	EventBus.coins_changed.emit(GameState.coins)
+	_play_stage_music()

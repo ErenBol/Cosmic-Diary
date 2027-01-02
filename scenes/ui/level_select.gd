@@ -78,6 +78,7 @@ var _lock_popup_tween: Tween
 
 
 func _ready() -> void:
+	AudioManager.play_bgm("menu", 0.5)
 	UIStyle.style_quiet(_back_button)
 	UIStyle.style_secondary(_ships_button)
 	UIStyle.style_secondary(_shop_button)

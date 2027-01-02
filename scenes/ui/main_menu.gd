@@ -26,6 +26,7 @@ var _displayed_coins: int = 0
 
 
 func _ready() -> void:
+	AudioManager.play_bgm("menu", 0.5)
 	_coin_vial.add_theme_stylebox_override("panel", UIStyle.make_counter_pill(UIStyle.TEAL))
 	UIStyle.style_primary(_play_button)
 	UIStyle.style_quiet(_how_to_play_button)
